@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // 事件卡（ui-contracts §1 EventCard、§S3 events；FR-018、FR-040）：類別、層別、「n 面看板」、
 // 位置「106–100K（頭份–新竹系統）」、判讀摘要；預設收合，展開看來源看板原文（Vue 插值輸出，不用 v-html）。
-// 展開狀態跨更新保留、新事件底色、色段聯動由 US3 T087 擴充。
-import { computed, ref } from 'vue'
+// 展開狀態由 view 以 Event.id 保存並以 open 受控傳入（跨更新與篩選保留，FR-040）；未傳 open 時退回元件內狀態。
+// fresh：自動更新新出現的事件，底色提示 --ds-dur-new 後淡出（FR-017）——新事件以新的 key 掛載，動畫只播一次。
+// flashKey：點示意條色段聯動（FR-039）——每次遞增即重播一次高亮外框（切 class 並強制 reflow 以重播動畫）。
+import { computed, nextTick, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import CategoryBadge from './CategoryBadge.vue'
 import { CATEGORY_META } from '@/domain/categoryMeta'
@@ -15,9 +17,39 @@ const props = defineProps<{
   shortLabel: string
   /** 前方模式距離文字（「前方 0.8 公里」「位於此段內」） */
   distanceText?: string
+  /** 受控展開狀態；未傳（undefined）時由元件內部保存 */
+  open?: boolean
+  /** 自動更新新出現（FR-017） */
+  fresh?: boolean
+  /** 高亮序號：大於 0 且變動時重播高亮（FR-039） */
+  flashKey?: number
 }>()
+const emit = defineEmits<{ toggle: [id: string] }>()
 
-const open = ref(false)
+const localOpen = ref(false)
+const open = computed(() => props.open ?? localOpen.value)
+function toggle(): void {
+  if (props.open === undefined) localOpen.value = !localOpen.value
+  emit('toggle', props.event.id)
+}
+
+const root = ref<HTMLElement | null>(null)
+const flashing = ref(false)
+watch(
+  () => props.flashKey,
+  async (k) => {
+    if (!k) return
+    flashing.value = false
+    await nextTick()
+    void root.value?.offsetWidth // 強制 reflow，讓同一張卡再次被點時動畫重播
+    flashing.value = true
+  },
+  { immediate: true },
+)
+function onAnimationEnd(e: AnimationEvent): void {
+  if (e.animationName.startsWith('ev-flash')) flashing.value = false
+}
+
 const meta = computed(() => CATEGORY_META[props.event.category])
 const layer = computed(() => levelLabel(props.event.level))
 const position = computed(() => formatPosition(props.event))
@@ -32,8 +64,10 @@ const sources = computed(() =>
 
 <template>
   <article
-    :class="['ev', `ev--${meta.key}`]"
+    ref="root"
+    :class="['ev', `ev--${meta.key}`, { 'ev--fresh': fresh, 'ev--flash': flashing }]"
     :data-ev="event.id"
+    @animationend="onAnimationEnd"
   >
     <div class="ev-h">
       <CategoryBadge :category="event.category" />
@@ -61,7 +95,7 @@ const sources = computed(() =>
       type="button"
       class="ev-x"
       :aria-expanded="open ? 'true' : 'false'"
-      @click="open = !open"
+      @click="toggle"
     >
       {{ open ? '收合原文' : '展開原文' }}<AppIcon name="chev" />
     </button>
@@ -88,6 +122,26 @@ const sources = computed(() =>
   padding: var(--ds-space-7) var(--ds-space-8);
   margin-bottom: var(--ds-space-6);
   box-shadow: var(--shadow);
+}
+.ev--fresh {
+  animation: ev-new var(--ds-dur-new) var(--ds-ease-new) 1;
+}
+@keyframes ev-new {
+  0% {
+    background: var(--warn-bg);
+  }
+  100% {
+    background: var(--surface);
+  }
+}
+.ev--flash {
+  animation: ev-flash 1.8s linear 1;
+}
+@keyframes ev-flash {
+  0%,
+  100% {
+    outline: 3px solid var(--accent);
+  }
 }
 .ev--acc {
   border-left-color: var(--c-acc);

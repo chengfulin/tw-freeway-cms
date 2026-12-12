@@ -7,10 +7,10 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { CATS } from '@/domain/categoryMeta'
-import type { Category } from '@/domain/types'
+import type { AheadKm, Category } from '@/domain/types'
 
-export type AheadKm = 1 | 3 | 5 | 10
-export const AHEAD_KM_OPTIONS: readonly AheadKm[] = [1, 3, 5, 10]
+/** 型別與選項定義在 domain（components 不得 import stores）；此處再匯出以相容既有引用。 */
+export { AHEAD_KM_OPTIONS, type AheadKm } from '@/domain/types'
 
 export const usePrefsStore = defineStore('prefs', () => {
   const selectedCats = ref<Set<Category>>(new Set(CATS))

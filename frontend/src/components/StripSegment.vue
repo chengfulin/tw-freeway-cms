@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 示意條色段（ui-contracts §1 MileStrip／StripSegment）：類別色與圖示取自 categoryMeta（FR-010 三處共用）。
-// aria-label「壅塞 106–100K（頭份–新竹系統）」，有層別時加「（平面）」。點選聯動由 US3 T087 擴充。
+// aria-label「壅塞 106–100K（頭份–新竹系統）」，有層別時加「（平面）」。
+// 點選 emit select(Event.id)，由 view 捲動到並展開、高亮對應事件卡（FR-039）。
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { STRIP_ROW_H } from './mileStripLayout'
@@ -38,6 +39,7 @@ const style = computed(() => ({
     :style="style"
     :title="label"
     :aria-label="label"
+    :data-ev="event.id"
     @click="emit('select', event.id)"
   >
     <AppIcon :name="meta.icon" />{{ layer }}

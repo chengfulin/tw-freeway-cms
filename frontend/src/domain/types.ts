@@ -9,6 +9,10 @@ export type Category = 'accident' | 'obstacle' | 'congestion' | 'work' | 'weathe
 
 export const HIGHWAY_IDS: readonly HighwayId[] = ['1', '2', '3', '5']
 
+/** 前方距離（FR-031）：1｜3｜5｜10 公里 */
+export type AheadKm = 1 | 3 | 5 | 10
+export const AHEAD_KM_OPTIONS: readonly AheadKm[] = [1, 3, 5, 10]
+
 export interface Interchange {
   name: string
   km: number

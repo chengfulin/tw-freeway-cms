@@ -6,7 +6,8 @@ import { FakeApi } from '../fakes/fakeApi'
 import { FakeClock } from '@/services/fakes/fakeClock'
 import { resetServices, setServices } from '@/services/registry'
 import { useResultStore } from '@/stores/result'
-import { useUpdateCycle, UPDATE_INTERVAL_MS, type UpdateResult } from '@/composables/useUpdateCycle'
+import { msToNextMinute, useUpdateCycle, UPDATE_INTERVAL_MS, type UpdateResult } from '@/composables/useUpdateCycle'
+import { ageMin } from '@/domain/format'
 import { failBanner, isStale, resultDisplay } from '@/domain/resultMachine'
 import type { HighwayId } from '@/domain/types'
 
@@ -235,5 +236,63 @@ describe('AC-P22 sequence', () => {
     const d = resultDisplay(store.state, clock.now())
     expect(d).toMatchObject({ kind: 'ready', banners: [], stale: false, ageMin: 2 })
     cycle.stop()
+  })
+})
+
+describe('read-only now ticks each data-age minute (FR-011, AC-P19, AC-P22; US3 T086)', () => {
+  it('msToNextMinute aligns to base + whole minutes', () => {
+    const base = new Date('2026-12-12T08:43:30+08:00')
+    expect(msToNextMinute(new Date('2026-12-12T08:45:00+08:00'), base)).toBe(30_000)
+    expect(msToNextMinute(new Date('2026-12-12T08:45:30+08:00'), base)).toBe(60_000)
+    expect(msToNextMinute(new Date('2026-12-12T08:43:00+08:00'), base)).toBe(30_000)
+  })
+
+  it('now advances at data-age minute boundaries without extra fetches', async () => {
+    // 資料時間 08:43:30、現在 08:45 → 1 分鐘前；08:45:30 起 2 分鐘前（不需取數）
+    api.transformStatus((r) => ({ ...r, dataTime: '2026-12-12T08:43:30+08:00' }))
+    const { cycle, store } = setup()
+    await cycle.start()
+    const dt = store.state.kind === 'ready' ? store.state.data.dataTime : new Date(0)
+    expect(ageMin(cycle.now.value, dt)).toBe(1)
+    await tick(29_999)
+    expect(ageMin(cycle.now.value, dt)).toBe(1)
+    await tick(1)
+    expect(ageMin(cycle.now.value, dt)).toBe(2)
+    expect(cycle.now.value.getTime()).toBe(clock.now().getTime())
+    expect(api.count('status')).toBe(1)
+    cycle.stop()
+  })
+
+  it('now keeps ticking through failed updates (banner n follows)', async () => {
+    const { cycle, store } = setup()
+    await cycle.start()
+    api.failAlwaysOn('status', 503)
+    await tick(60_000)
+    expect(failBanner(store.state, cycle.now.value)).toBe(3)
+    await tick(60_000)
+    expect(failBanner(store.state, cycle.now.value)).toBe(4)
+    cycle.stop()
+  })
+
+  it('stop() clears the minute tick too; now stops moving', async () => {
+    const { cycle } = setup()
+    await cycle.start()
+    expect(clock.pendingTimers()).toBe(2)
+    cycle.stop()
+    expect(clock.pendingTimers()).toBe(0)
+    const frozen = cycle.now.value.getTime()
+    await tick(5 * 60_000)
+    expect(cycle.now.value.getTime()).toBe(frozen)
+  })
+
+  it('error state: no auto update scheduled, only the minute tick', async () => {
+    const { cycle } = setup()
+    api.failAlwaysOn('status', 503)
+    await cycle.start()
+    await tick(3 * 60_000)
+    expect(api.count('status')).toBe(1)
+    expect(clock.pendingTimers()).toBe(1)
+    cycle.stop()
+    expect(clock.pendingTimers()).toBe(0)
   })
 })

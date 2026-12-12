@@ -185,14 +185,14 @@ description: "國道即時路況查詢 Web App（freeway-road-status）實作任
 
 ### Tests for User Story 3（先寫、先失敗）
 
-- [ ] T083 [P] [US3] 單元測試 `frontend/tests/unit/eventDiff.spec.ts`：前後 Snapshot 以 Event.id diff 出新事件（FR-017）、消失事件移除不保留歷史（S3-22）；展開狀態以 id 保存，跨更新與篩選保留（FR-040）
-- [ ] T084 [US3] E2E `frontend/e2e/us3.spec.ts`（資料狀態以 T054 `apiRoute` 的 `page.route` 製造、時間以 FakeClock 推進）：AC-09、AC-10、AC-11、AC-12、AC-P19、AC-P20、AC-P22、AC-S6；S3-22 事故解除卡片移除；新事件底色 `--ds-dur-new` 存在後淡出；錯誤狀態頁首無「重新整理」、只有「重試」（FR-014）
+- [X] T083 [P] [US3] 單元測試 `frontend/tests/unit/eventDiff.spec.ts`：前後 Snapshot 以 Event.id diff 出新事件（FR-017）、消失事件移除不保留歷史（S3-22）；展開狀態以 id 保存，跨更新與篩選保留（FR-040）
+- [X] T084 [US3] E2E `frontend/e2e/us3.spec.ts`（資料狀態以 T054 `apiRoute` 的 `page.route` 製造、時間以 FakeClock 推進）：AC-09、AC-10、AC-11、AC-12、AC-P19、AC-P20、AC-P22、AC-S6；S3-22 事故解除卡片移除；新事件底色 `--ds-dur-new` 存在後淡出；錯誤狀態頁首無「重新整理」、只有「重試」（FR-014）
 
 ### Implementation for User Story 3
 
-- [ ] T085 [P] [US3] 實作 `frontend/src/domain/eventDiff.ts` 使 T083 通過
-- [ ] T086 [US3] [S3][S4] **FR-011／FR-042** 結果頁資料狀態呈現（UIC §S3、§S4 `banners`、`error`、`loading`、`result-header`）：`ResultHeader` 資料時間「資料時間 08:43（2 分鐘前）」、從未取得「資料時間 —」、過舊時警示色 token、錯誤狀態隱藏「重新整理」；`banners` 「更新失敗，顯示 n 分鐘前的資料」（fail 在上）與「資料可能過舊」（warn）可並存，n 與頁首括號同步遞增；`ErrorState`「目前無法取得路況資料」＋「重試」取代 tags 以下；修改 `frontend/src/views/RouteResultView.vue`、`frontend/src/views/AheadResultView.vue`、`frontend/src/components/ResultHeader.vue`；截圖對照 S3-01、S3-13～S3-17、S4-04、S4-13
-- [ ] T087 [US3] [S3][S4] 事件卡與示意條互動（UIC §S3 `events`、`mile-strip`）：`EventCard` 「展開原文」／「收合原文」、「3 面看板」、原文列「國 1 北向 111.2K」＋原文（Vue 插值輸出）、新事件底色動畫用 `--ds-dur-new`；`MileStrip` 點色段 → 捲動到並展開、高亮對應卡（FR-039）；修改 `frontend/src/components/{EventCard,MileStrip,StripSegment}.vue`；截圖對照 S3-03、S3-22
+- [X] T085 [P] [US3] 實作 `frontend/src/domain/eventDiff.ts` 使 T083 通過
+- [X] T086 [US3] [S3][S4] **FR-011／FR-042** 結果頁資料狀態呈現（UIC §S3、§S4 `banners`、`error`、`loading`、`result-header`）：`ResultHeader` 資料時間「資料時間 08:43（2 分鐘前）」、從未取得「資料時間 —」、過舊時警示色 token、錯誤狀態隱藏「重新整理」；`banners` 「更新失敗，顯示 n 分鐘前的資料」（fail 在上）與「資料可能過舊」（warn）可並存，n 與頁首括號同步遞增；`ErrorState`「目前無法取得路況資料」＋「重試」取代 tags 以下；修改 `frontend/src/views/RouteResultView.vue`、`frontend/src/views/AheadResultView.vue`、`frontend/src/components/ResultHeader.vue`；截圖對照 S3-01、S3-13～S3-17、S4-04、S4-13；S3 `broadcast` 佔位以 `data-summary` 暴露摘要供 AC-11／AC-P22 驗末句（US6 改為可見播報列後移除）
+- [X] T087 [US3] [S3][S4] 事件卡與示意條互動（UIC §S3 `events`、`mile-strip`）：`EventCard` 「展開原文」／「收合原文」、「3 面看板」、原文列「國 1 北向 111.2K」＋原文（Vue 插值輸出）、新事件底色動畫用 `--ds-dur-new`；`MileStrip` 點色段 → 捲動到並展開、高亮對應卡（FR-039）；修改 `frontend/src/components/{EventCard,MileStrip,StripSegment}.vue`；截圖對照 S3-03、S3-22
 
 **Checkpoint**: P1 三個 story 完成；`e2e/us1～us3` 綠，可作為第一個可部署版本。
 

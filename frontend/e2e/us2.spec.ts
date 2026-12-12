@@ -59,6 +59,25 @@ async function locateTo(page: Page, km: string): Promise<void> {
   await expect(page.locator('[data-region="result-grid"]')).toBeVisible()
 }
 
+/**
+ * 時間窗斷言（取代固定 waitForTimeout）：在 windowMs 內持續輪詢，條件須一直成立直到時間窗結束；
+ * 中途任一次不成立即失敗（例如延遲的取位結果把頁面帶進結果頁）。
+ */
+async function expectHoldsFor(windowMs: number, check: () => Promise<boolean>): Promise<void> {
+  const t0 = Date.now()
+  let broken = false
+  await expect
+    .poll(
+      async () => {
+        if (!(await check())) broken = true
+        return broken ? 'broken' : Date.now() - t0 >= windowMs ? 'held' : 'pending'
+      },
+      { intervals: [100], timeout: windowMs + 5_000 },
+    )
+    .toMatch(/^(held|broken)$/)
+  expect(broken, `condition broke within ${String(windowMs)} ms`).toBe(false)
+}
+
 async function expectSummaryStart(page: Page, first: string): Promise<void> {
   await expect.poll(async () => (await summary(page).getAttribute('data-summary')) ?? '').toMatch(new RegExp(`^${first}`))
 }
@@ -204,7 +223,8 @@ test('AC-P9 cancel locating by switching to 路段查詢 tab', async ({ page }) 
   await expect(page).toHaveURL(/\/$/)
   await tab(page, '前方路況').click()
   await expect(panel(page)).toContainText(IDLE_TEXT)
-  await page.waitForTimeout(2000)
+  // 取位延遲 1.5 s：時間窗涵蓋其完成，期間一直停在未定位
+  await expectHoldsFor(2000, async () => /\/ahead$/.test(page.url()) && (await panel(page).textContent())?.includes(IDLE_TEXT) === true)
   await expect(page).toHaveURL(/\/ahead$/)
   await expect(panel(page)).toContainText(IDLE_TEXT)
 })
@@ -293,7 +313,7 @@ test('AC-P16 leaving tab while locating cancels; no auto jump after 3.5 s', asyn
   await expect(panel(page)).toContainText('正在取得位置…')
   await tab(page, '路段查詢').click()
   await tab(page, '前方路況').click()
-  await page.waitForTimeout(3500)
+  await expectHoldsFor(3500, async () => /\/ahead$/.test(page.url()))
   await expect(page).toHaveURL(/\/ahead$/)
   await expect(panel(page)).toContainText(IDLE_TEXT)
 })
@@ -387,9 +407,10 @@ test('AC-S8 結束前方路況 returns to idle and stops updating / relocating',
   const calls = await geoCalls(page)
   const statusCount = api.requests.filter((p) => p.endsWith('/status')).length
   await advanceClock(page, AUTO_MS * 3)
-  await page.waitForTimeout(300)
-  expect(await geoCalls(page)).toBe(calls)
-  expect(api.requests.filter((p) => p.endsWith('/status')).length).toBe(statusCount)
+  await expectHoldsFor(
+    300,
+    async () => (await geoCalls(page)) === calls && api.requests.filter((p) => p.endsWith('/status')).length === statusCount,
+  )
   await expect(panel(page)).toContainText(IDLE_TEXT)
 })
 

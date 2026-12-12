@@ -1,9 +1,13 @@
 <script setup lang="ts">
 // 里程示意條（ui-contracts §1 MileStrip、§S3 mile-strip；FR-039）：依行進方向由左到右，
 // 交流道刻度（「頭份 110.4K」）與事件範圍色段；國 1 有層別時平面、高架分列（FR-003）。
-// 色段與刻度標籤的排列沿用 Prototype 的避讓規則（以名目寬度計算列）。
+// 色段與刻度標籤的排列沿用 Prototype 的避讓規則；避讓計算用實際容器寬度（ResizeObserver 量測 .st-in，
+// 量不到時退回 width 名目值），窄螢幕與雙向分區不再重疊。
+// 目前位置刻度（tick.me）：標籤強調色、軌道上加「目前位置」箭頭（Prototype `.lb.me`、`.car`）。
+// 點色段 emit select(Event.id)，由 view 捲動到並展開、高亮對應卡（FR-039）。
 import { STRIP_ROW_H } from './mileStripLayout'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import AppIcon from './AppIcon.vue'
 import StripSegment from './StripSegment.vue'
 import { num1 } from '@/domain/format'
 import type { StripSegmentModel, StripTick } from '@/domain/route'
@@ -12,12 +16,33 @@ const props = withDefaults(
   defineProps<{
     ticks: StripTick[]
     segments: StripSegmentModel[]
-    /** 名目寬度（px），只用於避讓計算 */
+    /** 名目寬度（px）：量不到實際容器寬度時（SSR、測試環境）才用於避讓計算 */
     width?: number
   }>(),
   { width: 340 },
 )
 const emit = defineEmits<{ select: [id: string] }>()
+
+const inner = ref<HTMLElement | null>(null)
+const measured = ref<number | null>(null)
+let observer: ResizeObserver | null = null
+onMounted(() => {
+  const el = inner.value
+  if (!el) return
+  if (el.clientWidth > 0) measured.value = el.clientWidth
+  if (typeof ResizeObserver === 'undefined') return
+  observer = new ResizeObserver((entries) => {
+    const w = entries[0]?.contentRect.width ?? 0
+    if (w > 0) measured.value = w
+  })
+  observer.observe(el)
+})
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  observer = null
+})
+const stripW = computed(() => measured.value ?? props.width)
+const me = computed(() => props.ticks.find((t) => t.me) ?? null)
 
 const ROW_H = STRIP_ROW_H
 const LABEL_ROW_H = 30
@@ -30,7 +55,7 @@ interface Placed {
 }
 
 const layout = computed(() => {
-  const W = props.width
+  const W = stripW.value
   const hasLayers = props.segments.some((s) => s.event.level !== null)
   const groups: (string | null)[] = hasLayers ? ['surface', 'elevated'] : [null]
   const placed: Placed[] = []
@@ -62,7 +87,7 @@ function textW(s: string): number {
 }
 
 const labels = computed(() => {
-  const W = props.width
+  const W = stripW.value
   const lanes: number[] = []
   let height = 0
   const out = props.ticks.map((t) => {
@@ -73,7 +98,7 @@ const labels = computed(() => {
     if (i < 0) i = Math.min(lanes.length, 3)
     lanes[i] = x + w / 2
     height = Math.max(height, (i + 1) * LABEL_ROW_H)
-    return { key: `${t.name}-${t.km}`, name: t.name, sub, left: `${t.f * 100}%`, top: `${i * LABEL_ROW_H}px` }
+    return { key: `${t.name}-${t.km}`, name: t.name, sub, me: !!t.me, left: `${t.f * 100}%`, top: `${i * LABEL_ROW_H}px` }
   })
   return { items: out, height: `${height}px` }
 })
@@ -87,7 +112,10 @@ const labels = computed(() => {
     <div class="strip-h">
       <span>里程示意條</span><span>行進方向 →</span>
     </div>
-    <div class="st-in">
+    <div
+      ref="inner"
+      class="st-in"
+    >
       <div
         class="st-tr"
         :style="{ height: `${layout.height}px` }"
@@ -102,6 +130,12 @@ const labels = computed(() => {
           :point="p.point"
           @select="emit('select', $event)"
         />
+        <span
+          v-if="me"
+          class="car"
+          aria-hidden="true"
+          :style="{ left: `${me.f * 100}%` }"
+        ><AppIcon name="me" /></span>
         <div class="axis" />
         <i
           v-for="t in labels.items"
@@ -117,7 +151,7 @@ const labels = computed(() => {
         <div
           v-for="t in labels.items"
           :key="t.key"
-          class="lb"
+          :class="['lb', { 'lb--me': t.me }]"
           :style="{ left: t.left, top: t.top }"
         >
           <b>{{ t.name }}</b><span>{{ t.sub }}</span>
@@ -180,6 +214,21 @@ const labels = computed(() => {
 .lb b {
   display: block;
   font-weight: var(--ds-fw-bold);
+}
+.lb--me b {
+  color: var(--accent);
+}
+.car {
+  position: absolute;
+  bottom: 6px;
+  transform: translateX(-50%);
+  color: var(--accent);
+  line-height: 0;
+}
+.car :deep(.icon) {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
 }
 .lb span {
   color: var(--muted);

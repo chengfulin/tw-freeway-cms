@@ -6,8 +6,11 @@
  * - 離開結果頁（元件 unmount／effect scope dispose）或 stop() 清除計時（FR-059）。
  * - beforeFetch 掛點：S4 注入重新定位，自動與手動都先執行（FR-033、research R-8 #2）。
  * - onUpdated 回報觸發來源 auto／manual 與新事件，供 US6 自動播報判斷（FR-048）。
+ * - `now`：只讀的「現在」，在資料時間分鐘數變動的時刻（dataTime＋整數分鐘）刷新，讓頁首「n 分鐘前」與
+ *   更新失敗橫幅的 n 逐分遞增（FR-011、AC-P19、AC-P22）；與取數排程無關，stop()／離開結果頁時一併清除。
+ *   view 與 store 不自建計時器，一律讀此值。
  */
-import { getCurrentScope, onScopeDispose } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
 import { services } from '@/services/registry'
 import type { ClockPort, TimerHandle } from '@/services/ports'
 import type { HighwayId } from '@/domain/types'
@@ -15,6 +18,13 @@ import type { ResultEffect, TriggerSource } from '@/domain/resultMachine'
 import { useResultStore, type FetchOutcome, type ResultStore } from '@/stores/result'
 
 export const UPDATE_INTERVAL_MS = 60_000
+const MINUTE_MS = 60_000
+
+/** 距下一次「資料時間分鐘數」變動的毫秒數（以 base＋整數分鐘為邊界；恰在邊界時為一整分鐘）。 */
+export function msToNextMinute(now: Date, base: Date): number {
+  const r = (((now.getTime() - base.getTime()) % MINUTE_MS) + MINUTE_MS) % MINUTE_MS
+  return MINUTE_MS - r
+}
 
 export interface UpdateResult {
   source: TriggerSource
@@ -41,6 +51,32 @@ export function useUpdateCycle(opts: UpdateCycleOptions) {
   let timer: TimerHandle | null = null
   let timerClock: ClockPort | null = null
   let active = false
+  const nowRef = shallowRef<Date>(clock().now())
+  let tick: TimerHandle | null = null
+  let tickClock: ClockPort | null = null
+
+  function clearTick(): void {
+    if (tick !== null && tickClock) tickClock.clearTimeout(tick)
+    tick = null
+    tickClock = null
+  }
+
+  /** 刷新 now，並排到下一個分鐘邊界（資料就緒時以資料時間對齊，否則以現在對齊）。 */
+  function scheduleTick(): void {
+    clearTick()
+    const c = clock()
+    const t = c.now()
+    nowRef.value = t
+    if (!active) return
+    const s = store.state
+    const base = s.kind === 'ready' ? s.data.dataTime : t
+    tickClock = c
+    tick = c.setTimeout(() => {
+      tick = null
+      tickClock = null
+      scheduleTick()
+    }, msToNextMinute(t, base))
+  }
 
   function clearTimer(): void {
     if (timer !== null && timerClock) timerClock.clearTimeout(timer)
@@ -71,6 +107,7 @@ export function useUpdateCycle(opts: UpdateCycleOptions) {
   function finish(o: FetchOutcome | null): void {
     if (!o) return
     apply(o.effects)
+    scheduleTick()
   }
 
   /** 進入結果頁／重新查詢：載入並開始週期。 */
@@ -79,7 +116,9 @@ export function useUpdateCycle(opts: UpdateCycleOptions) {
     if (!hw) return
     active = true
     clearTimer()
-    finish(await store.load(hw))
+    const p = store.load(hw)
+    scheduleTick()
+    finish(await p)
   }
 
   /** 錯誤狀態「重試」。 */
@@ -105,11 +144,15 @@ export function useUpdateCycle(opts: UpdateCycleOptions) {
   function stop(): void {
     active = false
     clearTimer()
+    clearTick()
   }
 
   if (getCurrentScope()) onScopeDispose(stop)
 
-  return { start, retry, refresh, stop, isActive: () => active }
+  /** 只讀的「現在」：逐分刷新（見檔頭）；view 以此重算資料時間分鐘數與橫幅 n。 */
+  const now: ComputedRef<Date> = computed(() => nowRef.value)
+
+  return { start, retry, refresh, stop, isActive: () => active, now }
 }
 
 export type UpdateCycle = ReturnType<typeof useUpdateCycle>

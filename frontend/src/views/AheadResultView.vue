@@ -7,9 +7,12 @@
 //   取資料失敗時位置仍前進（FR-033）。重新定位回傳 stopCycle（權限撤銷、離開國道、跨國道判不出方向）時
 //   停止更新週期並回 `/ahead` 顯示對應例外畫面（FR-038、FR-057）。
 // - 「← 結束前方路況」與其他主動離開：locateStore 回 idle（FR-059）；計時由 useUpdateCycle 於離開時清除。
-// - banners 的資料狀態標示與資料時間分鐘數遞增由 US3 T086 擴充；category-tags（US5）、broadcast（US6）為佔位，
-//   broadcast 佔位以 data-summary 暴露摘要句供驗收（播報列由 US6 實作）。
-import { computed, onBeforeUnmount, watch } from 'vue'
+// - 資料狀態（US3 T086，FR-011／FR-042）：banners 依序「更新失敗，顯示 n 分鐘前的資料」「資料可能過舊」「定位失敗…」
+//   可並存；「現在」讀 cycle.now（逐分刷新，view 不自建計時器），n 與頁首括號同步；錯誤狀態頁首無「重新整理」。
+// - 事件卡（US3 T087）：展開狀態以 Event.id 保存於此（跨更新、篩選與距離切換保留；消失事件丟棄），新事件底色，
+//   點示意條色段 → 捲動到並展開、高亮對應卡（FR-039、FR-040、FR-017）。
+// - category-tags（US5）、broadcast（US6）為佔位，broadcast 佔位以 data-summary 暴露摘要句供驗收（播報列由 US6 實作）。
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import BoardMessageList from '@/components/BoardMessageList.vue'
 import DistanceSegmented from '@/components/DistanceSegmented.vue'
@@ -32,15 +35,17 @@ import {
   mainHeadingText,
   positionText,
 } from '@/domain/ahead'
+import { retainIds, toggleId, withId } from '@/domain/eventDiff'
 import { dataTimeText } from '@/domain/format'
-import { resultDisplay } from '@/domain/resultMachine'
+import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
 import type { StripTick } from '@/domain/route'
 import { composeSummary } from '@/domain/summary'
+import type { AheadKm } from '@/domain/types'
 import { ROUTE_NAMES } from '@/router'
 import { services } from '@/services/registry'
 import { useLocateStore } from '@/stores/locate'
 import { useMasterDataStore } from '@/stores/masterData'
-import { usePrefsStore, type AheadKm } from '@/stores/prefs'
+import { usePrefsStore } from '@/stores/prefs'
 import { useResultStore } from '@/stores/result'
 
 const router = useRouter()
@@ -87,14 +92,17 @@ onBeforeUnmount(() => {
   result.reset()
 })
 
-/** 依目前狀態重算的「現在」（資料時間分鐘數的逐分遞增由 US3 T086 擴充）。 */
+/** 「現在」：狀態變動或 cycle.now 逐分刷新時重算（資料時間分鐘數與橫幅 n 同步遞增）。 */
 const now = computed(() => {
   void result.state
   void locate.state
+  void cycle.now.value
   return services().clock.now()
 })
 const display = computed(() => resultDisplay(result.state, now.value))
 const isError = computed(() => display.value.kind === 'error')
+const banners = computed<BannerInfo[]>(() => (display.value.kind === 'ready' ? display.value.banners : []))
+const stale = computed(() => display.value.kind === 'ready' && display.value.stale)
 const dataTime = computed(() => (display.value.kind === 'ready' ? dataTimeText(display.value.data.dataTime, now.value) : '—'))
 const title = computed(() => (pos.value && highway.value ? positionText(pos.value, highway.value) : ''))
 const locFail = computed(() => locate.locFailMinutes(now.value))
@@ -106,12 +114,46 @@ const view = computed(() => {
 })
 const overlap = computed(() => view.value?.overlap ?? pos.value?.overlap ?? false)
 
-/** 示意條刻度：左端「目前位置 31.2K」、右端「前方 1 公里 32.2K」，中間為交流道。 */
+/** 示意條刻度：左端「目前位置 31.2K」（me：強調色＋箭頭）、右端「前方 1 公里 32.2K」，中間為交流道。 */
 const ticks = computed<StripTick[]>(() => {
   const v = view.value
   if (!v) return []
-  return [{ name: '目前位置', km: v.startKm, f: 0 }, ...v.ticks, { name: `前方 ${v.aheadKm} 公里`, km: v.endKm, f: 1 }]
+  return [{ name: '目前位置', km: v.startKm, f: 0, me: true }, ...v.ticks, { name: `前方 ${v.aheadKm} 公里`, km: v.endKm, f: 1 }]
 })
+
+/** 更新後新出現的事件（底色提示，FR-017） */
+const fresh = computed(() => new Set(result.freshIds))
+
+/** 展開中的事件 id（FR-040）：篩選與距離切換不影響；資料更新後只保留仍存在的事件（S3-22）。 */
+const expanded = shallowRef<Set<string>>(new Set())
+watch(
+  () => (display.value.kind === 'ready' ? display.value.data : null),
+  (data) => {
+    if (data) expanded.value = retainIds(expanded.value, data.events)
+  },
+)
+function toggle(id: string): void {
+  expanded.value = toggleId(expanded.value, id)
+}
+
+/** 點色段高亮的卡；seq 遞增讓同一張卡再點也重播。 */
+const flash = ref<{ id: string; seq: number } | null>(null)
+let flashSeq = 0
+const resultEl = ref<HTMLElement | null>(null)
+async function selectSegment(id: string): Promise<void> {
+  expanded.value = withId(expanded.value, id)
+  flash.value = { id, seq: ++flashSeq }
+  await nextTick()
+  const card = resultEl.value?.querySelector<HTMLElement>(`[data-region="events"] .ev[data-ev="${CSS.escape(id)}"]`)
+  card?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+}
+function flashKey(id: string): number {
+  return flash.value?.id === id ? flash.value.seq : 0
+}
+
+function bannerText(b: BannerInfo): string {
+  return b.tone === 'fail' ? `更新失敗，顯示 ${b.minutes} 分鐘前的資料` : '資料可能過舊'
+}
 
 const summary = computed(() => {
   const d = display.value
@@ -140,13 +182,17 @@ function retry(): void {
 </script>
 
 <template>
-  <main class="wrap result">
+  <main
+    ref="resultEl"
+    class="wrap result"
+  >
     <ResultHeader
       :title="title"
       :data-time="dataTime"
       back-label="← 結束前方路況"
       :show-refresh="!isError"
       :updating="display.kind === 'ready' && display.updating"
+      :stale="stale"
       @back="end"
       @refresh="refresh"
     >
@@ -156,13 +202,23 @@ function retry(): void {
       >
         此處平面與高架重疊，兩層事件都會列出
       </p>
-      <DistanceSegmented
-        class="rh-dist"
-        :model-value="prefs.aheadKm"
-        @update:model-value="setAheadKm"
-      />
+      <template #after-meta>
+        <DistanceSegmented
+          :model-value="prefs.aheadKm"
+          @update:model-value="setAheadKm"
+        />
+      </template>
     </ResultHeader>
     <div data-region="banners">
+      <template v-if="!isError">
+        <StatusBanner
+          v-for="b in banners"
+          :key="b.tone"
+          :tone="b.tone"
+        >
+          {{ bannerText(b) }}
+        </StatusBanner>
+      </template>
       <StatusBanner
         v-if="locFail !== null"
         tone="fail"
@@ -192,6 +248,7 @@ function retry(): void {
         <MileStrip
           :ticks="ticks"
           :segments="view.segments"
+          @select="selectSegment"
         />
       </aside>
       <section class="res-r">
@@ -218,6 +275,10 @@ function retry(): void {
               :event="e"
               :short-label="view.shortLabel"
               :distance-text="aheadDistanceText(e.distance)"
+              :open="expanded.has(e.id)"
+              :fresh="fresh.has(e.id)"
+              :flash-key="flashKey(e.id)"
+              @toggle="toggle"
             />
           </template>
         </div>
@@ -231,6 +292,9 @@ function retry(): void {
             :event="view.beyond"
             :short-label="view.shortLabel"
             :distance-text="aheadDistanceText(view.beyond.distance)"
+            :open="expanded.has(view.beyond.id)"
+            :fresh="fresh.has(view.beyond.id)"
+            @toggle="toggle"
           />
         </section>
         <BoardMessageList
@@ -258,14 +322,6 @@ function retry(): void {
 .result > :deep(.errbox),
 .result > :deep(.skel) {
   margin-bottom: var(--ds-space-7);
-}
-/* ResultHeader 的預設 slot 在資料時間之前；前方距離依 §S4 排在資料時間之後 */
-.result :deep(.rh) {
-  display: flex;
-  flex-direction: column;
-}
-.result :deep(.rh-dist) {
-  order: 1;
 }
 .rh-note {
   font-size: var(--ds-fs-body-sm);

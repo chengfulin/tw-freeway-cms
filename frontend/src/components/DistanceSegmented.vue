@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 前方距離切換（ui-contracts §1 DistanceSegmented、§S4 result-header；FR-031）：
 // 標籤「前方距離」＋ role=group 的「1 公里」「3 公里」「5 公里」「10 公里」（aria-pressed）。
-import { AHEAD_KM_OPTIONS, type AheadKm } from '@/stores/prefs'
+import { AHEAD_KM_OPTIONS, type AheadKm } from '@/domain/types'
 
 defineProps<{ modelValue: AheadKm }>()
 const emit = defineEmits<{ 'update:modelValue': [km: AheadKm] }>()

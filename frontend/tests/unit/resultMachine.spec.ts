@@ -3,7 +3,6 @@ import fc from 'fast-check'
 import {
   INITIAL_RESULT_STATE,
   STALE_AFTER_MS,
-  diffNewEventIds,
   failBanner,
   isStale,
   resultDisplay,
@@ -11,6 +10,7 @@ import {
   type ResultEvent,
   type ResultState,
 } from '@/domain/resultMachine'
+import { diffNewEventIds } from '@/domain/eventDiff'
 import type { ApiEvent, Snapshot } from '@/domain/types'
 
 // T043：FR-013／FR-014／FR-015／FR-042（data-model §3.3）；純轉換，不含計時（計時見 updateCycle.spec.ts）
@@ -151,9 +151,11 @@ describe('derived values', () => {
     expect(d8.kind === 'ready' && d8.banners).toEqual([{ tone: 'fail', minutes: 10 }])
     expect(d9.kind === 'ready' && d9.banners.map((b) => b.tone)).toEqual(['fail', 'warn'])
   })
-  it('diffNewEventIds', () => {
-    expect(diffNewEventIds(snap(['a']), snap(['a', 'b', 'c']))).toEqual(['b', 'c'])
-    expect(diffNewEventIds(null, snap(['a']))).toEqual([])
+  it('update success reports new ids via eventDiff (logic lives in domain/eventDiff.ts)', () => {
+    const t = transition(ready({ updating: true }), { type: 'succeeded', data: snap(['a', 'b', 'c']) })
+    expect(t.newEventIds).toEqual(['b', 'c'])
+    expect(t.newEventIds).toEqual(diffNewEventIds(snap(['a']), snap(['a', 'b', 'c'])))
+    expect(transition({ kind: 'loading' }, { type: 'succeeded', data: snap(['a']) }).newEventIds).toEqual([])
   })
 })
 

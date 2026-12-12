@@ -103,6 +103,8 @@ export interface StripTick {
   name: string
   km: number
   f: number
+  /** 目前位置（前方模式左端；示意條以強調色標籤與箭頭呈現，Prototype `.lb.me`） */
+  me?: boolean
 }
 
 /** 示意條色段：l ≤ r 為依行進方向的左右位置（0–1）。 */

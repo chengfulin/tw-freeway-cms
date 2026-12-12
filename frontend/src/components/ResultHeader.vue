@@ -1,6 +1,9 @@
 <script setup lang="ts">
-// 結果頁頁首（ui-contracts §1 ResultHeader、§S3 result-header）：返回連結、查詢條件、資料時間、重新整理。
-// 「收藏」按鈕經 actions slot 由 US7 T113 接入；資料狀態呈現（過舊警示色等）由 US3 T086 擴充。
+// 結果頁頁首（ui-contracts §1 ResultHeader、§S3 result-header、§S4 result-header）：返回連結、查詢條件、
+// 資料時間、重新整理。資料時間「08:43（2 分鐘前）」／從未取得「—」；過舊時警示色（stale，FR-011）；
+// 錯誤狀態由 view 傳 showRefresh=false 隱藏「重新整理」（FR-014）。
+// slot：actions（rh-top 右側，US7「收藏」）、default（標題之後、資料時間之前，如重疊註記）、
+// after-meta（資料時間之後，如 S4「前方距離」）——DOM／Tab 順序＝視覺順序。
 import AppButton from './AppButton.vue'
 import Spinner from './Spinner.vue'
 
@@ -52,6 +55,7 @@ const emit = defineEmits<{ back: []; refresh: [] }>()
         重新整理
       </AppButton>
     </div>
+    <slot name="after-meta" />
   </div>
 </template>
 

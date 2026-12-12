@@ -2,9 +2,14 @@
 // S3 路段查詢結果頁（`/route?hw=1&from=頭份&to=新竹[&both=1]`；ui-contracts §S3）。
 // 區塊：result-header → banners → result-grid〔左 category-tags → broadcast → mile-strip；右 events → other-messages〕→ foot。
 // 雙向時右欄依方向分兩區，各含區標題＋mile-strip＋events＋other-messages。
-// banners（US3 T086）、category-tags（US5）、broadcast（US6）先放佔位；收藏（US7 T113）經 ResultHeader actions slot 接入。
-// 取數經 resultStore，自動與手動更新由 useUpdateCycle（T046）負責。
-import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
+// category-tags（US5）、broadcast（US6）先放佔位（broadcast 以 data-summary 暴露摘要句供驗收）；
+// 收藏（US7 T113）經 ResultHeader actions slot 接入。
+// 取數經 resultStore，自動與手動更新由 useUpdateCycle（T046）負責；「現在」讀 cycle.now（逐分刷新，view 不自建計時器）。
+// 資料狀態（US3 T086，FR-011／FR-042）：banners「更新失敗，顯示 n 分鐘前的資料」（fail 在上）＋「資料可能過舊」可並存，
+// n 與頁首括號同步；錯誤狀態 ErrorState 取代 tags 以下、頁首無「重新整理」。
+// 事件卡（US3 T087）：展開狀態以 Event.id 保存於此（跨更新與篩選保留，消失事件一併丟棄，FR-040、S3-22）；
+// 新事件底色（FR-017）；點示意條色段 → 捲動到並展開、高亮對應卡（FR-039）。
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BoardMessageList from '@/components/BoardMessageList.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -14,10 +19,14 @@ import FootNote from '@/components/FootNote.vue'
 import MileStrip from '@/components/MileStrip.vue'
 import ResultHeader from '@/components/ResultHeader.vue'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
+import StatusBanner from '@/components/StatusBanner.vue'
 import { useUpdateCycle } from '@/composables/useUpdateCycle'
+import { retainIds, toggleId, withId } from '@/domain/eventDiff'
 import { directionLabel, dataTimeText } from '@/domain/format'
-import { resultDisplay } from '@/domain/resultMachine'
-import { isValidIcQuery, routeLabel, routeQueryFromParams, routeView, type RouteZone } from '@/domain/route'
+import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
+import { isValidIcQuery, routeLabel, routeQueryFromParams, routeSummaryInput, routeView, type RouteZone } from '@/domain/route'
+import { composeSummary } from '@/domain/summary'
+import type { Direction } from '@/domain/types'
 import { ROUTE_NAMES } from '@/router'
 import { services } from '@/services/registry'
 import { useMasterDataStore } from '@/stores/masterData'
@@ -35,6 +44,10 @@ const queryStore = useQueryStore()
 const query = computed(() => routeQueryFromParams(route.query))
 const highway = computed(() => (query.value ? master.highway(query.value.highway) : undefined))
 const masterFailed = shallowRef(false)
+/** 展開中的事件 id（FR-040）：篩選不影響；資料更新後只保留仍存在的事件（S3-22）。 */
+const expanded = shallowRef<Set<string>>(new Set())
+/** 點色段高亮的卡（雙向時限定所在方向區）；seq 遞增讓同一張卡再點也重播。 */
+const flash = ref<{ id: string; direction: Direction; seq: number } | null>(null)
 
 const cycle = useUpdateCycle({ highway: () => query.value?.highway ?? null })
 
@@ -55,6 +68,8 @@ async function enter(): Promise<void> {
     return
   }
   queryStore.setLastQuery(q) // 驗證後才記錄（審查 R3）
+  expanded.value = new Set()
+  flash.value = null
   await cycle.start()
 }
 
@@ -70,12 +85,15 @@ onBeforeUnmount(() => {
   result.reset()
 })
 
-/** 依目前狀態重算的「現在」（資料時間的分鐘數遞增由 US3 T086 擴充）。 */
+/** 「現在」：狀態變動或 cycle.now 逐分刷新時重算（資料時間分鐘數與橫幅 n 同步遞增）。 */
 const now = computed(() => {
   void result.state
+  void cycle.now.value
   return services().clock.now()
 })
 const display = computed(() => resultDisplay(result.state, now.value))
+const banners = computed<BannerInfo[]>(() => (display.value.kind === 'ready' ? display.value.banners : []))
+const stale = computed(() => display.value.kind === 'ready' && display.value.stale)
 
 const title = computed(() => (highway.value && query.value ? routeLabel(highway.value, query.value) : ''))
 const dataTime = computed(() => (display.value.kind === 'ready' ? dataTimeText(display.value.data.dataTime, now.value) : '—'))
@@ -86,6 +104,44 @@ const view = computed(() => {
   if (d.kind !== 'ready' || !highway.value || !query.value) return null
   return routeView(d.data, query.value, prefs.selectedCats, highway.value)
 })
+
+const summary = computed(() => {
+  const d = display.value
+  const v = view.value
+  if (!v || d.kind !== 'ready') return ''
+  return composeSummary(routeSummaryInput(v), { selectedCats: prefs.selectedCats, ageMin: d.ageMin, stale: d.stale })
+})
+
+/** 更新後新出現的事件（底色提示，FR-017） */
+const fresh = computed(() => new Set(result.freshIds))
+
+watch(
+  () => (display.value.kind === 'ready' ? display.value.data : null),
+  (data) => {
+    if (data) expanded.value = retainIds(expanded.value, data.events)
+  },
+)
+function toggle(id: string): void {
+  expanded.value = toggleId(expanded.value, id)
+}
+
+let flashSeq = 0
+const resultEl = ref<HTMLElement | null>(null)
+async function selectSegment(id: string, direction: Direction): Promise<void> {
+  expanded.value = withId(expanded.value, id)
+  flash.value = { id, direction, seq: ++flashSeq }
+  await nextTick()
+  const card = resultEl.value?.querySelector<HTMLElement>(`.zone[data-direction="${direction}"] .ev[data-ev="${CSS.escape(id)}"]`)
+  card?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+}
+function flashKey(id: string, direction: Direction): number {
+  const f = flash.value
+  return f && f.id === id && f.direction === direction ? f.seq : 0
+}
+
+function bannerText(b: BannerInfo): string {
+  return b.tone === 'fail' ? `更新失敗，顯示 ${b.minutes} 分鐘前的資料` : '資料可能過舊'
+}
 
 const EMPTY_TEXT = {
   noEvents: '此範圍目前沒有狀況',
@@ -113,16 +169,30 @@ function retry(): void {
 </script>
 
 <template>
-  <main class="wrap result">
+  <main
+    ref="resultEl"
+    class="wrap result"
+  >
     <ResultHeader
       :title="title"
       :data-time="dataTime"
       :show-refresh="!isError"
       :updating="display.kind === 'ready' && display.updating"
+      :stale="stale"
       @back="back"
       @refresh="refresh"
     />
-    <div data-region="banners" />
+    <div data-region="banners">
+      <template v-if="!isError">
+        <StatusBanner
+          v-for="b in banners"
+          :key="b.tone"
+          :tone="b.tone"
+        >
+          {{ bannerText(b) }}
+        </StatusBanner>
+      </template>
+    </div>
 
     <ErrorState
       v-if="isError"
@@ -137,12 +207,16 @@ function retry(): void {
       <aside class="res-l">
         <!-- US5：CategoryTagBar -->
         <div data-region="category-tags" />
-        <!-- US6：BroadcastBar -->
-        <div data-region="broadcast" />
+        <!-- US6：BroadcastBar（摘要句先以 data-summary 暴露） -->
+        <div
+          data-region="broadcast"
+          :data-summary="summary"
+        />
         <MileStrip
           v-if="!view.both && view.zones[0]"
           :ticks="view.zones[0].ticks"
           :segments="view.zones[0].segments"
+          @select="selectSegment($event, view.zones[0].direction)"
         />
       </aside>
       <section class="res-r">
@@ -159,7 +233,7 @@ function retry(): void {
             <MileStrip
               :ticks="z.ticks"
               :segments="z.segments"
-              :width="540"
+              @select="selectSegment($event, z.direction)"
             />
           </template>
           <div
@@ -176,6 +250,10 @@ function retry(): void {
                 :key="e.id"
                 :event="e"
                 :short-label="view.shortLabel"
+                :open="expanded.has(e.id)"
+                :fresh="fresh.has(e.id)"
+                :flash-key="flashKey(e.id, z.direction)"
+                @toggle="toggle"
               />
             </template>
           </div>

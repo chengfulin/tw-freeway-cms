@@ -3,6 +3,7 @@
  * **不持有任何計時器**——60 s 計時、手動重新整理、離開結果頁清除計時由 composables/useUpdateCycle.ts 負責。
  * FR-012～FR-015、FR-042、FR-055。
  */
+import { diffNewEventIds } from './eventDiff'
 import { ageMin } from './format'
 import type { Snapshot } from './types'
 
@@ -49,12 +50,6 @@ export const INITIAL_RESULT_STATE: ResultState = { kind: 'loading' }
 export const STALE_AFTER_MS = 10 * 60_000
 
 const none = (state: ResultState): Transition => ({ state, effects: [], attempted: false, newEventIds: [] })
-
-export function diffNewEventIds(prev: Snapshot | null, next: Snapshot): string[] {
-  if (!prev) return []
-  const old = new Set(prev.events.map((e) => e.id))
-  return next.events.filter((e) => !old.has(e.id)).map((e) => e.id)
-}
 
 export function transition(state: ResultState, event: ResultEvent): Transition {
   switch (event.type) {
