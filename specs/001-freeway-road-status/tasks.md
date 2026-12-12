@@ -125,18 +125,18 @@ description: "國道即時路況查詢 Web App（freeway-road-status）實作任
 
 ### Tests for User Story 1（先寫、先失敗）
 
-- [ ] T055 [P] [US1] 單元測試 `frontend/tests/unit/route.spec.ts`（data-model §3.8 `routeView`）：起迄先後推定方向（國 1 頭份→新竹＝北向，FR-020）；路段範圍篩選（含端點）、依行進方向排列刻度；事件排序 事故 > 障礙 > 壅塞 > 施工封閉管制 > 天候、同類由近到遠（FR-010）；`direction=None` 事件兩向都列；雙向兩區各自計算（FR-021）；國 1 汐止→林口平面／高架兩層都列（FR-003）；其他看板訊息只列範圍內；fast-check 性質：起迄互換後雙向兩區對調
-- [ ] T056 [P] [US1] 單元測試 `frontend/tests/unit/queryStore.spec.ts`：引導文字序列「請先選擇國道」→「請選擇起點與終點交流道」→ 起迄相同「起點與終點需選不同交流道」且查詢 disabled（FR-022）；換國道清空起迄、保留雙向（FR-023）；`lastQuery` 還原（FR-024）；方向顯示「方向：—」／「方向：北向」／雙向「方向：雙向」（FR-061）；「改用路段查詢」重設規則（FR-035，供 US2 使用）
-- [ ] T057 [US1] E2E `frontend/e2e/us1.spec.ts`：AC-01、AC-02、AC-03、AC-P4、AC-P27；AC-S5 查詢區部分（以 `page.route` 使 `/api/v1/highways` 失敗：查詢區錯誤說明＋「重試」、查詢 disabled、「前方路況」分頁可用；解除攔截後按「重試」恢復可選可查，FR-054；「常用路段列表可用」由 T108 驗）
+- [X] T055 [P] [US1] 單元測試 `frontend/tests/unit/route.spec.ts`（data-model §3.8 `routeView`）：起迄先後推定方向（國 1 頭份→新竹＝北向，FR-020）；路段範圍篩選（含端點）、依行進方向排列刻度；事件排序 事故 > 障礙 > 壅塞 > 施工封閉管制 > 天候、同類由近到遠（FR-010）；`direction=None` 事件兩向都列；雙向兩區各自計算（FR-021）；國 1 汐止→林口平面／高架兩層都列（FR-003）；其他看板訊息只列範圍內；fast-check 性質：起迄互換後雙向兩區對調
+- [X] T056 [P] [US1] 單元測試 `frontend/tests/unit/queryStore.spec.ts`：引導文字序列「請先選擇國道」→「請選擇起點與終點交流道」→ 起迄相同「起點與終點需選不同交流道」且查詢 disabled（FR-022）；換國道清空起迄、保留雙向（FR-023）；`lastQuery` 還原（FR-024）；方向顯示「方向：—」／「方向：北向」／雙向「方向：雙向」（FR-061）；「改用路段查詢」重設規則（FR-035，供 US2 使用）
+- [X] T057 [US1] E2E `frontend/e2e/us1.spec.ts`：AC-01、AC-02、AC-03、AC-P4、AC-P27；AC-S5 查詢區部分（以 `page.route` 使 `/api/v1/highways` 失敗：查詢區錯誤說明＋「重試」、查詢 disabled、「前方路況」分頁可用；解除攔截後按「重試」恢復可選可查，FR-054；「常用路段列表可用」由 T108 驗）
 
 ### Implementation for User Story 1
 
-- [ ] T058 [US1] 實作 `frontend/src/domain/route.ts`（`routeView`、方向推定、範圍與排序）使 T055 通過
-- [ ] T059 [US1] 實作 `frontend/src/stores/query.ts`（HomeForm：`tab`、`mode`、ic 欄位、`lastQuery`；RouteQuery `{ mode: 'ic'; highway; from; to; both }`，from≠to）使 T056 通過
-- [ ] T060 [P] [US1] [S1] 表單元件 `frontend/src/components/{ModeSwitch,SelectField,CheckboxField}.vue`（UIC §1；`ModeSwitch` `role=group` aria-label「查詢方式」、`aria-pressed`）
-- [ ] T061 [US1] [S1] 首頁路段查詢 `frontend/src/views/HomeRouteView.vue` 交流道子模式（UIC §S1：區塊順序 `app-header` → `home-tabs` → `mode-switch` → `ic-form` → `favorites`（本 story 先放空殼 FavoritesPanel 佔位））：國道選單〔請選擇國道／國道 1 號／國道 2 號／國道 3 號／國道 5 號〕（FR-001）、起迄選單取自 masterData 主資料（FR-002）只列該國道交流道並依里程排序、方向列、雙向、查詢、HintText；`master-error` 區塊（G-5：「目前無法取得交流道資料」＋「重試」，FR-054）；截圖對照 S1-01、S1-02、S1-03、S1-09
-- [ ] T062 [P] [US1] [S3] 結果呈現元件 `frontend/src/components/{ResultHeader,MileStrip,StripSegment,EventCard,BoardMessageList}.vue` 基本版（UIC §1、§S3：`ResultHeader` 含「← 修改查詢」、查詢條件「國 1 北向 頭份→新竹」／「國 1 雙向 頭份↔新竹」、資料時間、「重新整理」；`MileStrip` 「里程示意條」「行進方向 →」、刻度「頭份 110.4K」、色段 aria-label「壅塞 106–100K（頭份–新竹系統）」；`EventCard` 類別、層別「平面」「高架」、位置、摘要（收合狀態）；`BoardMessageList` 標題「其他看板訊息」）；類別色三處共用 `categoryMeta`
-- [ ] T063 [US1] [S3] 路段結果頁 `frontend/src/views/RouteResultView.vue`（UIC §S3 區塊順序：`result-header` → `banners` → `result-grid`〔左欄 `category-tags`（US5 前先佔位）→ `broadcast`（US6 前先佔位）→ `mile-strip`；右欄 `events` → `other-messages`〕→ `foot`（FootNote 固定註記，FR-016）；雙向右欄分兩區各含區標題＋mile-strip＋events＋other-messages；≥960px 左欄 440px sticky、<960px 單欄）：由 URL 參數建立 RouteQuery、經 resultStore 載入 `/api/v1/highways/{hw}/status` 並以 `useUpdateCycle`（T046）接上自動與手動更新、loading 顯示 SkeletonLoader、無事件「此範圍目前沒有狀況」（FR-041）、「← 修改查詢」回 `/` 並還原；截圖對照 S3-01、S3-02、S3-06、S3-07、S3-09
+- [X] T058 [US1] 實作 `frontend/src/domain/route.ts`（`routeView`、方向推定、範圍與排序）使 T055 通過
+- [X] T059 [US1] 實作 `frontend/src/stores/query.ts`（HomeForm：`tab`、`mode`、ic 欄位、`lastQuery`；RouteQuery `{ mode: 'ic'; highway; from; to; both }`，from≠to）使 T056 通過
+- [X] T060 [P] [US1] [S1] 表單元件 `frontend/src/components/{ModeSwitch,SelectField,CheckboxField}.vue`（UIC §1；`ModeSwitch` `role=group` aria-label「查詢方式」、`aria-pressed`）
+- [X] T061 [US1] [S1] 首頁路段查詢 `frontend/src/views/HomeRouteView.vue` 交流道子模式（UIC §S1：區塊順序 `app-header` → `home-tabs` → `mode-switch` → `ic-form` → `favorites`（本 story 先放空殼 FavoritesPanel 佔位））：國道選單〔請選擇國道／國道 1 號／國道 2 號／國道 3 號／國道 5 號〕（FR-001）、起迄選單取自 masterData 主資料（FR-002）只列該國道交流道並依里程排序、方向列、雙向、查詢、HintText；`master-error` 區塊（G-5：「目前無法取得交流道資料」＋「重試」，FR-054）；截圖對照 S1-01、S1-02、S1-03、S1-09
+- [X] T062 [P] [US1] [S3] 結果呈現元件 `frontend/src/components/{ResultHeader,MileStrip,StripSegment,EventCard,BoardMessageList}.vue` 基本版（UIC §1、§S3：`ResultHeader` 含「← 修改查詢」、查詢條件「國 1 北向 頭份→新竹」／「國 1 雙向 頭份↔新竹」、資料時間、「重新整理」；`MileStrip` 「里程示意條」「行進方向 →」、刻度「頭份 110.4K」、色段 aria-label「壅塞 106–100K（頭份–新竹系統）」；`EventCard` 類別、層別「平面」「高架」、位置、摘要（收合狀態）；`BoardMessageList` 標題「其他看板訊息」）；類別色三處共用 `categoryMeta`
+- [X] T063 [US1] [S3] 路段結果頁 `frontend/src/views/RouteResultView.vue`（UIC §S3 區塊順序：`result-header` → `banners` → `result-grid`〔左欄 `category-tags`（US5 前先佔位）→ `broadcast`（US6 前先佔位）→ `mile-strip`；右欄 `events` → `other-messages`〕→ `foot`（FootNote 固定註記，FR-016）；雙向右欄分兩區各含區標題＋mile-strip＋events＋other-messages；≥960px 左欄 440px sticky、<960px 單欄）：由 URL 參數建立 RouteQuery、經 resultStore 載入 `/api/v1/highways/{hw}/status` 並以 `useUpdateCycle`（T046）接上自動與手動更新、loading 顯示 SkeletonLoader、無事件「此範圍目前沒有狀況」（FR-041）、「← 修改查詢」回 `/` 並還原；截圖對照 S3-01、S3-02、S3-06、S3-07、S3-09
 
 **Checkpoint**: US1 可獨立展示（MVP）：`npm run test` 與 `npx playwright test e2e/us1.spec.ts` 綠。
 

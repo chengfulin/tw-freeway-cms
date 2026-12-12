@@ -11,7 +11,7 @@ test('serves the SPA shell and API from FastAPI', async ({ page, request }) => {
   expect(health.status()).toBe(200)
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('國道即時路況')
-  expect(await childRegions(page)).toEqual(['app-header', 'home-tabs'])
+  expect(await childRegions(page)).toEqual(['app-header', 'home-tabs', 'mode-switch', 'ic-form', 'favorites'])
   await expect(page.getByRole('tab', { name: '路段查詢' })).toHaveAttribute('aria-selected', 'true')
 })
 
