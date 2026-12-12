@@ -799,7 +799,7 @@ function summary3(v){
     var head=H.s+' '+r.dir+(r.km?' ':'')+r.spoken;
     if(!r.all.length)s+=head+'目前沒有狀況。';
     else if(!r.on.length)s+=head+'，篩選的類別目前沒有狀況。';
-    else s+=head+'有'+CATS.filter(function(c){return r.on.some(function(e){return e.cat===c;});}).join('、')+'。';
+    else s+=head+'有'+PRI.filter(function(c){return r.on.some(function(e){return e.cat===c;});}).join('、')+'。';
   });
   var list=[];D.regs.forEach(function(r){list=list.concat(r.on);});
   s+=sentences(pickEvents(list),{dist:false,multiDir:D.multi});
@@ -878,7 +878,7 @@ function summary4(v){
   var D=s4Data(v),d=v.dist,s;
   if(!D.main.length)s='前方 '+d+' 公里內沒有狀況。';
   else if(!D.mainOn.length)s='前方 '+d+' 公里內，篩選的類別目前沒有狀況。';
-  else s='前方 '+d+' 公里有'+CATS.filter(function(c){return D.mainOn.some(function(e){return e.cat===c;});}).join('、')+'。';
+  else s='前方 '+d+' 公里有'+PRI.filter(function(c){return D.mainOn.some(function(e){return e.cat===c;});}).join('、')+'。';
   s+=sentences(pickEvents(D.mainOn),{dist:true,multiDir:false});
   if(D.ahead.length)s+='更前方，'+sentences(D.ahead,{dist:true,multiDir:false});
   return s+staleSuffix();
@@ -1088,7 +1088,7 @@ $('#s5in').addEventListener('input',function(e){$('#s5save').disabled=!e.target.
 $('#s5').addEventListener('click',function(e){if(e.target===e.currentTarget)closeDlg();});
 
 /* ============ 展示控制 ============ */
-$('#dLoc').addEventListener('change',function(e){S.demo.loc=e.target.value;if(S.screen==='s2'){S.locTok++;S.s2={st:'idle'};renderS2();}});
+$('#dLoc').addEventListener('change',function(e){S.demo.loc=e.target.value;if(S.screen==='s2'&&S.s2.st==='locating'){S.locTok++;S.s2={st:'idle'};renderS2();}});
 $('#dAz').addEventListener('change',function(e){S.demo.az=e.target.value==='yes';});
 $('#dData').addEventListener('change',function(e){
   var m=e.target.value;S.demo.data=m;
