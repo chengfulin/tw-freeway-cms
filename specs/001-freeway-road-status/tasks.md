@@ -249,16 +249,16 @@ description: "國道即時路況查詢 Web App（freeway-road-status）實作任
 
 ### Tests for User Story 6（先寫、先失敗）
 
-- [ ] T099 [P] [US6] 單元測試 `frontend/tests/unit/autoSpeak.spec.ts`（`newEventsForAutoSpeak`，FR-048；摘要句沿用 T048 `composeSummary`）：只取主範圍且篩選中類別的新事件；更前方或未選類別不唸；觸發來源 manual 不唸；AC-P24 文字「新狀況，前方不到 1 公里，32.3 到 33.6K 安坑到中和塞車。」；摘要維持「新狀況，…」直到下次更新或篩選、距離變更
-- [ ] T100 [P] [US6] **FR-049** 單元測試 `frontend/tests/unit/broadcastController.spec.ts`（BroadcastController＋FakeSpeech）：播報中切換篩選 → 立即 `cancel`；切換前方距離 → 立即 `cancel`；離開結果頁（route leave、「← 結束前方路況」）→ 立即 `cancel`；`speak` 後按鈕狀態 speaking、`onend` 後回 idle；FakeSpeech `isSupported=false` 時控制器回報 hidden（按鈕與開關不渲染）；全部類別取消時播報 disabled（FR-046）
-- [ ] T101 [US6] E2E `frontend/e2e/us6.spec.ts`（新增事件以 T054 `apiRoute` 改寫 status 回應製造）：AC-15、AC-16、AC-17、AC-P1、AC-P2（結論句）、AC-P3、AC-P5、AC-P23（摘要與播報不可按）、AC-P24、AC-P25、AC-P26；**FR-049 E2E**：播報中切篩選、切距離、離開結果頁，FakeSpeech 記錄立即出現 cancel；S3-19 不支援語音隱藏按鈕與開關、只留摘要文字；AC-S8 結束前方路況後不再播報
+- [X] T099 [P] [US6] 單元測試 `frontend/tests/unit/autoSpeak.spec.ts`（`newEventsForAutoSpeak`，FR-048；摘要句沿用 T048 `composeSummary`）：只取主範圍且篩選中類別的新事件；更前方或未選類別不唸；觸發來源 manual 不唸；AC-P24 文字「新狀況，前方不到 1 公里，32.3 到 33.6K 安坑到中和塞車。」；摘要維持「新狀況，…」直到下次更新或篩選、距離變更
+- [X] T100 [P] [US6] **FR-049** 單元測試 `frontend/tests/unit/broadcastController.spec.ts`（BroadcastController＋FakeSpeech）：播報中切換篩選 → 立即 `cancel`；切換前方距離 → 立即 `cancel`；離開結果頁（route leave、「← 結束前方路況」）→ 立即 `cancel`；`speak` 後按鈕狀態 speaking、`onend` 後回 idle；FakeSpeech `isSupported=false` 時控制器回報 hidden（按鈕與開關不渲染）；全部類別取消時播報 disabled（FR-046）
+- [X] T101 [US6] E2E `frontend/e2e/us6.spec.ts`（新增事件以 T054 `apiRoute` 改寫 status 回應製造）：AC-15、AC-16、AC-17、AC-P1、AC-P2（結論句）、AC-P3、AC-P5、AC-P23（摘要與播報不可按）、AC-P24、AC-P25、AC-P26；**FR-049 E2E**：播報中切篩選、切距離、離開結果頁，FakeSpeech 記錄立即出現 cancel；S3-19 不支援語音隱藏按鈕與開關、只留摘要文字；AC-S8 結束前方路況後不再播報
 
 ### Implementation for User Story 6
 
-- [ ] T102 [US6] 實作 `frontend/src/domain/autoSpeak.ts`（`newEventsForAutoSpeak`；「新狀況，…」句沿用 `composeSummary` 的事件句）使 T099 通過
-- [ ] T103 [US6] 實作 `frontend/src/services/broadcastController.ts`（包 SpeechPort；監聽 prefs 篩選／距離變更與 route leave 即 cancel）使 T100 通過
-- [ ] T104 [P] [US6] [S3][S4] `frontend/src/components/BroadcastBar.vue`（UIC §1、§S3 `broadcast`：「播報」／「停止」、開關「有新狀況自動播報」（預設關、路段與前方共用、離開結果頁不重置）、標籤「播報摘要」＋`p.bc-sum` 摘要文字；不支援語音時隱藏按鈕與開關）
-- [ ] T105 [US6] [S3][S4] 修改 `frontend/src/views/RouteResultView.vue`、`frontend/src/views/AheadResultView.vue`（UIC §S3 `broadcast`、§S4 區塊順序左欄 `broadcast`）：接 BroadcastBar、摘要（T048）、自動播報（`useUpdateCycle` 的 auto 觸發才唸）；截圖對照 S3-18、S3-19、S4-02、S4-05
+- [X] T102 [US6] 實作 `frontend/src/domain/autoSpeak.ts`（`newEventsForAutoSpeak`；「新狀況，…」句沿用 `composeSummary` 的事件句）使 T099 通過
+- [X] T103 [US6] 實作 `frontend/src/services/broadcastController.ts`（包 SpeechPort；監聽 prefs 篩選／距離變更與 route leave 即 cancel）使 T100 通過
+- [X] T104 [P] [US6] [S3][S4] `frontend/src/components/BroadcastBar.vue`（UIC §1、§S3 `broadcast`：「播報」／「停止」、開關「有新狀況自動播報」（預設關、路段與前方共用、離開結果頁不重置）、標籤「播報摘要」＋`p.bc-sum` 摘要文字；不支援語音時隱藏按鈕與開關）
+- [X] T105 [US6] [S3][S4] 修改 `frontend/src/views/RouteResultView.vue`、`frontend/src/views/AheadResultView.vue`（UIC §S3 `broadcast`、§S4 區塊順序左欄 `broadcast`）：接 BroadcastBar、摘要（T048）、自動播報（`useUpdateCycle` 的 auto 觸發才唸）；截圖對照 S3-18、S3-19、S4-02、S4-05
 
 **Checkpoint**: US6 可獨立驗證；`e2e/us6.spec.ts` 綠。
 

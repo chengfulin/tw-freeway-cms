@@ -20,7 +20,7 @@ const banners = (page: Page) => page.locator('[data-region="banners"]')
 const cards = (page: Page) => page.locator('[data-region="events"] article')
 const card = (page: Page, id: string) => page.locator(`[data-region="events"] article[data-ev="${id}"]`)
 const dataTime = (page: Page) => header(page).locator('.dt')
-const summary = (page: Page) => page.locator('[data-region="broadcast"]')
+const summary = (page: Page) => page.locator('[data-region="broadcast"] p.bc-sum')
 const title = (page: Page) => page.getByRole('heading', { level: 2 })
 
 const at = (hhmmss: string) => `2026-12-12T${hhmmss}+08:00`
@@ -43,7 +43,7 @@ async function locateAhead(page: Page): Promise<void> {
 }
 
 async function expectSummaryEnds(page: Page, tail: string): Promise<void> {
-  await expect.poll(async () => (await summary(page).getAttribute('data-summary')) ?? '').toMatch(new RegExp(`${tail}$`))
+  await expect.poll(async () => (await summary(page).textContent()) ?? '').toMatch(new RegExp(`${tail}$`))
 }
 
 function boxesOverlap(a: { x: number; y: number; width: number; height: number }, b: typeof a): boolean {

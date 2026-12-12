@@ -3,7 +3,7 @@
  * AC-P7～AC-P18、AC-S1、AC-S2、AC-S3、AC-S8、AC-S9、AC-S10（FR-062）、FR-060 重疊註記。
  * 跑在 FastAPI（APP_ENV=test TDX_MODE=fixture）＋dist-test；定位以 FakeGeolocation（__FIXTURE__ 與
  * __fixtureControls）、時間以 FakeClock（起點 08:45）推進；資料狀態以 page.route（ApiRoute）製造。
- * 摘要句由 broadcast 佔位的 data-summary 讀取（播報列由 US6 實作）。
+ * 摘要句讀播報列（BroadcastBar）可見的 `p.bc-sum` 文字。
  */
 import type { Page } from '@playwright/test'
 import {
@@ -34,7 +34,7 @@ const events = (page: Page) => page.locator('[data-region="events"]')
 const beyond = (page: Page) => page.locator('[data-region="ahead-beyond"]')
 const passed = (page: Page) => page.locator('[data-region="passed"]')
 const banners = (page: Page) => page.locator('[data-region="banners"]')
-const summary = (page: Page) => page.locator('[data-region="broadcast"]')
+const summary = (page: Page) => page.locator('[data-region="broadcast"] p.bc-sum')
 
 const IDLE_TEXT = '按下後才會要求定位權限，用於判定你所在的國道、里程與行進方向'
 
@@ -79,7 +79,7 @@ async function expectHoldsFor(windowMs: number, check: () => Promise<boolean>): 
 }
 
 async function expectSummaryStart(page: Page, first: string): Promise<void> {
-  await expect.poll(async () => (await summary(page).getAttribute('data-summary')) ?? '').toMatch(new RegExp(`^${first}`))
+  await expect.poll(async () => (await summary(page).textContent()) ?? '').toMatch(new RegExp(`^${first}`))
 }
 
 /** 停在選方向畫面（不帶方位角、位移為 0：第一次之後再取 2 次仍判不出，FR-034）。 */
@@ -336,7 +336,7 @@ test('AC-P18 auto update moves position to 32.0K then 32.2K (S4-06)', async ({ p
   await advanceClock(page, AUTO_MS)
   await expect(title(page)).toHaveText('國 3 南向 約 32.0K（安坑附近）')
   await expect(events(page).locator('article .dist')).toHaveText(['位於此段內'])
-  await expect.poll(async () => (await summary(page).getAttribute('data-summary')) ?? '').toContain('你正位於 32K 安坑的事故路段。')
+  await expect.poll(async () => (await summary(page).textContent()) ?? '').toContain('你正位於 32K 安坑的事故路段。')
   await setGeoSteps(page, [{ kind: 'along', dkm: 1.0 }])
   await advanceClock(page, AUTO_MS)
   await expect(title(page)).toContainText('約 32.2K')

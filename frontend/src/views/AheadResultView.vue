@@ -12,10 +12,14 @@
 // - 事件卡（US3 T087）：展開狀態以 Event.id 保存於此（跨更新、篩選與距離切換保留；消失事件丟棄），新事件底色，
 //   點示意條色段 → 捲動到並展開、高亮對應卡（FR-039、FR-040、FR-017）。
 // - category-tags（US5 T098）：CategoryTagBar 接 prefsStore selectedCats，件數只計主範圍（不含更前方，FR-043）；
-//   更前方先篩選再取最近一件。broadcast（US6）為佔位，以 data-summary 暴露摘要句供驗收（播報列由 US6 實作）。
+//   更前方先篩選再取最近一件。
+// - broadcast（US6 T105）：BroadcastBar＋BroadcastController；播報中切篩選、切前方距離、離開結果頁（含「← 結束前方路況」，
+//   先 dispose 再離開）立即 cancel（FR-049），之後遲到的更新不再播報（AC-S8）；自動播報只在 auto 觸發時唸主範圍
+//   （不含更前方）＋篩選中類別的新事件，摘要改為「新狀況，…」直到下次更新或篩選、距離變更（FR-048）。
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import BoardMessageList from '@/components/BoardMessageList.vue'
+import BroadcastBar from '@/components/BroadcastBar.vue'
 import CategoryTagBar from '@/components/CategoryTagBar.vue'
 import DistanceSegmented from '@/components/DistanceSegmented.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -27,7 +31,7 @@ import PassedList from '@/components/PassedList.vue'
 import ResultHeader from '@/components/ResultHeader.vue'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
-import { useUpdateCycle } from '@/composables/useUpdateCycle'
+import { useUpdateCycle, type UpdateResult } from '@/composables/useUpdateCycle'
 import {
   aheadDistanceText,
   aheadEmptyText,
@@ -37,6 +41,7 @@ import {
   mainHeadingText,
   positionText,
 } from '@/domain/ahead'
+import { autoSpeakText, displayedSummary, nextAnnounce, type AnnounceEvent } from '@/domain/autoSpeak'
 import { retainIds, toggleId, withId } from '@/domain/eventDiff'
 import { dataTimeText } from '@/domain/format'
 import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
@@ -44,6 +49,7 @@ import type { StripTick } from '@/domain/route'
 import { composeSummary } from '@/domain/summary'
 import type { AheadKm } from '@/domain/types'
 import { ROUTE_NAMES } from '@/router'
+import { createBroadcastController } from '@/services/broadcastController'
 import { services } from '@/services/registry'
 import { useLocateStore } from '@/stores/locate'
 import { useMasterDataStore } from '@/stores/masterData'
@@ -71,7 +77,33 @@ const cycle = useUpdateCycle({
     const r = await locate.relocate()
     if (r.effects.some((e) => e.type === 'stopCycle')) leaveToLocate()
   },
+  onUpdated,
 })
+
+/** 播報（FR-045、FR-046、FR-049）：切篩選、切前方距離立即 cancel；離開結果頁 dispose。 */
+const bc = createBroadcastController({ speech: services().speech, disabled: () => prefs.noneSelected })
+bc.cancelOn([() => prefs.selectedCats, () => prefs.aheadKm])
+/** 自動播報觸發時的「新狀況，…」摘要；下次更新或篩選、距離變更時清除（FR-048）。 */
+const announce = shallowRef<string | null>(null)
+function setAnnounce(ev: AnnounceEvent): void {
+  announce.value = nextAnnounce(ev)
+}
+watch(
+  () => prefs.selectedCats,
+  () => setAnnounce({ type: 'filterChanged' }),
+)
+watch(
+  () => prefs.aheadKm,
+  () => setAnnounce({ type: 'distanceChanged' }),
+)
+
+function onUpdated(r: UpdateResult): void {
+  if (bc.isDisposed()) return
+  const v = view.value
+  const text = v && prefs.autoSpeak && bc.isSupported() ? autoSpeakText(aheadSummaryInput(v), r, prefs.selectedCats) : null
+  setAnnounce({ type: 'updated', text })
+  if (text) bc.speak(text)
+}
 
 if (pos.value) void cycle.start()
 else void router.replace({ name: ROUTE_NAMES.ahead })
@@ -86,10 +118,12 @@ watch(
 
 // 主動離開結果頁（← 結束前方路況、返回等）：回未定位（FR-059）；重新定位失敗離開時保留例外狀態供 S2 顯示
 onBeforeRouteLeave(() => {
+  bc.dispose()
   cycle.stop()
   if (locate.isLocated) locate.reset()
 })
 onBeforeUnmount(() => {
+  bc.dispose()
   cycle.stop()
   result.reset()
 })
@@ -161,14 +195,20 @@ const summary = computed(() => {
   const d = display.value
   const v = view.value
   if (!v || d.kind !== 'ready') return ''
-  return composeSummary(aheadSummaryInput(v), { selectedCats: prefs.selectedCats, ageMin: d.ageMin, stale: d.stale })
+  const base = composeSummary(aheadSummaryInput(v), { selectedCats: prefs.selectedCats, ageMin: d.ageMin, stale: d.stale })
+  return displayedSummary(base, announce.value)
 })
+
+function toggleBroadcast(): void {
+  bc.toggle(summary.value)
+}
 
 function setAheadKm(km: AheadKm): void {
   prefs.setAheadKm(km)
 }
 
 function end(): void {
+  bc.dispose()
   cycle.stop()
   locate.reset()
   void router.push({ name: ROUTE_NAMES.ahead })
@@ -245,10 +285,12 @@ function retry(): void {
           :selected="prefs.selectedCats"
           @toggle="prefs.toggleCategory"
         />
-        <!-- US6：BroadcastBar（摘要句先以 data-summary 暴露） -->
-        <div
-          data-region="broadcast"
-          :data-summary="summary"
+        <BroadcastBar
+          :status="bc.status.value"
+          :summary="summary"
+          :auto-speak="prefs.autoSpeak"
+          @toggle="toggleBroadcast"
+          @update:auto-speak="prefs.setAutoSpeak"
         />
         <MileStrip
           :ticks="ticks"
@@ -339,9 +381,6 @@ function retry(): void {
 .res-l > *,
 .res-r > * {
   margin-bottom: var(--ds-space-7);
-}
-.res-l > [data-region='broadcast']:empty {
-  margin-bottom: 0;
 }
 .main-h {
   font-size: var(--ds-fs-body);

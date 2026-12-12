@@ -3,7 +3,10 @@
 // 區塊：result-header → banners → result-grid〔左 category-tags → broadcast → mile-strip；右 events → other-messages〕→ foot。
 // 雙向時右欄依方向分兩區，各含區標題＋mile-strip＋events＋other-messages。
 // category-tags（US5 T098）：CategoryTagBar 接 prefsStore selectedCats，件數只計主範圍、雙向兩向合計（FR-043）；
-// 空狀態「未選擇任何類別」附「全選」（雙向兩區各一組，FR-044）。broadcast（US6）先放佔位（以 data-summary 暴露摘要句供驗收）；
+// 空狀態「未選擇任何類別」附「全選」（雙向兩區各一組，FR-044）。
+// broadcast（US6 T105）：BroadcastBar＋BroadcastController（播報／停止、全取消 disabled、不支援語音隱藏）；
+// 播報中切篩選、重新查詢、離開結果頁立即 cancel（FR-049）；自動播報只在 useUpdateCycle 的 auto 觸發時唸
+// 主範圍＋篩選中類別的新事件，摘要改為「新狀況，…」直到下次更新或篩選變更（FR-048）。
 // 收藏（US7 T113）經 ResultHeader actions slot 接入。
 // 取數經 resultStore，自動與手動更新由 useUpdateCycle（T046）負責；「現在」讀 cycle.now（逐分刷新，view 不自建計時器）。
 // 資料狀態（US3 T086，FR-011／FR-042）：banners「更新失敗，顯示 n 分鐘前的資料」（fail 在上）＋「資料可能過舊」可並存，
@@ -11,8 +14,9 @@
 // 事件卡（US3 T087）：展開狀態以 Event.id 保存於此（跨更新與篩選保留，消失事件一併丟棄，FR-040、S3-22）；
 // 新事件底色（FR-017）；點示意條色段 → 捲動到並展開、高亮對應卡（FR-039）。
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import BoardMessageList from '@/components/BoardMessageList.vue'
+import BroadcastBar from '@/components/BroadcastBar.vue'
 import CategoryTagBar from '@/components/CategoryTagBar.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
@@ -22,7 +26,8 @@ import MileStrip from '@/components/MileStrip.vue'
 import ResultHeader from '@/components/ResultHeader.vue'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
-import { useUpdateCycle } from '@/composables/useUpdateCycle'
+import { useUpdateCycle, type UpdateResult } from '@/composables/useUpdateCycle'
+import { autoSpeakText, displayedSummary, nextAnnounce, type AnnounceEvent } from '@/domain/autoSpeak'
 import { retainIds, toggleId, withId } from '@/domain/eventDiff'
 import { ROUTE_EMPTY_TEXT } from '@/domain/filter'
 import { directionLabel, dataTimeText } from '@/domain/format'
@@ -31,6 +36,7 @@ import { isValidRouteQuery, routeLabel, routeQueryFromParams, routeSummaryInput,
 import { composeSummary } from '@/domain/summary'
 import type { Direction } from '@/domain/types'
 import { ROUTE_NAMES } from '@/router'
+import { createBroadcastController } from '@/services/broadcastController'
 import { services } from '@/services/registry'
 import { useMasterDataStore } from '@/stores/masterData'
 import { usePrefsStore } from '@/stores/prefs'
@@ -52,7 +58,28 @@ const expanded = shallowRef<Set<string>>(new Set())
 /** 點色段高亮的卡（雙向時限定所在方向區）；seq 遞增讓同一張卡再點也重播。 */
 const flash = ref<{ id: string; direction: Direction; seq: number } | null>(null)
 
-const cycle = useUpdateCycle({ highway: () => query.value?.highway ?? null })
+const cycle = useUpdateCycle({ highway: () => query.value?.highway ?? null, onUpdated })
+
+/** 播報（FR-045、FR-046、FR-049）：切篩選立即 cancel；離開結果頁（route leave／unmount）dispose。 */
+const bc = createBroadcastController({ speech: services().speech, disabled: () => prefs.noneSelected })
+bc.cancelOn([() => prefs.selectedCats])
+/** 自動播報觸發時的「新狀況，…」摘要；下次更新或篩選變更時清除（FR-048）。 */
+const announce = shallowRef<string | null>(null)
+function setAnnounce(ev: AnnounceEvent): void {
+  announce.value = nextAnnounce(ev)
+}
+watch(
+  () => prefs.selectedCats,
+  () => setAnnounce({ type: 'filterChanged' }),
+)
+
+function onUpdated(r: UpdateResult): void {
+  if (bc.isDisposed()) return
+  const v = view.value
+  const text = v && prefs.autoSpeak && bc.isSupported() ? autoSpeakText(routeSummaryInput(v), r, prefs.selectedCats) : null
+  setAnnounce({ type: 'updated', text })
+  if (text) bc.speak(text)
+}
 
 async function enter(): Promise<void> {
   const q = query.value
@@ -73,6 +100,8 @@ async function enter(): Promise<void> {
   queryStore.setLastQuery(q) // 驗證後才記錄（審查 R3）
   expanded.value = new Set()
   flash.value = null
+  bc.stop()
+  announce.value = null
   await cycle.start()
 }
 
@@ -83,7 +112,11 @@ watch(
   },
   { immediate: true },
 )
+onBeforeRouteLeave(() => {
+  bc.dispose()
+})
 onBeforeUnmount(() => {
+  bc.dispose()
   cycle.stop()
   result.reset()
 })
@@ -112,8 +145,13 @@ const summary = computed(() => {
   const d = display.value
   const v = view.value
   if (!v || d.kind !== 'ready') return ''
-  return composeSummary(routeSummaryInput(v), { selectedCats: prefs.selectedCats, ageMin: d.ageMin, stale: d.stale })
+  const base = composeSummary(routeSummaryInput(v), { selectedCats: prefs.selectedCats, ageMin: d.ageMin, stale: d.stale })
+  return displayedSummary(base, announce.value)
 })
+
+function toggleBroadcast(): void {
+  bc.toggle(summary.value)
+}
 
 /** 更新後新出現的事件（底色提示，FR-017） */
 const fresh = computed(() => new Set(result.freshIds))
@@ -209,10 +247,12 @@ function retry(): void {
           :selected="prefs.selectedCats"
           @toggle="prefs.toggleCategory"
         />
-        <!-- US6：BroadcastBar（摘要句先以 data-summary 暴露） -->
-        <div
-          data-region="broadcast"
-          :data-summary="summary"
+        <BroadcastBar
+          :status="bc.status.value"
+          :summary="summary"
+          :auto-speak="prefs.autoSpeak"
+          @toggle="toggleBroadcast"
+          @update:auto-speak="prefs.setAutoSpeak"
         />
         <MileStrip
           v-if="!view.both && view.zones[0]"
@@ -289,9 +329,6 @@ function retry(): void {
 .res-l > *,
 .res-r > * {
   margin-bottom: var(--ds-space-7);
-}
-.res-l > [data-region='broadcast']:empty {
-  margin-bottom: 0;
 }
 .zone {
   margin-bottom: var(--ds-space-10);
