@@ -21,7 +21,12 @@
     },
     "implement": {
       "done": false,
-      "stories": {}
+      "stories": {},
+      "parallel_plan": {
+        "mode": "sequential",
+        "mode_reason": "greenfield：無程式碼與 codegraph 索引（索引由使用者決定，未建立），集合不足以作並行邊界；依 implement-loop 0P 規則判定 sequential，未派 plan 模式 analyzer",
+        "basis": "greenfield"
+      }
     }
   },
   "brief": {
