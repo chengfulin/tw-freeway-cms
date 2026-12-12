@@ -1,0 +1,157 @@
+/*
+ * 設計 token（設計系統模式 B：自 Prototype v3 導入；research「設計 token」）。
+ * Prototype sha256 9b326ccd26e3807fd20870dbfd0cf67afd9bf020f59a32cd6e1c3f3fefa9e46e。
+ * 組 P：Prototype :root 原名；組 D：plan 命名（--ds- 前綴）。兩組不交錯。
+ * 本檔是全專案唯一允許出現色碼的地方（scripts/check-no-hardcoded-colors.mjs）。
+ */
+
+/* ---------- 組 P：色彩與陰影（淺色） ---------- */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #14202b;
+  --muted: #566573;
+  --line: #d3dbe3;
+  --chip: #e9eef3;
+  --accent: #0b5cad;
+  --btn-bg: #0b5cad;
+  --btn-ink: #ffffff;
+  --danger: #c62828;
+  --err: #b3261e;
+  --warn-bg: #fff1c9;
+  --warn-ink: #5f4300;
+  --warn-line: #e6b800;
+  --fail-bg: #ffd9b0;
+  --fail-ink: #5a2a00;
+  --fail-line: #e07b00;
+  --shadow: 0 1px 3px rgba(20, 32, 43, 0.14);
+
+  /* 類別色（深淺色相同） */
+  --c-acc: #D32F2F;
+  --c-obs: #EF6C00;
+  --c-jam: #F9A825;
+  --c-con: #6A1B9A;
+  --c-wx: #0277BD;
+}
+
+/* ---------- 組 P：深色（data-theme="light" 時不套；Prototype 原樣保留切換鉤子） ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1419;
+    --surface: #18212a;
+    --ink: #e8eef3;
+    --muted: #9fb0bf;
+    --line: #2e3c49;
+    --chip: #222f3a;
+    --accent: #6db3f2;
+    --btn-bg: #4f9de0;
+    --btn-ink: #04182a;
+    --danger: #ef5350;
+    --err: #ff8a80;
+    --warn-bg: #3d3000;
+    --warn-ink: #ffe08a;
+    --warn-line: #b38600;
+    --fail-bg: #4a2600;
+    --fail-ink: #ffcf9e;
+    --fail-line: #c76a00;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0e1419;
+  --surface: #18212a;
+  --ink: #e8eef3;
+  --muted: #9fb0bf;
+  --line: #2e3c49;
+  --chip: #222f3a;
+  --accent: #6db3f2;
+  --btn-bg: #4f9de0;
+  --btn-ink: #04182a;
+  --danger: #ef5350;
+  --err: #ff8a80;
+  --warn-bg: #3d3000;
+  --warn-ink: #ffe08a;
+  --warn-line: #b38600;
+  --fail-bg: #4a2600;
+  --fail-ink: #ffcf9e;
+  --fail-line: #c76a00;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- 組 D：plan 命名（Prototype 只有數值） ---------- */
+:root {
+  --ds-font-family: "Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+
+  --ds-fs-2xs: 10px;
+  --ds-fs-xs: 11px;
+  --ds-fs-sm: 12px;
+  --ds-fs-note: 13px;
+  --ds-fs-body-sm: 14px;
+  --ds-fs-control: 15px;
+  --ds-fs-body: 16px;
+  --ds-fs-ev-cat: 17px;
+  --ds-fs-h2: 18px;
+  --ds-fs-title: 20px;
+
+  --ds-lh-base: 1.6;
+  --ds-lh-tight: 1.25;
+
+  --ds-fw-regular: 400;
+  --ds-fw-medium: 500;
+  --ds-fw-bold: 700;
+
+  --ds-space-1: 2px;
+  --ds-space-2: 3px;
+  --ds-space-3: 4px;
+  --ds-space-4: 6px;
+  --ds-space-5: 8px;
+  --ds-space-6: 10px;
+  --ds-space-7: 12px;
+  --ds-space-8: 14px;
+  --ds-space-9: 16px;
+  --ds-space-10: 20px;
+  --ds-space-12: 24px;
+
+  --ds-radius-xs: 3px;
+  --ds-radius-sm: 4px;
+  --ds-radius-seg: 6px;
+  --ds-radius-mode: 9px;
+  --ds-radius-control: 10px;
+  --ds-radius-count: 11px;
+  --ds-radius-card: 12px;
+  --ds-radius-panel: 14px;
+  --ds-radius-dialog: 16px;
+  --ds-radius-pill: 22px;
+  --ds-radius-round: 50%;
+
+  --ds-shadow-dialog: 0 8px 30px rgba(0, 0, 0, 0.35);
+  --ds-c-jam-ink: #2b1d00;
+  --ds-c-on-cat: #ffffff;
+  --ds-count-bg: rgba(255, 255, 255, 0.28);
+
+  --ds-w-narrow: 600px;
+  --ds-w-wrap: 1120px;
+  --ds-w-res-left: 440px;
+  /* 斷點：@media 不能用自訂屬性，CSS 端以字面值 960px／420px 並列（見下方 @media 與 tokens.ts） */
+  --ds-bp-wide: 960px;
+  --ds-bp-narrow: 420px;
+
+  --ds-dur-new: 1.6s;
+  --ds-ease-new: ease-out;
+  --ds-dur-spin: 0.8s;
+  --ds-dur-spin-slow: 1s;
+}
+
+/* 斷點字面值（與 --ds-bp-wide／--ds-bp-narrow、tokens.ts BREAKPOINTS 同值） */
+@media (min-width: 960px) {
+  :root {
+    --ds-layout-columns: 2;
+  }
+}
+
+@media (max-width: 420px) {
+  :root {
+    --ds-fs-title: 18px;
+  }
+}

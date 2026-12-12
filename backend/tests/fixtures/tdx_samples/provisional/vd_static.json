@@ -1,0 +1,87 @@
+{
+  "_provisional": true,
+  "_note": "暫定：手寫樣本，待 T001 真實樣本替換",
+  "_basis": "research R-2 預期欄位（MOTC 2.0 標準 JSON 化）；欄位名、巢狀結構與 UpdateTime 位置皆未經真實 TDX 驗證；座標為示意值",
+  "UpdateTime": "2026-12-12T08:43:00+08:00",
+  "UpdateInterval": 86400,
+  "AuthorityCode": "NFB",
+  "VDs": [
+    {
+      "VDID": "VD-N1-S-23.000-M-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "PositionLon": 121.53,
+      "PositionLat": 25.071,
+      "RoadID": "000010",
+      "RoadName": "國道1號",
+      "RoadClass": 0,
+      "LocationMile": "23K+000"
+    },
+    {
+      "VDID": "VD-N1-S-27.000-M-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "PositionLon": 121.489,
+      "PositionLat": 25.062,
+      "RoadID": "000010",
+      "RoadName": "國道1號",
+      "RoadClass": 0,
+      "LocationMile": "27K+000"
+    },
+    {
+      "VDID": "VD-N1H-S-30.000-M-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "PositionLon": 121.47,
+      "PositionLat": 25.064,
+      "RoadID": "00001A",
+      "RoadName": "國道1號高架",
+      "RoadClass": 0,
+      "LocationMile": "30K+000"
+    },
+    {
+      "VDID": "VD-N2-E-11.000-M-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "PositionLon": 121.252,
+      "PositionLat": 25.03,
+      "RoadID": "000020",
+      "RoadName": "國道2號",
+      "RoadClass": 0,
+      "LocationMile": "11K+000"
+    },
+    {
+      "VDID": "VD-N3-S-31.000-M-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "PositionLon": 121.4935,
+      "PositionLat": 24.9725,
+      "RoadID": "000030",
+      "RoadName": "國道3號",
+      "RoadClass": 0,
+      "LocationMile": "31K+000"
+    },
+    {
+      "VDID": "VD-N3-S-33.000-M-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "PositionLon": 121.48,
+      "PositionLat": 24.98,
+      "RoadID": "000030",
+      "RoadName": "國道3號",
+      "RoadClass": 0,
+      "LocationMile": "33K+000"
+    },
+    {
+      "VDID": "VD-N5-S-15.000-M-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "PositionLon": 121.711,
+      "PositionLat": 24.936,
+      "RoadID": "000050",
+      "RoadName": "國道5號",
+      "RoadClass": 0,
+      "LocationMile": "15K+000"
+    }
+  ]
+}

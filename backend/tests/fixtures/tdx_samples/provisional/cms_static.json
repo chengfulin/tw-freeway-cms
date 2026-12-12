@@ -1,0 +1,129 @@
+{
+  "_provisional": true,
+  "_note": "暫定：手寫樣本，待 T001 真實樣本替換",
+  "_basis": "research R-2 預期欄位（MOTC 2.0 標準 JSON 化）；欄位名、巢狀結構與 UpdateTime 位置皆未經真實 TDX 驗證；座標為示意值",
+  "UpdateTime": "2026-12-12T08:43:00+08:00",
+  "UpdateInterval": 86400,
+  "AuthorityCode": "NFB",
+  "CMSs": [
+    {
+      "CMSID": "CMS-N1-N-108.5-M",
+      "SubAuthorityCode": "NFB-NR",
+      "LinkID": "",
+      "LocationType": 1,
+      "PositionLon": 120.9012,
+      "PositionLat": 24.6905,
+      "RoadID": "000010",
+      "RoadName": "國道1號",
+      "RoadClass": 0,
+      "RoadDirection": "N",
+      "RoadSection": {
+        "Start": "頭份",
+        "End": "新竹系統"
+      },
+      "LocationMile": "108K+500"
+    },
+    {
+      "CMSID": "CMS-N1-S-20.6-M",
+      "SubAuthorityCode": "NFB-NR",
+      "LinkID": "",
+      "LocationType": 1,
+      "PositionLon": 121.5785,
+      "PositionLat": 25.0702,
+      "RoadID": "000010",
+      "RoadName": "國道1號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "內湖",
+        "End": "圓山"
+      },
+      "LocationMile": "20K+600"
+    },
+    {
+      "CMSID": "CMS-N1H-S-28.0-M-高架",
+      "SubAuthorityCode": "NFB-NR",
+      "LinkID": "",
+      "LocationType": 1,
+      "PositionLon": 121.488,
+      "PositionLat": 25.0655,
+      "RoadID": "00001A",
+      "RoadName": "國道1號高架",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "汐止系統",
+        "End": "五股"
+      },
+      "LocationMile": "28K+000"
+    },
+    {
+      "CMSID": "CMS-N2-E-9.0-M",
+      "SubAuthorityCode": "NFB-NR",
+      "LinkID": "",
+      "LocationType": 1,
+      "PositionLon": 121.235,
+      "PositionLat": 25.044,
+      "RoadID": "000020",
+      "RoadName": "國道2號",
+      "RoadClass": 0,
+      "RoadDirection": "E",
+      "RoadSection": {
+        "Start": "大竹",
+        "End": "機場系統"
+      },
+      "LocationMile": "9K+000"
+    },
+    {
+      "CMSID": "CMS-N3-S-29.5-M",
+      "SubAuthorityCode": "NFB-NR",
+      "LinkID": "",
+      "LocationType": 1,
+      "PositionLon": 121.502,
+      "PositionLat": 24.979,
+      "RoadID": "000030",
+      "RoadName": "國道3號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "新店",
+        "End": "安坑"
+      },
+      "LocationMile": "29K+500"
+    },
+    {
+      "CMSID": "CMS-N3-S-31.0-M",
+      "SubAuthorityCode": "NFB-NR",
+      "LinkID": "",
+      "LocationType": 1,
+      "PositionLon": 121.493,
+      "PositionLat": 24.972,
+      "RoadID": "000030",
+      "RoadName": "國道3號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "安坑",
+        "End": "中和"
+      },
+      "LocationMile": "31K+000"
+    },
+    {
+      "CMSID": "CMS-N5-S-14.2-M",
+      "SubAuthorityCode": "NFB-NR",
+      "LinkID": "",
+      "LocationType": 1,
+      "PositionLon": 121.712,
+      "PositionLat": 24.9405,
+      "RoadID": "000050",
+      "RoadName": "國道5號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "石碇",
+        "End": "坪林"
+      },
+      "LocationMile": "14K+200"
+    }
+  ]
+}

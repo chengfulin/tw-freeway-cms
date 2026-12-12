@@ -1,0 +1,125 @@
+{
+  "_source": {
+    "prototype": ".specify/context/freeway-cms-web/v3/prototype/index.html",
+    "sha256": "9b326ccd26e3807fd20870dbfd0cf67afd9bf020f59a32cd6e1c3f3fefa9e46e",
+    "constant": "PRESET",
+    "generator": "tools/extract_prototype_fixtures.mjs"
+  },
+  "data": {
+    "0": [],
+    "1": [
+      [
+        "通勤",
+        {
+          "type": "ic",
+          "hw": 3,
+          "from": "木柵",
+          "to": "安坑",
+          "both": false
+        }
+      ]
+    ],
+    "10": [
+      [
+        "通勤",
+        {
+          "type": "ic",
+          "hw": 3,
+          "from": "木柵",
+          "to": "安坑",
+          "both": false
+        }
+      ],
+      [
+        "上班",
+        {
+          "type": "ic",
+          "hw": 1,
+          "from": "汐止",
+          "to": "五股",
+          "both": false
+        }
+      ],
+      [
+        "回家",
+        {
+          "type": "ic",
+          "hw": 1,
+          "from": "五股",
+          "to": "汐止",
+          "both": false
+        }
+      ],
+      [
+        "回宜蘭",
+        {
+          "type": "ic",
+          "hw": 5,
+          "from": "南港系統",
+          "to": "宜蘭",
+          "both": false
+        }
+      ],
+      [
+        "回台北",
+        {
+          "type": "ic",
+          "hw": 5,
+          "from": "宜蘭",
+          "to": "南港系統",
+          "both": false
+        }
+      ],
+      [
+        "去機場",
+        {
+          "type": "ic",
+          "hw": 2,
+          "from": "鶯歌系統",
+          "to": "機場端",
+          "both": false
+        }
+      ],
+      [
+        "機場回程",
+        {
+          "type": "ic",
+          "hw": 2,
+          "from": "機場端",
+          "to": "鶯歌系統",
+          "both": false
+        }
+      ],
+      [
+        "週末南下",
+        {
+          "type": "ic",
+          "hw": 1,
+          "from": "楊梅",
+          "to": "新竹",
+          "both": false
+        }
+      ],
+      [
+        "探親",
+        {
+          "type": "ic",
+          "hw": 3,
+          "from": "中和",
+          "to": "大溪",
+          "both": false
+        }
+      ],
+      [
+        "國 5 南向 15–30K",
+        {
+          "type": "km",
+          "hw": 5,
+          "dir": "南向",
+          "a": 15,
+          "b": 30
+        }
+      ]
+    ]
+  }
+}

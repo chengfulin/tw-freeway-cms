@@ -1,0 +1,105 @@
+{
+  "_provisional": true,
+  "_note": "暫定：手寫樣本，待 T001 真實樣本替換",
+  "_basis": "research R-2 預期欄位（MOTC 2.0 標準 JSON 化）；欄位名、巢狀結構與 UpdateTime 位置皆未經真實 TDX 驗證；座標為示意值",
+  "UpdateTime": "2026-12-12T08:43:00+08:00",
+  "UpdateInterval": 60,
+  "AuthorityCode": "NFB",
+  "CMSLives": [
+    {
+      "CMSID": "CMS-N1-N-108.5-M",
+      "SubAuthorityCode": "NFB-NR",
+      "Status": 0,
+      "Messages": [
+        {
+          "Type": 0,
+          "Text": "國1北向106-100K壅塞 車速30以下"
+        }
+      ],
+      "DataCollectTime": "2026-12-12T08:43:00+08:00",
+      "UpdateTime": "2026-12-12T08:43:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N1-S-20.6-M",
+      "SubAuthorityCode": "NFB-NR",
+      "Status": 0,
+      "Messages": [
+        {
+          "Type": 0,
+          "Text": "國1南向23-27K壅塞 車速20以下"
+        }
+      ],
+      "DataCollectTime": "2026-12-12T08:43:00+08:00",
+      "UpdateTime": "2026-12-12T08:43:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N1H-S-28.0-M-高架",
+      "SubAuthorityCode": "NFB-NR",
+      "Status": 0,
+      "Messages": [
+        {
+          "Type": 0,
+          "Text": "汐五高架南向30.5K事故 佔用外側車道"
+        }
+      ],
+      "DataCollectTime": "2026-12-12T08:43:00+08:00",
+      "UpdateTime": "2026-12-12T08:43:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N2-E-9.0-M",
+      "SubAuthorityCode": "NFB-NR",
+      "Status": 0,
+      "Messages": [
+        {
+          "Type": 0,
+          "Text": "國2東向11K 故障車 佔用路肩"
+        }
+      ],
+      "DataCollectTime": "2026-12-12T08:43:00+08:00",
+      "UpdateTime": "2026-12-12T08:43:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N3-S-29.5-M",
+      "SubAuthorityCode": "NFB-NR",
+      "Status": 0,
+      "Messages": [
+        {
+          "Type": 0,
+          "Text": "國3南向32K事故 外側車道封閉"
+        },
+        {
+          "Type": 0,
+          "Text": "注意車距 減速慢行"
+        }
+      ],
+      "DataCollectTime": "2026-12-12T08:43:00+08:00",
+      "UpdateTime": "2026-12-12T08:43:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N3-S-31.0-M",
+      "SubAuthorityCode": "NFB-NR",
+      "Status": 0,
+      "Messages": [
+        {
+          "Type": 0,
+          "Text": "前方32K事故 請減速"
+        }
+      ],
+      "DataCollectTime": "2026-12-12T08:43:00+08:00",
+      "UpdateTime": "2026-12-12T08:43:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N5-S-14.2-M",
+      "SubAuthorityCode": "NFB-NR",
+      "Status": 0,
+      "Messages": [
+        {
+          "Type": 0,
+          "Text": "國5南向18.4K事故 佔用外側車道"
+        }
+      ],
+      "DataCollectTime": "2026-12-12T08:43:00+08:00",
+      "UpdateTime": "2026-12-12T08:43:00+08:00"
+    }
+  ]
+}
