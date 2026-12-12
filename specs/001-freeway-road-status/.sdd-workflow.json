@@ -39,6 +39,12 @@
           "validated": true,
           "reviewed": true,
           "committed": true
+        },
+        "US4": {
+          "implemented": true,
+          "validated": true,
+          "reviewed": true,
+          "committed": true
         }
       },
       "parallel_plan": {

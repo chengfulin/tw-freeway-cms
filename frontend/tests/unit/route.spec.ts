@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import {
   inferDirection,
+  isValidRouteQuery,
   routeLabel,
   routeQueryFromParams,
   routeQueryToParams,
   routeSummaryInput,
   routeView,
   type IcRouteQuery,
+  type KmRouteQuery,
   type RouteView,
 } from '@/domain/route'
 import { composeSummary } from '@/domain/summary'
@@ -194,5 +196,130 @@ describe('property: swapping endpoints swaps the two zones', () => {
         expect(ab.ticks.map((t) => t.name)).toEqual([...ba.ticks.map((t) => t.name)].reverse())
       }),
     )
+  })
+})
+
+// US1 審查 R2／US4 T093：里程查詢（KmRouteQuery）的 URL、檢核、zoneSpecs 與標題（UIC §0、FR-026、FR-027、FR-029）
+const km = (highway: HighwayId, direction: KmRouteQuery['direction'], a: number, b: number): KmRouteQuery => ({ mode: 'km', highway, direction, a, b })
+
+describe('km URL params (UIC §0)', () => {
+  it('parses /route?hw=5&dir=S&a=30&b=15 and round-trips', () => {
+    const q = km('5', 'S', 30, 15)
+    expect(routeQueryFromParams({ hw: '5', dir: 'S', a: '30', b: '15' })).toEqual(q)
+    expect(routeQueryToParams(q)).toEqual({ hw: '5', dir: 'S', a: '30', b: '15' })
+    expect(routeQueryFromParams(routeQueryToParams(km('5', 'N', 12.3, 0.5)))).toEqual(km('5', 'N', 12.3, 0.5))
+  })
+  it('rejects malformed km params', () => {
+    expect(routeQueryFromParams({ hw: '5', dir: 'X', a: '30', b: '15' })).toBeNull()
+    expect(routeQueryFromParams({ hw: '5', a: '30', b: '15' })).toBeNull()
+    expect(routeQueryFromParams({ hw: '5', dir: 'S', a: '30' })).toBeNull()
+    expect(routeQueryFromParams({ hw: '5', dir: 'S', a: '-1', b: '15' })).toBeNull()
+    expect(routeQueryFromParams({ hw: '5', dir: 'S', a: '1.25', b: '15' })).toBeNull()
+    expect(routeQueryFromParams({ hw: '5', dir: 'S', a: 'abc', b: '15' })).toBeNull()
+    expect(routeQueryFromParams({ hw: '5', dir: 'S', a: '20', b: '20.0' })).toBeNull()
+    expect(routeQueryFromParams({ hw: '4', dir: 'S', a: '1', b: '2' })).toBeNull()
+  })
+  it('property: any 0–999.9 tenths a≠b round-trip through URL params', () => {
+    const tenth = fc.integer({ min: 0, max: 9999 }).map((n) => n / 10)
+    fc.assert(
+      fc.property(
+        fc.constantFrom<HighwayId>('1', '2', '3', '5'),
+        fc.constantFrom<KmRouteQuery['direction']>('N', 'S', 'E', 'W'),
+        tenth,
+        tenth,
+        (h, d, a, b) => {
+          fc.pre(a !== b)
+          const q = km(h, d, a, b)
+          expect(routeQueryFromParams(routeQueryToParams(q))).toEqual(q)
+        },
+      ),
+    )
+  })
+  it('property: arbitrary a/b/dir strings give null or finite non-negative one-decimal km', () => {
+    const str = fc.oneof(fc.string(), fc.stringMatching(/^-?\d{0,4}(\.\d{0,3})?$/), fc.constantFrom('NaN', 'Infinity', '1e3', ' 5', '0x1'))
+    fc.assert(
+      fc.property(str, str, fc.oneof(fc.string(), fc.constantFrom('N', 'S', 'E', 'W')), (a, b, dir) => {
+        const q = routeQueryFromParams({ hw: '5', dir, a, b })
+        if (q === null) return
+        expect(q.mode).toBe('km')
+        if (q.mode !== 'km') return
+        for (const x of [q.a, q.b]) {
+          expect(Number.isFinite(x)).toBe(true)
+          expect(x).toBeGreaterThanOrEqual(0)
+          expect(Math.round(x * 10) / 10).toBe(x)
+        }
+        expect(q.a).not.toBe(q.b)
+        expect(['N', 'S', 'E', 'W']).toContain(q.direction)
+      }),
+    )
+  })
+  it('ic params still take precedence', () => {
+    expect(routeQueryFromParams({ hw: '1', from: '頭份', to: '新竹', a: '1', b: '2' })).toEqual(ic('1', '頭份', '新竹'))
+  })
+})
+
+describe('isValidRouteQuery dispatches by mode', () => {
+  it('km: direction belongs to highway, a≠b, within [0, maxKm]', () => {
+    expect(isValidRouteQuery(hw('5'), km('5', 'S', 30, 15))).toBe(true)
+    expect(isValidRouteQuery(hw('5'), km('5', 'S', 0, 54.2))).toBe(true)
+    expect(isValidRouteQuery(hw('5'), km('5', 'S', 60, 15))).toBe(false)
+    expect(isValidRouteQuery(hw('5'), km('5', 'E', 30, 15))).toBe(false)
+    expect(isValidRouteQuery(hw('5'), km('5', 'S', 15, 15))).toBe(false)
+    expect(isValidRouteQuery(hw('2'), km('5', 'S', 1, 2))).toBe(false)
+    expect(isValidRouteQuery(hw('2'), km('2', 'W', 1, 2))).toBe(true)
+  })
+  it('ic: unchanged', () => {
+    expect(isValidRouteQuery(hw('1'), ic('1', '頭份', '新竹'))).toBe(true)
+    expect(isValidRouteQuery(hw('1'), ic('1', '頭份', '木柵'))).toBe(false)
+  })
+})
+
+describe('routeView 國 5 南向 15–30K (S3-21)', () => {
+  const q = km('5', 'S', 30, 15)
+  const v = routeView(snap('5'), q, new Set(ALL), hw('5'))
+  it('label and single zone low→high', () => {
+    expect(routeLabel(hw('5'), q)).toBe('國 5 南向 15–30K')
+    expect(routeLabel(hw('5'), km('5', 'N', 12.3, 0.5))).toBe('國 5 北向 0.5–12.3K')
+    expect(v.label).toBe('國 5 南向 15–30K')
+    expect(v.both).toBe(false)
+    expect(v.zones).toHaveLength(1)
+    const z = v.zones[0]!
+    expect([z.direction, z.lo, z.hi, z.inc, z.startKm, z.endKm]).toEqual(['S', 15, 30, true, 15, 30])
+    expect(z.span).toEqual({ kind: 'km', lo: 15, hi: 30 })
+  })
+  it('事故 1、壅塞 2 (AC-P28)', () => {
+    expect(v.counts).toEqual({ accident: 1, obstacle: 0, congestion: 2, work: 0, weather: 0 })
+    expect(v.zones[0]!.visible.map((e) => e.category)).toEqual(['accident', 'congestion', 'congestion'])
+  })
+  it('northbound zone runs from high to low km', () => {
+    const z = routeView(snap('5'), km('5', 'N', 15, 30), new Set(ALL), hw('5')).zones[0]!
+    expect([z.inc, z.startKm, z.endKm]).toEqual([false, 30, 15])
+    expect(z.ticks).toEqual([
+      { name: '30K', km: 30, f: 0, sub: '起' },
+      { name: '15K', km: 15, f: 1, sub: '迄' },
+    ])
+  })
+  it('strip ticks: 15K 起 / 30K 迄 end ticks (S3-21, Prototype extras)', () => {
+    expect(v.zones[0]!.ticks).toEqual([
+      { name: '15K', km: 15, f: 0, sub: '起' },
+      { name: '30K', km: 30, f: 1, sub: '迄' },
+    ])
+  })
+  it('end ticks coexist with interchanges inside the range', () => {
+    const z = routeView(snap('5'), km('5', 'S', 10, 20.5), new Set(ALL), hw('5')).zones[0]!
+    expect(z.ticks.map((t) => [t.name, t.sub ?? null])).toEqual([
+      ['10K', '起'],
+      ['坪林', null],
+      ['20.5K', '迄'],
+    ])
+    expect(z.ticks[1]!.f).toBeCloseTo((14.9 - 10) / 10.5)
+  })
+  it('ic queries get no end ticks', () => {
+    const z = routeView(snap('1'), ic('1', '頭份', '新竹'), new Set(ALL), hw('1')).zones[0]!
+    expect(z.ticks.every((t) => t.sub === undefined)).toBe(true)
+    expect(z.ticks.map((t) => t.name)).toEqual(['頭份', '新竹系統', '新竹'])
+  })
+  it('summary input carries the km span', () => {
+    expect(routeSummaryInput(v).zones[0]!.span).toEqual({ kind: 'km', lo: 15, hi: 30 })
   })
 })

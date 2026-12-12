@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// S3 路段查詢結果頁（`/route?hw=1&from=頭份&to=新竹[&both=1]`；ui-contracts §S3）。
+// S3 路段查詢結果頁（`/route?hw=1&from=頭份&to=新竹[&both=1]`；里程 `/route?hw=5&dir=S&a=30&b=15`；ui-contracts §0、§S3）。
 // 區塊：result-header → banners → result-grid〔左 category-tags → broadcast → mile-strip；右 events → other-messages〕→ foot。
 // 雙向時右欄依方向分兩區，各含區標題＋mile-strip＋events＋other-messages。
 // category-tags（US5）、broadcast（US6）先放佔位（broadcast 以 data-summary 暴露摘要句供驗收）；
@@ -24,7 +24,7 @@ import { useUpdateCycle } from '@/composables/useUpdateCycle'
 import { retainIds, toggleId, withId } from '@/domain/eventDiff'
 import { directionLabel, dataTimeText } from '@/domain/format'
 import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
-import { isValidIcQuery, routeLabel, routeQueryFromParams, routeSummaryInput, routeView, type RouteZone } from '@/domain/route'
+import { isValidRouteQuery, routeLabel, routeQueryFromParams, routeSummaryInput, routeView, type RouteZone } from '@/domain/route'
 import { composeSummary } from '@/domain/summary'
 import type { Direction } from '@/domain/types'
 import { ROUTE_NAMES } from '@/router'
@@ -63,7 +63,7 @@ async function enter(): Promise<void> {
     return
   }
   const hw = master.highway(q.highway)
-  if (!hw || !isValidIcQuery(hw, q)) {
+  if (!hw || !isValidRouteQuery(hw, q)) {
     void router.replace({ name: ROUTE_NAMES.home })
     return
   }
@@ -153,9 +153,11 @@ function zoneKey(z: RouteZone): string {
   return z.direction
 }
 
+/** 「← 修改查詢」：還原本次條件（FR-024）；里程查詢回 `/?mode=km`。 */
 function back(): void {
-  if (query.value) queryStore.restoreQuery(query.value)
-  void router.push({ name: ROUTE_NAMES.home })
+  const q = query.value
+  if (q) queryStore.restoreQuery(q)
+  void router.push({ name: ROUTE_NAMES.home, query: q?.mode === 'km' ? { mode: 'km' } : {} })
 }
 
 function refresh(): void {

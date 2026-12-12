@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 里程示意條（ui-contracts §1 MileStrip、§S3 mile-strip；FR-039）：依行進方向由左到右，
-// 交流道刻度（「頭份 110.4K」）與事件範圍色段；國 1 有層別時平面、高架分列（FR-003）。
+// 交流道刻度（「頭份 110.4K」；里程查詢另有兩端點「15K／起」「30K／迄」，tick.sub）與事件範圍色段；國 1 有層別時平面、高架分列（FR-003）。
 // 色段與刻度標籤的排列沿用 Prototype 的避讓規則；避讓計算用實際容器寬度（ResizeObserver 量測 .st-in，
 // 量不到時退回 width 名目值），窄螢幕與雙向分區不再重疊。
 // 目前位置刻度（tick.me）：標籤強調色、軌道上加「目前位置」箭頭（Prototype `.lb.me`、`.car`）。
@@ -91,7 +91,7 @@ const labels = computed(() => {
   const lanes: number[] = []
   let height = 0
   const out = props.ticks.map((t) => {
-    const sub = `${num1(t.km)}K`
+    const sub = t.sub ?? `${num1(t.km)}K`
     const w = Math.max(textW(t.name), textW(sub)) + 8
     const x = t.f * W
     let i = lanes.findIndex((end) => end < x - w / 2 - 2)

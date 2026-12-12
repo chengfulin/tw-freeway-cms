@@ -1,15 +1,27 @@
 /**
  * queryStore（data-model §3.2 HomeForm）：首頁表單狀態與「← 修改查詢」還原。
- * - `tab`、`mode`（交流道／里程；里程欄位由 US4 T090 擴充）、交流道欄位 `ic`、`lastQuery`。
+ * - `tab`、`mode`（交流道／里程）、交流道欄位 `ic`、里程欄位 `km`（含 touchedA/B，FR-027）、`lastQuery`。
  * - 換國道清空起迄、保留雙向（FR-023）；起迄未齊／相同時不可查詢並給引導文字（FR-022）。
+ * - 里程：換國道清空方向、里程與 touched（FR-025）；引導文字與範圍檢核見 domain/km.ts（FR-025～FR-029）。
  * - 方向顯示「方向：—」／「方向：北向」／「方向：雙向」（FR-061）。
- * - `resetForRouteQuery(highway)`：「改用路段查詢」重設（FR-035，供 US2 使用）。
+ * - `resetForRouteQuery(highway)`：「改用路段查詢」重設（FR-035，供 US2 使用；里程欄位一併清空）。
  * 交流道里程取自 masterDataStore（FR-002）。
  */
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { useMasterDataStore } from './masterData'
-import { inferDirection, type IcRouteQuery, type RouteQuery } from '@/domain/route'
+import { inferDirection, type IcRouteQuery, type KmRouteQuery, type RouteQuery } from '@/domain/route'
+import {
+  emptyKmForm,
+  kmDirectionOptions,
+  kmFieldHelp,
+  kmFormFromQuery,
+  kmHint as kmHintOf,
+  kmHintWarn as kmHintWarnOf,
+  kmQuery as kmQueryOf,
+  sanitizeKm,
+  type KmForm,
+} from '@/domain/km'
 import { directionLabel } from '@/domain/format'
 import type { Direction, Highway, HighwayId } from '@/domain/types'
 
@@ -34,6 +46,7 @@ export const useQueryStore = defineStore('query', () => {
   const tab = ref<HomeTab>('route')
   const mode = ref<QueryMode>('ic')
   const ic = reactive<IcForm>({ highway: '', from: '', to: '', both: false })
+  const km = reactive<KmForm>(emptyKmForm())
   const lastQuery = shallowRef<RouteQuery | null>(null)
 
   const icHighway = computed<Highway | undefined>(() => (ic.highway ? master.highway(ic.highway) : undefined))
@@ -62,6 +75,53 @@ export const useQueryStore = defineStore('query', () => {
     if (!ic.highway || icHint.value || !icDirection.value) return null
     return { mode: 'ic', highway: ic.highway, from: ic.from, to: ic.to, both: ic.both }
   })
+
+  /* ---------------- 里程子模式（FR-025～FR-029） ---------------- */
+
+  const kmHighway = computed<Highway | undefined>(() => (km.highway ? master.highway(km.highway) : undefined))
+  const kmDirections = computed(() => kmDirectionOptions(kmHighway.value))
+  const kmHint = computed(() => kmHintOf(kmHighway.value, km))
+  const kmHintWarn = computed(() => kmHintWarnOf(kmHint.value))
+  const kmQuery = computed<KmRouteQuery | null>(() => kmQueryOf(kmHighway.value, km))
+  /** 欄位說明：最近交流道或（離開欄位後）範圍錯誤 */
+  const kmHelpA = computed(() => kmFieldHelp(kmHighway.value, km.a, km.touchedA))
+  const kmHelpB = computed(() => kmFieldHelp(kmHighway.value, km.b, km.touchedB))
+
+  function resetKm(highway: HighwayId | '' = ''): void {
+    Object.assign(km, emptyKmForm(highway))
+  }
+
+  /** 換國道：清空方向、起迄里程與 touched（FR-025）。 */
+  function setKmHighway(hw: HighwayId | ''): void {
+    if (hw === km.highway) return
+    resetKm(hw)
+  }
+
+  function setKmDirection(d: Direction | ''): void {
+    km.direction = d
+  }
+
+  /** 輸入里程：即時 sanitize（FR-026）。 */
+  function setKmA(raw: string): void {
+    km.a = sanitizeKm(raw)
+  }
+
+  function setKmB(raw: string): void {
+    km.b = sanitizeKm(raw)
+  }
+
+  /** 離開欄位：之後才顯示紅框與範圍文字（FR-027）。 */
+  function touchKm(field: 'a' | 'b'): void {
+    if (field === 'a') km.touchedA = true
+    else km.touchedB = true
+  }
+
+  /** 按「查詢」（里程）：回傳查詢條件並記為 lastQuery；不可查詢時回 null。 */
+  function submitKm(): KmRouteQuery | null {
+    const q = kmQuery.value
+    if (q) lastQuery.value = { ...q }
+    return q
+  }
 
   function setTab(t: HomeTab): void {
     tab.value = t
@@ -103,7 +163,7 @@ export const useQueryStore = defineStore('query', () => {
     return q
   }
 
-  /** 以查詢條件還原首頁表單（FR-024）。里程欄位的還原由 US4 擴充。 */
+  /** 以查詢條件還原首頁表單（FR-024；交流道與里程子模式）。 */
   function restoreQuery(q: RouteQuery): void {
     tab.value = 'route'
     if (q.mode === 'ic') {
@@ -114,6 +174,7 @@ export const useQueryStore = defineStore('query', () => {
       ic.both = q.both
     } else {
       mode.value = 'km'
+      Object.assign(km, kmFormFromQuery(q))
     }
   }
 
@@ -126,7 +187,7 @@ export const useQueryStore = defineStore('query', () => {
 
   /**
    * 「改用路段查詢」（FR-035）：切到路段分頁的交流道子模式、起迄清空、取消雙向；
-   * 已判定出國道則預先帶入，否則國道為空。
+   * 已判定出國道則預先帶入，否則國道為空。里程欄位（含 touched）一併清空。
    */
   function resetForRouteQuery(highway: HighwayId | null = null): void {
     tab.value = 'route'
@@ -135,12 +196,14 @@ export const useQueryStore = defineStore('query', () => {
     ic.from = ''
     ic.to = ''
     ic.both = false
+    resetKm()
   }
 
   return {
     tab,
     mode,
     ic,
+    km,
     lastQuery,
     icHighway,
     icDirection,
@@ -148,6 +211,19 @@ export const useQueryStore = defineStore('query', () => {
     icHint,
     icHintWarn,
     icQuery,
+    kmHighway,
+    kmDirections,
+    kmHint,
+    kmHintWarn,
+    kmQuery,
+    kmHelpA,
+    kmHelpB,
+    setKmHighway,
+    setKmDirection,
+    setKmA,
+    setKmB,
+    touchKm,
+    submitKm,
     setTab,
     setMode,
     setIcHighway,

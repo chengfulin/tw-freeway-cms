@@ -206,15 +206,15 @@ description: "國道即時路況查詢 Web App（freeway-road-status）實作任
 
 ### Tests for User Story 4（先寫、先失敗）
 
-- [ ] T088 [P] [US4] 單元測試 `frontend/tests/unit/km.spec.ts`：`sanitizeKm` 只接受數字與小數點、即時截一位小數（12.345 → 12.3，FR-026）；起迄順序不限取小到大；範圍 [0, maxKm]（maxKm 由主資料，國 5 0–54.2）；最近交流道（FR-028，國 5 12.3 → 坪林）；引導文字依序「請先選擇國道」「請選擇方向」「請填入起點與終點里程」「里程超出範圍，請修正」「起迄里程需不同」（FR-025、FR-027、FR-029）；換國道清空方向與里程（FR-025）；國 2 方向選項東向／西向；km RouteQuery `{ mode: 'km'; highway; direction; a; b }` 一位小數
-- [ ] T089 [US4] E2E `frontend/e2e/us4.spec.ts`：AC-04、AC-05、AC-P28、AC-P29
+- [X] T088 [P] [US4] 單元測試 `frontend/tests/unit/km.spec.ts`：`sanitizeKm` 只接受數字與小數點、即時截一位小數（12.345 → 12.3，FR-026）；起迄順序不限取小到大；範圍 [0, maxKm]（maxKm 由主資料，國 5 0–54.2）；最近交流道（FR-028，國 5 12.3 → 坪林）；引導文字依序「請先選擇國道」「請選擇方向」「請填入起點與終點里程」「里程超出範圍，請修正」「起迄里程需不同」（FR-025、FR-027、FR-029）；換國道清空方向與里程（FR-025）；國 2 方向選項東向／西向；km RouteQuery `{ mode: 'km'; highway; direction; a; b }` 一位小數
+- [X] T089 [US4] E2E `frontend/e2e/us4.spec.ts`：AC-04、AC-05、AC-P28、AC-P29
 
 ### Implementation for User Story 4
 
-- [ ] T090 [US4] 實作 `frontend/src/domain/km.ts` 並擴充 `frontend/src/stores/query.ts` 的 km 欄位（含 `touchedA/B`：離開欄位後才顯示紅框，FR-027）使 T088 通過
-- [ ] T091 [P] [US4] [S1] `frontend/src/components/{RadioGroupField,KmInput}.vue`（UIC §1：`fieldset` legend「方向」；`KmInput` 輸入框＋後綴「K」、placeholder「例如 15」／「例如 30」、欄位說明「最近交流道：坪林」、錯誤「超出國道 5 號里程範圍（0–54.2K）」紅框用 `--err`）
-- [ ] T092 [US4] [S1] 修改 `frontend/src/views/HomeRouteView.vue` 加入 `km-form`（UIC §S1 `km-form`；`?mode=km`）；超出範圍輸入當下查詢 disabled、離開欄位才出紅框；截圖對照 S1-04、S1-05
-- [ ] T093 [US4] [S3] 修改 `frontend/src/views/RouteResultView.vue` 與 `frontend/src/domain/route.ts` 支援 `/route?hw=5&dir=S&a=30&b=15`（UIC §0 里程路由、§S3 `result-header` 查詢條件文案）：標題「國 5 南向 15–30K」、範圍取小到大、「← 修改查詢」還原里程子模式（FR-024）；截圖對照 S3-21
+- [X] T090 [US4] 實作 `frontend/src/domain/km.ts` 並擴充 `frontend/src/stores/query.ts` 的 km 欄位（含 `touchedA/B`：離開欄位後才顯示紅框，FR-027）使 T088 通過
+- [X] T091 [P] [US4] [S1] `frontend/src/components/{RadioGroupField,KmInput}.vue`（UIC §1：`fieldset` legend「方向」；`KmInput` 輸入框＋後綴「K」、placeholder「例如 15」／「例如 30」、欄位說明「最近交流道：坪林」、錯誤「超出國道 5 號里程範圍（0–54.2K）」紅框用 `--err`）
+- [X] T092 [US4] [S1] 修改 `frontend/src/views/HomeRouteView.vue` 加入 `km-form`（UIC §S1 `km-form`；`?mode=km`）；超出範圍輸入當下查詢 disabled、離開欄位才出紅框；截圖對照 S1-04、S1-05
+- [X] T093 [US4] [S3] 修改 `frontend/src/views/RouteResultView.vue` 與 `frontend/src/domain/route.ts` 支援 `/route?hw=5&dir=S&a=30&b=15`（UIC §0 里程路由、§S3 `result-header` 查詢條件文案）：標題「國 5 南向 15–30K」、範圍取小到大、「← 修改查詢」還原里程子模式（FR-024）；截圖對照 S3-21
 
 **Checkpoint**: US4 可獨立驗證；`e2e/us4.spec.ts` 綠。
 
