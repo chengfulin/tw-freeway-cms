@@ -125,7 +125,9 @@ class FakeTdxTransport:
         for scn, rows in scenario_boards.items():
             per: dict[str, list[str]] = {}
             for b in rows:
-                cid = board_id(str(b["hw"]), False, ZH_DIR[b["dir"][0]], float(b["m"]))
+                # lbl（如「高架南向」）＝高架看板：同一事件的第二面來源看板（情境 D 32.0K）
+                elevated = str(b.get("lbl", "")).startswith("高架")
+                cid = board_id(str(b["hw"]), elevated, ZH_DIR[b["dir"][0]], float(b["m"]))
                 per.setdefault(cid, []).append(b["t"])
             self._scenario_msgs[scn] = per
         self._base_msgs = base_msgs

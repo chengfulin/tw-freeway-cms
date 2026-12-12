@@ -105,9 +105,10 @@ def fixture_inputs() -> tuple[list[dict], dict[str, dict[str, float]]]:
     for scn, rows in read_json(FIXTURES / "scenario_boards.json")["data"].items():
         for i, b in enumerate(rows):
             d = ZH_DIR[b["dir"][0]]
+            elev = str(b.get("lbl", "")).startswith("高架")
             items.append({
                 "id": f"SCN:{scn}:{i}", "text": b["t"], "type": None,
-                "board": make_board(f"fx-scn-{scn}-{i}", str(b["hw"]), d, float(b["m"]), False),
+                "board": make_board(f"fx-scn-{scn}-{i}", str(b["hw"]), d, float(b["m"]), elev),
             })
     return items, places
 

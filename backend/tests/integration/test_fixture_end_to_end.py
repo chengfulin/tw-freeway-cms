@@ -131,6 +131,28 @@ def test_scenario_a_passed_candidates(default_client) -> None:
     assert got == sorted(p["t"] for p in SCN["A"]["passed"])
 
 
+def test_scenario_d_e5_second_source_board(default_client) -> None:
+    """S4-09：情境 D 的高架南向 32.0K 看板是 E5 的第二面來源（同一事件多面看板）；已通過 2 則。"""
+    st = default_client.get("/api/v1/highways/1/status", headers={"X-Fixture-Scenario": "D"}).json()
+    e5 = [e for e in st["events"] if e["category"] == "accident" and e["direction"] == "S"
+          and e["kmFrom"] == pytest.approx(30.5)]
+    assert len(e5) == 1
+    assert [(s["boardLevel"], s["boardKm"]) for s in sorted(e5[0]["sources"], key=lambda s: s["boardKm"])] == [
+        ("elevated", 28.0), ("elevated", 32.0)]
+    got = sorted((m["km"], m["level"], m["text"]) for m in passed_candidates(st, SCN["D"]))
+    assert got == [(32.0, "elevated", "汐五高架南向30.5K事故 佔用外側車道"),
+                   (33.9, None, "國1南向35.2K 散落物 注意")]
+    assert all(m["eventId"] is not None for m in passed_candidates(st, SCN["D"]))
+
+
+def test_without_scenario_e5_has_single_source(default_client) -> None:
+    """無情境請求不含情境 D 看板：E5 仍只 1 面來源（28.0K 高架）。"""
+    st = default_client.get("/api/v1/highways/1/status").json()
+    e5 = [e for e in st["events"] if e["category"] == "accident" and e["kmFrom"] == pytest.approx(30.5)]
+    assert [s["boardKm"] for s in e5[0]["sources"]] == [28.0]
+    assert 32.0 not in {m["km"] for m in st["messages"] if m["direction"] == "S"}
+
+
 def test_without_scenario_route_messages_exclude_scenario_boards(default_client) -> None:
     """S3-10：國 3 木柵→安坑（南向）的訊息不含情境看板。"""
     ic = dict((n, float(k)) for n, k in HW["3"]["ic"])

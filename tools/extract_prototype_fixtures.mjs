@@ -61,18 +61,29 @@ try {
   await browser.close()
 }
 
-// 3. 依情境分組的非事件看板：SCN.*.passed 中原文不屬於 EV[].src／BOARDS 者
+// 3. 依情境分組的非事件看板：SCN.*.passed 中「看板（國道／方向／高架／里程）＋原文」不屬於
+//    EV[].src／BOARDS 者。只比原文會誤剔同一事件的第二面來源看板（如情境 D 的
+//    高架南向 32.0K 與 E5 來源 高架南向 28.0K 原文相同、看板不同）。
+//    lbl（如「高架南向」）原樣保留，下游據以帶高架旗標。
+const RE_LABEL = /^(高架)?([南北東西]向)\s*([\d.]+)K$/
+const boardKey = (hw, dir, elevated, m, t) => `${hw}|${dir}|${elevated ? 1 : 0}|${Number(m).toFixed(1)}|${t}`
 const known = new Set([
-  ...raw.EV.flatMap((e) => e.src.map(([, text]) => text)),
-  ...raw.BOARDS.map((b) => b.t),
+  ...raw.EV.flatMap((e) =>
+    e.src.map(([label, text]) => {
+      const mt = RE_LABEL.exec(label)
+      if (!mt) throw new Error(`無法解析 EV ${e.id} 看板位置：${label}`)
+      return boardKey(e.hw, mt[2], !!mt[1], mt[3], text)
+    }),
+  ),
+  ...raw.BOARDS.map((b) => boardKey(b.hw, b.dir, false, b.m, b.t)),
 ])
 const scenarioBoards = {}
 for (const key of SCENARIO_KEYS) {
   const scn = raw.SCN[key]
   if (!scn) throw new Error(`SCN 缺情境 ${key}`)
   scenarioBoards[key] = scn.passed
-    .filter((p) => !known.has(p.t))
-    .map((p) => ({ hw: scn.hw, dir: scn.dir, m: p.m, t: p.t }))
+    .filter((p) => !known.has(boardKey(scn.hw, scn.dir, (p.lbl ?? '').startsWith('高架'), p.m, p.t)))
+    .map((p) => ({ hw: scn.hw, dir: scn.dir, m: p.m, t: p.t, ...(p.lbl ? { lbl: p.lbl } : {}) }))
 }
 
 // 4. 輸出（每檔頭欄位 _source 記來源路徑與 sha256；資料在 data）
@@ -89,7 +100,7 @@ const outputs = {
   'scenarios.json': { _source: source('SCN'), data: raw.SCN },
   'presets.json': { _source: source('PRESET'), data: raw.PRESET },
   'scenario_boards.json': {
-    _source: { ...source('SCN.*.passed − EV[].src − BOARDS'), note: '依情境分組的非事件看板（research R-11）' },
+    _source: { ...source('SCN.*.passed − EV[].src − BOARDS（以看板＋原文比對）'), note: '依情境分組的非事件看板（research R-11）' },
     data: scenarioBoards,
   },
 }

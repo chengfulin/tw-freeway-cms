@@ -27,6 +27,12 @@
           "validated": true,
           "reviewed": true,
           "committed": true
+        },
+        "US2": {
+          "implemented": true,
+          "validated": true,
+          "reviewed": true,
+          "committed": true
         }
       },
       "parallel_plan": {

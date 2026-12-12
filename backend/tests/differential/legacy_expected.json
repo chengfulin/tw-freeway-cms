@@ -11,7 +11,7 @@
     "hw": "afbae55126f6ebbd451fc5e23e8c1a1199534a26ef42ce08cd3d58ee4ee665b6",
     "events": "bd0bbeeb2dd421f419838d3f2f9261938c38c8024e6c4094c85dc710fe104f21",
     "boards": "b9e3d2bd190cb2d0cafdd5a55a5c1c6041fe1a167efbc9af79851380da5d104b",
-    "scenario_boards": "d323ef922c5c6e8cb9a3dc8e77b44a16ec7dac4ba13f576f41e52294142e4fa8"
+    "scenario_boards": "182becc0fa92eb5a3e85184d60c3baa3fbaecc24bf64597418f32238ba31a961"
    }
   },
   "tdx_samples": {
@@ -840,6 +840,28 @@
       "km_to": null,
       "place": null
      }
+    },
+    {
+     "id": "SCN:D:0",
+     "raw": "汐五高架南向30.5K事故 佔用外側車道",
+     "text": "汐五高架南向30.5K事故 佔用外側車道",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 32.0,
+      "elevated": true
+     },
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": "高架",
+      "dir": "S",
+      "km_from": 30.5,
+      "km_to": 30.5,
+      "place": null
+     }
     }
    ],
    "build_events": [
@@ -863,7 +885,7 @@
      "km_to": 30.5,
      "place": null,
      "text": "汐五高架南向30.5K事故 佔用外側車道",
-     "boards": 1
+     "boards": 2
     },
     {
      "category": "incident",

@@ -50,7 +50,8 @@ export default defineConfig({
   webServer: {
     command:
       'npm run build:test && cd ../backend && ' +
-      `APP_ENV=test TDX_MODE=fixture STATIC_DIR=frontend/dist-test uv run uvicorn app.main:app --host 127.0.0.1 --port ${PORT}`,
+      // E2E 密集請求不受正式速率限制（120/分）影響；429 行為以 page.route 製造
+      `APP_ENV=test TDX_MODE=fixture STATIC_DIR=frontend/dist-test RATE_LIMIT_PER_MINUTE=${process.env.E2E_RATE_LIMIT ?? 6000} uv run uvicorn app.main:app --host 127.0.0.1 --port ${PORT}`,
     url: `${BASE_URL}/api/v1/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

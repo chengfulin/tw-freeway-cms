@@ -42,6 +42,13 @@
           "boardLevel": "elevated",
           "boardKm": 28.0,
           "text": "汐五高架南向30.5K事故 佔用外側車道"
+        },
+        {
+          "boardId": "CMS-N1H-S-32.0-M-高架",
+          "boardDirection": "S",
+          "boardLevel": "elevated",
+          "boardKm": 32.0,
+          "text": "汐五高架南向30.5K事故 佔用外側車道"
         }
       ]
     },
@@ -349,6 +356,15 @@
       "text": "林口出口 車多",
       "category": "congestion",
       "eventId": null
+    },
+    {
+      "boardId": "CMS-N1H-S-32.0-M-高架",
+      "direction": "S",
+      "level": "elevated",
+      "km": 32.0,
+      "text": "汐五高架南向30.5K事故 佔用外側車道",
+      "category": "accident",
+      "eventId": "453f41a41b70"
     }
   ]
 }
