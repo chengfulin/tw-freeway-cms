@@ -5,20 +5,20 @@
 :root{
   --bg:#f3f5f8;--surface:#ffffff;--ink:#14202b;--muted:#566573;--line:#d3dbe3;--chip:#e9eef3;
   --accent:#0b5cad;--btn-bg:#0b5cad;--btn-ink:#ffffff;--danger:#c62828;--err:#b3261e;
-  --warn-bg:#fff1c9;--warn-ink:#5f4300;--warn-line:#e6b800;--shadow:0 1px 3px rgba(20,32,43,.14);
+  --warn-bg:#fff1c9;--warn-ink:#5f4300;--warn-line:#e6b800;--fail-bg:#ffd9b0;--fail-ink:#5a2a00;--fail-line:#e07b00;--shadow:0 1px 3px rgba(20,32,43,.14);
   --c-acc:#D32F2F;--c-obs:#EF6C00;--c-jam:#F9A825;--c-con:#6A1B9A;--c-wx:#0277BD;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#0e1419;--surface:#18212a;--ink:#e8eef3;--muted:#9fb0bf;--line:#2e3c49;--chip:#222f3a;
     --accent:#6db3f2;--btn-bg:#4f9de0;--btn-ink:#04182a;--danger:#ef5350;--err:#ff8a80;
-    --warn-bg:#3d3000;--warn-ink:#ffe08a;--warn-line:#b38600;--shadow:0 1px 3px rgba(0,0,0,.5);
+    --warn-bg:#3d3000;--warn-ink:#ffe08a;--warn-line:#b38600;--fail-bg:#4a2600;--fail-ink:#ffcf9e;--fail-line:#c76a00;--shadow:0 1px 3px rgba(0,0,0,.5);
   }
 }
 :root[data-theme="dark"]{
   --bg:#0e1419;--surface:#18212a;--ink:#e8eef3;--muted:#9fb0bf;--line:#2e3c49;--chip:#222f3a;
   --accent:#6db3f2;--btn-bg:#4f9de0;--btn-ink:#04182a;--danger:#ef5350;--err:#ff8a80;
-  --warn-bg:#3d3000;--warn-ink:#ffe08a;--warn-line:#b38600;--shadow:0 1px 3px rgba(0,0,0,.5);
+  --warn-bg:#3d3000;--warn-ink:#ffe08a;--warn-line:#b38600;--fail-bg:#4a2600;--fail-ink:#ffcf9e;--fail-line:#c76a00;--shadow:0 1px 3px rgba(0,0,0,.5);
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -114,6 +114,7 @@ select:disabled,input:disabled{opacity:.55}
 .rh .favhint{font-size:14px;color:var(--err);margin-top:4px;text-align:right}
 .banner{display:flex;gap:10px;align-items:flex-start;background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:12px;padding:10px 14px;margin-bottom:12px}
 .banner small{display:block;font-size:14px}
+.banner.fail{background:var(--fail-bg);color:var(--fail-ink);border-color:var(--fail-line)}
 .res-grid{display:block}
 .res-l>*,.res-r>*{margin-bottom:12px}
 .tags{display:flex;flex-wrap:wrap;gap:8px}
@@ -326,6 +327,7 @@ select:disabled,input:disabled{opacity:.55}
         <option value="F">F 瀏覽器不支援定位</option>
         <option value="G">G 不在國道上</option>
         <option value="H">H 無法判定方向</option>
+        <option value="I">I 國 3 南向（位於事件路段內）</option>
       </select></label>
     <label>定位帶方位角
       <select id="dAz"><option value="no" selected>否</option><option value="yes">是</option></select></label>
@@ -333,7 +335,8 @@ select:disabled,input:disabled{opacity:.55}
       <select id="dData">
         <option value="normal" selected>正常（2 分鐘前）</option>
         <option value="stale">過舊（12 分鐘前）</option>
-        <option value="fail">更新失敗沿用舊資料</option>
+        <option value="fail2">更新失敗（起始 2 分鐘前）</option>
+        <option value="fail12">更新失敗且過舊（起始 12 分鐘前）</option>
         <option value="never">從未取得資料</option>
       </select></label>
     <label>下次自動更新內容
@@ -405,7 +408,8 @@ var SCN={
  B:{hw:3,dir:'南向',pos:31.2,near:'安坑',removed:['E9'],passed:[{m:29.5,t:'注意車距 減速慢行'},{m:30.6,t:'注意側風 減速慢行'}]},
  C:{hw:3,dir:'南向',pos:43.0,near:'土城',removed:[],passed:[]},
  D:{hw:1,dir:'南向',pos:34.5,near:'五股',removed:[],passed:[{m:32.0,t:'汐五高架南向30.5K事故 佔用外側車道',lbl:'高架南向',acc:1},{m:33.9,t:'國1南向35.2K 散落物 注意'}]},
- H:{hw:3,dir:'南向',pos:31.2,near:'安坑',removed:[],passed:[]}
+ H:{hw:3,dir:'南向',pos:31.2,near:'安坑',removed:[],passed:[]},
+ I:{hw:3,dir:'南向',pos:40.0,near:'土城',removed:[],passed:[{m:37.0,t:'國3南向39-41K壅塞 車速40以下'}]}
 };
 
 function QI(hw,from,to,both){return {type:'ic',hw:hw,from:from,to:to,both:!!both};}
@@ -654,9 +658,12 @@ function dtHTML(){
   if(isNever())return '<span class="dt">資料時間 —</span>';
   return '<span class="dt'+(isStale()?' warn':'')+'">資料時間 '+fmtClock(S.dataMin)+'（'+ageMin()+' 分鐘前）</span>';
 }
+function isFail(){return S.demo.data==='fail2'||S.demo.data==='fail12';}
 function bannerHTML(){
-  if(!isStale())return '';
-  return '<div class="banner" role="alert">'+icon('warn')+'<div><b>資料可能過舊</b>'+(S.demo.data==='fail'?'<small>更新失敗，目前顯示最後一次成功取得的資料</small>':'')+'</div></div>';
+  var h='';
+  if(isFail())h+='<div class="banner fail" role="alert">'+icon('warn')+'<div><b>更新失敗，顯示 '+ageMin()+' 分鐘前的資料</b></div></div>';
+  if(isStale())h+='<div class="banner" role="alert">'+icon('warn')+'<div><b>資料可能過舊</b></div></div>';
+  return h;
 }
 function metaHTML(v){
   return '<div class="rh-meta">'+dtHTML()+(v.updating?'<span class="spin-s" role="progressbar" aria-label="更新中"></span>':'')+
@@ -745,11 +752,18 @@ function spokenPart(e){
   return (e.layer?e.layer+' ':'')+r+' '+L;
 }
 function distPhrase(e){return e.near<1?'前方不到 1 公里，':'再 '+Math.round(e.near)+' 公里，';}
+function inSeg(e){return e.near!==undefined&&e.near<=0;}
 function pickEvents(list){
-  return list.map(function(e,i){return {e:e,i:i};}).sort(function(a,b){return PRI.indexOf(a.e.cat)-PRI.indexOf(b.e.cat)||a.i-b.i;}).slice(0,3).map(function(x){return x.e;});
+  return list.map(function(e,i){return {e:e,i:i};}).sort(function(a,b){return (inSeg(b.e)-inSeg(a.e))||PRI.indexOf(a.e.cat)-PRI.indexOf(b.e.cat)||a.i-b.i;}).slice(0,3).map(function(x){return x.e;});
 }
+var CALL={'事故':'事故','障礙':'障礙','壅塞':'壅塞','施工封閉管制':'施工'};
+function segSentence(e){return '你正位於 '+spokenPart(e)+'的'+(e.cat==='天候'?e.sum:CALL[e.cat])+'路段。';}
 function sentences(list,opt){
   var out='';
+  if(opt.dist){
+    PRI.forEach(function(c){list.filter(function(e){return inSeg(e)&&e.cat===c;}).forEach(function(e){out+=segSentence(e);});});
+    list=list.filter(function(e){return !inSeg(e);});
+  }
   PRI.forEach(function(c){
     var g=list.filter(function(e){return e.cat===c;});
     if(!g.length)return;
@@ -832,7 +846,7 @@ function render3(){
     var body;
     if(off)body='<div class="empty"><p>未選擇任何類別</p><button class="btn" data-act="selall" data-fk="selall">全選</button></div>';
     else if(!reg.all.length)body='<div class="empty"><p>此範圍目前沒有狀況</p></div>';
-    else if(!reg.on.length)body='<div class="empty"><p>所選類別目前沒有狀況</p></div>';
+    else if(!reg.on.length)body='<div class="empty"><p>篩選的類別目前沒有狀況</p></div>';
     else body=reg.on.map(function(e){return cardHTML(e,v,'');}).join('');
     return '<section class="zone">'+(D.multi?'<h3 class="zh">'+reg.dir+'<small>'+esc(reg.from)+'→'+esc(reg.to)+'</small></h3>'+strip(reg):'')+body+boardsHTML(reg.boards,D.R.hw)+'</section>';
   }).join('');
@@ -888,7 +902,7 @@ function render4(){
   var main;
   if(off)main='<div class="empty"><p>未選擇任何類別</p><button class="btn" data-act="selall" data-fk="selall">全選</button></div>';
   else if(!D.main.length)main='<div class="empty"><p>前方 '+v.dist+' 公里內沒有狀況</p></div>';
-  else if(!D.mainOn.length)main='<div class="empty"><p>前方 '+v.dist+' 公里內，所選類別目前沒有狀況</p></div>';
+  else if(!D.mainOn.length)main='<div class="empty"><p>前方 '+v.dist+' 公里內，篩選的類別目前沒有狀況</p></div>';
   else main=D.mainOn.map(function(e){return cardHTML(e,v,distText(e));}).join('');
   var right='<h3 class="main-h">前方 '+v.dist+' 公里內</h3>'+main;
   if(D.ahead.length)right+='<section class="ahead"><h4>更前方</h4>'+cardHTML(D.ahead[0],v,distText(D.ahead[0]))+'</section>';
@@ -960,7 +974,7 @@ function doUpdate(kind){
     var m=S.demo.data;
     if(m==='normal')S.dataMin=S.clock-2;else if(m==='stale')S.dataMin=S.clock-12;
     if(scr==='s4')v.pos=r1(v.pos+0.2);
-    var fresh=m!=='fail'?applyNext(v,scr):[];
+    var fresh=!isFail()?applyNext(v,scr):[];
     v.updating=false;renderCur();
     if(kind==='auto'&&fresh.length)announceNew(v,scr,fresh);
     schedule();
@@ -1028,7 +1042,7 @@ document.addEventListener('click',function(ev){
     case 'locate':startLocate();break;
     case 'dirpick':enterFwd('H',t.dataset.d);break;
     case 'toS1':
-      if(S.s2.st==='pick'){S.draft.mode='ic';S.draft.ic={hw:'3',from:'',to:'',both:false};}
+      S.draft.mode='ic';S.draft.ic={hw:S.s2.st==='pick'?'3':'',from:'',to:'',both:false};
       go('s1');break;
     case 'back3':
       if(S.v3){draftFromQ(S.v3.q);}
@@ -1078,7 +1092,7 @@ $('#dLoc').addEventListener('change',function(e){S.demo.loc=e.target.value;if(S.
 $('#dAz').addEventListener('change',function(e){S.demo.az=e.target.value==='yes';});
 $('#dData').addEventListener('change',function(e){
   var m=e.target.value;S.demo.data=m;
-  if(m==='normal')S.dataMin=S.clock-2;else if(m==='stale'||m==='fail')S.dataMin=S.clock-12;
+  if(m==='normal'||m==='fail2')S.dataMin=S.clock-2;else if(m==='stale'||m==='fail12')S.dataMin=S.clock-12;
   renderCur();
 });
 $('#dNext').addEventListener('change',function(e){S.demo.next=e.target.value;});
