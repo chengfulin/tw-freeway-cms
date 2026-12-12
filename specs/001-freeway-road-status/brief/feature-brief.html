@@ -6,7 +6,7 @@
   --yellow:#F5C242; --yellow-soft:#FDF1CF; --yellow-ink:#8A5A12;
   --coral:#E4573D; --coral-soft:#FBDDD6;
   --green:#3A9D6B; --green-soft:#D8F0E3;
-  --grey:#AEB6C0;
+  --grey:#AEB6C0; --mmbg:#FFFFFF;
   --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){
@@ -49,6 +49,10 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 .shot{margin:14px 0}
 .shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
 .shot figcaption{font-size:.82rem;color:var(--sub);margin-top:4px}
+.lay{background:var(--card);border:1px dashed var(--blue);border-radius:8px;padding:8px 12px;margin-top:8px;font-size:.85rem;overflow-x:auto}
+.lay b{color:var(--blue)}.lay .df{color:var(--coral);font-weight:700}
+.mm{background:var(--mmbg);border-radius:8px;padding:8px;overflow-x:auto}
+.mm .mermaid{min-width:640px;text-align:center}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -68,7 +72,7 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 <main>
 <header>
   <h1>國道即時路況查詢 Web App（freeway-road-status）</h1>
-  <div class="meta">clarify · 第 1 輪｜2026-12-12｜分支 <code>001-freeway-road-status</code></div>
+  <div class="meta">plan · 第 1 輪｜2026-12-12｜分支 <code>001-freeway-road-status</code></div>
   <div class="note">本頁為理解參照；spec.md 為唯一權威，兩者不一致時以 spec 為準</div>
 </header>
 
@@ -183,24 +187,74 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
   </ul>
 </section>
 
-<h2>代表畫面（Prototype 截圖，僅供對照）</h2>
-<figure class="shot"><img src="screens/S1-02-交流道已選起迄方向北向.png" alt="首頁路段查詢，已選國 1 頭份到新竹，方向北向"><figcaption>S1-02-交流道已選起迄方向北向.png　對應 US1／AC-01</figcaption></figure>
-<figure class="shot"><img src="screens/S3-02-頭份新竹北向結果.png" alt="路段查詢結果頁"><figcaption>S3-02-頭份新竹北向結果.png　對應 US3／AC-09</figcaption></figure>
-<figure class="shot"><img src="screens/S4-01-情境A前方1公里有事故.png" alt="前方路況結果頁，情境 A"><figcaption>S4-01-情境A前方1公里有事故.png　對應 US2／AC-06</figcaption></figure>
-<figure class="shot"><img src="screens/S2-03-定位被拒.png" alt="定位被拒的例外畫面"><figcaption>S2-03-定位被拒.png　對應 US2／AC-07</figcaption></figure>
+<section class="panel">
+  <span class="num">架構</span>
+  <h3>一個容器同時出頁面與資料，座標留在手機</h3>
+  <div class="mm"><div class="mermaid">
+flowchart LR
+  U["用路人<br/>手機／桌機瀏覽器"]
+  subgraph RUN["Cloud Run asia-east1　單一容器　max-instances=1"]
+    SPA["Vue 3 SPA<br/>投影、離道與方向、距離、篩選、播報"]
+    API["FastAPI /api/v1<br/>3 個資料端點＋health"]
+    DOM["domain 判讀（移植舊 freeway_cms.py）<br/>分類、合併、事件里程、折線"]
+    CACHE[("記憶體快取<br/>Live 60 秒／靜態 24 小時")]
+  end
+  GPS["瀏覽器定位"]
+  LS[("localStorage<br/>收藏 ≤10 筆")]
+  TDX["TDX<br/>CMS／Section／VD"]
+  SM["Secret Manager<br/>TDX 金鑰"]
+  U --> SPA
+  SPA --> GPS
+  SPA --> LS
+  SPA -->|"同源，不送座標"| API
+  API --> DOM --> CACHE
+  CACHE -->|"過期才取，失敗沿用舊資料"| TDX
+  SM -.->|"環境變數"| API
+  </div></div>
+  <p class="cap"><b>後端管資料、前端管位置</b>：定位後端失敗時位置仍會前進。<small>來源：plan Summary、Technical Context；research R-5</small></p>
+  <ul>
+    <li>TDX 金鑰只在伺服器，前端無任何憑證。<small>出處：FR-007、plan §CP-2</small></li>
+    <li>快取只在單一實例內共用，重啟後清空、冷啟動重新取數。<small>出處：plan C-5、research R-4</small></li>
+    <li>Prototype 假資料轉成 <code>fixtures/prototype-v3/</code>，前後端共用，只在非 production 注入。<small>出處：plan 前端設計、R-11</small></li>
+  </ul>
+</section>
 
-<h2>本輪變更（clarify 第 1 輪）</h2>
+<h2>代表畫面對照（Prototype 截圖 ↕ ui-contracts 版面）</h2>
+<div class="note">每張截圖正下方是 <code>contracts/ui-contracts.md</code> 的區塊順序（實作以 <code>data-region</code> 斷言）；視覺一律用設計 token，不照搬 Prototype 色碼。</div>
+<figure class="shot"><img src="screens/S1-02-交流道已選起迄方向北向.png" alt="首頁路段查詢，已選國 1 頭份到新竹，方向北向"><figcaption>S1-02-交流道已選起迄方向北向.png　對應 US1／AC-01</figcaption>
+<div class="lay"><b>S1 <code>/</code></b>　app-header → home-tabs → mode-switch → ic-form（或 km-form）→ favorites</div></figure>
+<figure class="shot"><img src="screens/S2-03-定位被拒.png" alt="定位被拒的例外畫面"><figcaption>S2-03-定位被拒.png　對應 US2／AC-07</figcaption>
+<div class="lay"><b>S2 <code>/ahead</code></b>　app-header → home-tabs → locate-panel（denied：重新定位、改用路段查詢）；逾時例外無截圖，版面同此（D-1）</div></figure>
+<figure class="shot"><img src="screens/S3-02-頭份新竹北向結果.png" alt="路段查詢結果頁"><figcaption>S3-02-頭份新竹北向結果.png　對應 US3／AC-09</figcaption>
+<div class="lay"><b>S3 <code>/route</code></b>　result-header → fav-hint → banners → result-grid〔左：category-tags → broadcast → mile-strip｜右：events → other-messages〕→ foot</div></figure>
+<figure class="shot"><img src="screens/S4-01-情境A前方1公里有事故.png" alt="前方路況結果頁，情境 A"><figcaption>S4-01-情境A前方1公里有事故.png　對應 US2／AC-06</figcaption>
+<div class="lay"><b>S4 <code>/ahead/result</code></b>　result-header → banners（新增定位失敗橫幅，D-2）→ result-grid〔左：同 S3｜右：main-heading → events → ahead-beyond → other-messages → passed〕→ foot</div></figure>
+<figure class="shot"><img src="screens/S4-07-情境B前方無狀況更前方壅塞.png" alt="前方路況結果頁，情境 B，已通過列 2 則"><figcaption>S4-07-情境B前方無狀況更前方壅塞.png　對應 AC-P7（D-6 已決：已通過 1 則）</figcaption>
+<div class="lay"><b>S4 情境 B</b>　版面順序同上。<span class="df">差異</span>：截圖「已通過」列 2 則（注意側風、注意車距）；ui-contracts 依 StoryBoard 不列宣導，只列 1 則（注意側風）</div></figure>
+
+<h2>本輪變更（plan 第 1 輪）</h2>
+
+<h3>技術選型（使用者已確認）</h3>
 <div class="box"><table>
-<tr><th>小節</th><th>變更前</th><th>變更後</th><th>影響 story</th></tr>
-<tr><td>偏離 D-3；AC-P7～P9；SC-007</td><td>AC 含「按下前保留／不變」、AC-P9 靠展示控制切換；SC-007 含展示控制 S2-07（57 狀態）</td><td>刪除「按下前」子句；AC-P9 改為定位中切到「路段查詢」分頁；SC-007 改 56 個畫面狀態</td><td>US2</td></tr>
-<tr><td>偏離 D-4；FR-038、FR-057；AC-S3、S9</td><td>離開國道判定與更新時方向沿用未定義，距主線 150 m 外即離開</td><td>沿用已判方向；accuracy &gt; 150 m 算暫時失敗；連續 2 次有效定位 &gt; 150 m 才離開；跨國道重判方向</td><td>US2</td></tr>
-<tr><td>FR-037</td><td>定位逾時未訂秒數</td><td>單次取位超過 10 秒算逾時</td><td>US2</td></tr>
-<tr><td>FR-058、FR-059；AC-S8</td><td>失敗標示的 n 與「結束前方路況」行為未寫</td><td>n 與更新失敗標示同算法（不足 1 分鐘顯 0）；「結束前方路況」清結果並停止更新、重新定位、播報</td><td>US2、US6</td></tr>
-<tr><td>FR-060、FR-061</td><td>重疊註記與綁定狀態的呈現元素未明列</td><td>國 1 重疊段顯示重疊註記；「n / 10」、本機儲存說明、方向顯示依 Prototype</td><td>US1、US2、US7</td></tr>
-<tr><td>FR-017</td><td>新事件底色「短暫」</td><td>約 1.6 秒淡出（依 Prototype）</td><td>US3</td></tr>
-<tr><td>來源缺口 G-4；FR-053；AC-S4、S7</td><td>儲存毀損一律視為 0 筆</td><td>整體無法解析才 0 筆；部分毀損保留可解析者（仍上限 10 筆）</td><td>US7</td></tr>
-<tr><td>Assumptions 驗收方式；SC-004</td><td>AC 共 56 項；驗收所用資料未明定</td><td>共 59 項（AC-S1～S9）；以測試替身（TDX、定位、時鐘）與 Prototype 內嵌假資料驗收，真實 TDX 只做冒煙驗證</td><td>全部</td></tr>
+<tr><th>面向</th><th>選型</th><th>出處</th></tr>
+<tr><td>後端</td><td>Python 3.12＋FastAPI（uvicorn、httpx、pydantic v2）；判讀函式移植舊 <code>freeway_cms.py</code>，以差分測試對照</td><td>research R-1.1、R-3</td></tr>
+<tr><td>前端</td><td>Vue 3＋Vite＋TS SPA、Pinia、Vue Router；無元件庫，設計系統模式 B（token 自 Prototype 萃取）</td><td>R-1.2、plan 前端設計</td></tr>
+<tr><td>測試</td><td>後端 pytest＋hypothesis＋respx；前端 Vitest＋fast-check；Playwright（E2E＋Prototype 並列比對 56 狀態）</td><td>R-1.3、R-12</td></tr>
+<tr><td>部署與機密</td><td>單一多階段 Dockerfile；Cloud Run asia-east1、min=0、max=1；TDX 金鑰走 Secret Manager</td><td>R-1.4、R-1.5</td></tr>
+<tr><td>邏輯分界</td><td>後端：分類／合併／事件里程／主資料與折線。前端：座標投影、離道與方向、距離範圍、篩選、播報（座標不送後端）</td><td>R-5、FR-033</td></tr>
 </table></div>
+
+<h3>偏離 tech-standards／憲章【參考】條款</h3>
+<div class="box"><table>
+<tr><th>#</th><th>偏離</th><th>理由</th></tr>
+<tr><td>C-1</td><td>不用 Nuxt 3，改純 Vue 3 SPA</td><td>5 個畫面、無 SEO／SSR、與 API 同源；Nuxt 多一個執行／建置模式</td></tr>
+<tr><td>C-2</td><td>主部署 Cloud Run，非 §DEP-3 Compose 為主</td><td>憲章專案備註已載部署目標；仍附 Dockerfile＋compose 供本機（晉級第三階段須記例外）</td></tr>
+<tr><td>C-3</td><td>FastAPI 提供靜態檔，不用 Nginx（§DEP-7）、不做執行期 config 注入</td><td>單容器同源，API 走相對路徑；TLS 由 Cloud Run 終結</td></tr>
+<tr><td>C-4</td><td>Python PBT 用 hypothesis</td><td>tech-standards 未指定；判讀在 Python 需同語言工具</td></tr>
+<tr><td>C-5</td><td>記憶體快取＋max-instances=1</td><td>HO Q6 不加 Redis；代價：無水平擴展、重啟清空快取</td></tr>
+<tr><td>C-6</td><td>與舊工具行為差異（TDX、事故／障礙拆分、天候判位置、方向門檻 30→100 m、投影移前端、新增摘要…）</td><td>StoryBoard 為準；已登記 spec D-5（SC-005 比對不計）</td></tr>
+</table></div>
+<p class="meta">spec.md 偏離登記新增 D-5（舊工具差異，已定案）與 D-6（待裁決，見判斷點）。Constitution Check：無 MUST 違反。</p>
 
 <h2>下半　工程師要決定的事</h2>
 
@@ -208,41 +262,42 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 <div class="box"><table>
 <tr><th>Story</th><th>可驗證</th><th>不可驗證／缺</th></tr>
 <tr><td>US1 交流道起迄</td><td class="ok">AC-01、02、03、P4、P27、S5</td><td class="no">AC-P4 對應 S1-09 為近似</td></tr>
-<tr><td>US2 定位前方</td><td class="ok">AC-06～08、P6～P18、S1～S3、S8、S9</td><td class="no">缺：FR-057 跨國道重判方向、FR-058 的 n 計法、FR-060 重疊註記無專屬 AC</td></tr>
+<tr><td>US2 定位前方</td><td class="ok">AC-06～08、P6～P18、S1～S3、S8、S9</td><td class="no">AC-P7「已通過 2 則」待裁決（D-6）；缺 AC：FR-057 跨國道重判、FR-058 的 n、FR-060 重疊註記（plan 測試對照已有單元測試落點，tasks 須列任務）</td></tr>
 <tr><td>US3 檢視結果</td><td class="ok">AC-09～12、P19、P20、P22、S6</td><td>無</td></tr>
 <tr><td>US4 里程查詢</td><td class="ok">AC-04、05、P28、P29</td><td>無</td></tr>
 <tr><td>US5 類別篩選</td><td class="ok">AC-13、14、P2、P23</td><td>無</td></tr>
-<tr><td>US6 語音播報</td><td class="ok">AC-15～17、P1、P3、P5、P24～P26</td><td class="no">缺：不支援語音合成的隱藏行為（FR-049）無 AC；「唸出」只能驗證送出的文字</td></tr>
-<tr><td>US7 收藏</td><td class="ok">AC-18～20、P21、P30、S4、S7</td><td class="no">缺：改名／刪除（FR-051）無 AC</td></tr>
-<tr><td>非功能</td><td>SC-001、002、004（59 項）、005、007（56 狀態）</td><td class="no">FR-056（失敗記錄）、FR-007（憑證不外露）無對應 AC／SC</td></tr>
+<tr><td>US6 語音播報</td><td class="ok">AC-15～17、P1、P3、P5、P24～P26</td><td class="no">缺 AC：FR-049 隱藏行為（AC-P26 涵蓋部分）；「唸出」只能驗證送出的文字（plan 以 FakeSpeech 驗）</td></tr>
+<tr><td>US7 收藏</td><td class="ok">AC-18～20、P21、P30、S4、S7</td><td class="no">缺 AC：改名／刪除（FR-051）（plan 有單元＋E2E 落點）</td></tr>
+<tr><td>非功能</td><td>SC-001、002、004（59 項）、005、007（56 狀態）</td><td class="no">FR-056（失敗記錄）、FR-007（憑證不外露）仍無 AC／SC（plan 以 log 遮罩、§CP-2 設計因應，無驗收）</td></tr>
 </table></div>
 
 <h3>tech-standards 缺漏或變更</h3>
 <div class="box"><table>
 <tr><th>項目</th><th>說明</th></tr>
-<tr><td>部署目標</td><td>已知約束為 GCP Cloud Run；tech-standards 以 Docker＋Compose 為主，未涵蓋 Cloud Run，plan 階段須說明</td></tr>
-<tr><td>判讀邏輯</td><td>須移植舊 Python 工具並補單元測試（§CP-4）；後端語言與框架 spec 未定，plan 階段對照 tech-standards 選型</td></tr>
-<tr><td>驗收替身</td><td>spec 要求 TDX 回應、定位（含 accuracy、方位角）、時鐘皆可替換，tech-standards 未見相關慣例；plan 階段須設計可注入點並說明</td></tr>
-<tr><td>plan 偏離</td><td>本輪無 plan，尚無偏離項目</td></tr>
+<tr><td>部署目標</td><td>規範未涵蓋 Cloud Run → plan 已處理並登記 C-2、C-3、C-5</td></tr>
+<tr><td>判讀邏輯／Python PBT</td><td>後端選 Python＋FastAPI；PBT 工具規範未指定 → C-4（hypothesis）</td></tr>
+<tr><td>驗收替身</td><td>規範無慣例 → plan 以 ports＋fakes（TDX、定位、時鐘、語音、storage）處理，fake 僅非 production 注入（R-11）</td></tr>
+<tr><td>plan 偏離</td><td>C-1～C-6，皆非 MUST 違反；明細見「本輪變更」</td></tr>
 </table></div>
 
 <h3>CRITICAL／HIGH 衝突與影響</h3>
-<p>無（本輪尚無 analyze 發現；spec 內已無 <code>[NEEDS CLARIFICATION]</code>）。</p>
+<p>無（本輪尚無 analyze 發現；Constitution Check 無 MUST 違反）。</p>
 
-<h3>本輪判斷點：無新增（以下為前輪已決，不再詢問）</h3>
+<h3>本輪判斷點（已決：採 A，plan 閘門 2026-12-12 通過）</h3>
 <div class="box"><table>
-<tr><th>#</th><th>問題</th><th>決定</th><th>影響</th><th>出處</th></tr>
-<tr><td>1</td><td>定位逾時或位置暫時取不到時，進哪個狀態？</td><td>已決：比照「定位被拒」例外版面，原因文案「目前無法取得位置」（D-1、AC-S1）</td><td>A、B 沿用 Prototype 既有畫面；C 須補畫面與文案，超出 SC-007 的畫面狀態</td><td>來源缺口 G-2、FR-037</td></tr>
-<tr><td>2</td><td>前方結果頁自動更新時重新定位失敗，怎麼處置？</td><td>已決：分流——暫時性失敗留在結果頁並標示「定位失敗，顯示 n 分鐘前的位置」；權限撤銷／離開國道才回例外畫面（D-2、AC-S2、AC-S3）</td><td>A 需新增標示（Prototype 無）且行車中位置可能過時；B 沿用既有例外畫面但會打斷查看；與 #1 的「取不到位置」同步決定</td><td>來源缺口 G-3、FR-038、FR-033</td></tr>
-<tr><td>3</td><td>是否採納 spec 自補的 G-4／G-5／G-6 處置（儲存不可用、主資料載入失敗、速率限制）？</td><td>已決：採納並補 AC-S4～AC-S6</td><td>A 讓 FR-053～055 可驗證；B 這三項維持無來源、不可驗收</td><td>來源缺口 G-4～G-6、FR-053～055</td></tr>
+<tr><th>#</th><th>問題</th><th>方案</th><th>影響</th><th>出處</th></tr>
+<tr><td>1</td><td>情境 B「已通過」要不要列宣導訊息「注意車距 減速慢行」？（Prototype 列、StoryBoard 資料關聯規定宣導不顯示）</td><td><b>A（建議）</b>依 StoryBoard：不列宣導與旅行時間，已通過 1 則<br>B 依 Prototype：列宣導，已通過 2 則</td><td>A：AC-P7 改「1 則」、S4-07 版面比對的列數差異核准；Prototype 與 StoryBoard 的矛盾回寫 SA。B：AC-P7 不變，但須另定宣導何時顯示並違反資料關聯規則，需 SA 裁決</td><td>spec 偏離登記 D-6、AC-P7；plan「需使用者裁決」；ui-contracts S4 passed</td></tr>
 </table></div>
+<p class="meta">前輪已決（D-1、D-2、G-4～G-6 處置）不再詢問。</p>
 
 <h3>次要疑點</h3>
 <div class="box"><table>
 <tr><th>疑點</th><th>出處</th></tr>
-<tr><td>概念圖「要解決的問題」：spec 沒有明文現況痛點，僅能由 SC-003 推得舊工具須在自己電腦執行</td><td>Success Criteria SC-003</td></tr>
-<tr><td>AC-P4 對應截圖 S1-09 為近似對應，驗收時以條件還原行為為準</td><td>AC-P4、Prototype S1-09</td></tr>
-<tr><td>FR-056（失敗記錄）與 FR-007（憑證不外露）沒有對應驗收條件</td><td>Requirements FR-007／FR-056</td></tr>
-<tr><td>FR-061 的呈現元素綁定狀態交由 plan 階段 ui-contracts 列明，spec 本身未列全</td><td>FR-061</td></tr>
+<tr><td>TDX 端點與欄位未經真實金鑰驗證，須以 Setup 首任務冒煙；其餘驗收只靠 fixture</td><td>research R-2、plan Technical Context</td></tr>
+<tr><td>判讀摘要 summarize 為新寫（舊工具無），僅以 fixture 逐字比對驗收，無真實資料驗證</td><td>research R-3、C-6</td></tr>
+<tr><td>概念圖「要解決的問題」：spec 無明文現況痛點，僅由 SC-003 推得</td><td>Success Criteria SC-003</td></tr>
+<tr><td>AC-P4 對應截圖 S1-09 為近似，以條件還原行為為準</td><td>AC-P4、Prototype S1-09</td></tr>
 </table></div>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.15.0/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true});</script>
