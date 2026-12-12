@@ -228,14 +228,14 @@ description: "國道即時路況查詢 Web App（freeway-road-status）實作任
 
 ### Tests for User Story 5（先寫、先失敗）
 
-- [ ] T094 [P] [US5] 單元測試 `frontend/tests/unit/filter.spec.ts`：件數只計主範圍、雙向兩向合計（FR-043）；未選類別從示意條與卡片移除但件數保留；更前方先篩選再取最近一件、篩選後無事件隱藏（情境 D 取消施工封閉管制後更前方改 E8 天候，S4-10）；空狀態種類：「此範圍目前沒有狀況」vs「篩選的類別目前沒有狀況」vs「未選擇任何類別」（前方「前方 N 公里內，篩選的類別目前沒有狀況」），雙向各區分別判斷（FR-041、FR-044）
-- [ ] T095 [US5] E2E `frontend/e2e/us5.spec.ts`：AC-13、AC-14、AC-P2（只驗畫面篩選與件數；結論句於 US6 驗）、AC-P23（畫面部分）；S4-10、S4-11；重新查詢後篩選保留
+- [X] T094 [P] [US5] 單元測試 `frontend/tests/unit/filter.spec.ts`：件數只計主範圍、雙向兩向合計（FR-043）；未選類別從示意條與卡片移除但件數保留；更前方先篩選再取最近一件、篩選後無事件隱藏（情境 D 取消施工封閉管制後更前方改 E8 天候，S4-10）；空狀態種類：「此範圍目前沒有狀況」vs「篩選的類別目前沒有狀況」vs「未選擇任何類別」（前方「前方 N 公里內，篩選的類別目前沒有狀況」），雙向各區分別判斷（FR-041、FR-044）
+- [X] T095 [US5] E2E `frontend/e2e/us5.spec.ts`：AC-13、AC-14、AC-P2（只驗畫面篩選與件數；結論句於 US6 驗）、AC-P23（畫面部分）；S4-10、S4-11；重新查詢後篩選保留
 
 ### Implementation for User Story 5
 
-- [ ] T096 [US5] 實作 `frontend/src/domain/filter.ts` 並接入 `routeView`／`aheadView` 使 T094 通過
-- [ ] T097 [P] [US5] [S3][S4] `frontend/src/components/{CategoryTagBar,CategoryTag}.vue`（UIC §1、§S3 `category-tags`：`role=group`、`button.tag[aria-pressed]`＋件數膠囊；事故／障礙／壅塞／施工封閉管制／天候；選中時件數膠囊底 `--ds-count-bg`）
-- [ ] T098 [US5] [S3][S4] 修改 `frontend/src/views/RouteResultView.vue`、`frontend/src/views/AheadResultView.vue`、`frontend/src/components/EmptyState.vue`（UIC §S3 `category-tags`、`events（空）`；§S4 `events`、`ahead-beyond`）：接 prefsStore `selectedCats`；EmptyState「未選擇任何類別」＋「全選」（雙向兩區各一組）；截圖對照 S3-04、S3-08、S3-11、S3-12、S4-10、S4-11
+- [X] T096 [US5] 實作 `frontend/src/domain/filter.ts` 並接入 `routeView`／`aheadView` 使 T094 通過
+- [X] T097 [P] [US5] [S3][S4] `frontend/src/components/{CategoryTagBar,CategoryTag}.vue`（UIC §1、§S3 `category-tags`：`role=group`、`button.tag[aria-pressed]`＋件數膠囊；事故／障礙／壅塞／施工封閉管制／天候；選中時件數膠囊底 `--ds-count-bg`）
+- [X] T098 [US5] [S3][S4] 修改 `frontend/src/views/RouteResultView.vue`、`frontend/src/views/AheadResultView.vue`、`frontend/src/components/EmptyState.vue`（UIC §S3 `category-tags`、`events（空）`；§S4 `events`、`ahead-beyond`）：接 prefsStore `selectedCats`；EmptyState「未選擇任何類別」＋「全選」（雙向兩區各一組）；截圖對照 S3-04、S3-08、S3-11、S3-12、S4-10、S4-11
 
 **Checkpoint**: US5 可獨立驗證；`e2e/us5.spec.ts` 綠。
 

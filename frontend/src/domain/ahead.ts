@@ -12,7 +12,8 @@ import { CATS } from './categoryMeta'
 import { directionLabel, formatKmFixed, levelLabel, num1, round1 } from './format'
 import { isOverlap } from './geometry'
 import { isIncreasing } from './direction'
-import type { StripSegmentModel, StripTick, ZoneEmpty, ZoneEvent } from './route'
+import { countByCategory, emptyKind, filterByCategory, nearestBeyond, type ZoneEmpty } from './filter'
+import type { StripSegmentModel, StripTick, ZoneEvent } from './route'
 import type { AheadSummaryInput, SummaryEvent } from './summary'
 import type { BoardMessage, Category, Direction, Highway, HighwayId, Snapshot } from './types'
 
@@ -102,14 +103,8 @@ export function aheadView(snap: Snapshot, pos: Position, aheadKm: number, select
     })
   const byOrder = (a: AheadEvent, b: AheadEvent) => CATS.indexOf(a.category) - CATS.indexOf(b.category) || a.distance - b.distance
   const events = candidates.filter((e) => e.distance >= 0 && e.distance <= aheadKm).sort(byOrder)
-  const visible = events.filter((e) => selected.has(e.category))
-
-  let beyond: AheadEvent | null = null
-  for (const e of candidates) {
-    if (e.distance > aheadKm && e.distance <= AHEAD_LOOKAHEAD_KM && selected.has(e.category)) {
-      if (!beyond || e.distance < beyond.distance) beyond = e
-    }
-  }
+  const visible = filterByCategory(events, selected)
+  const beyond = nearestBeyond(candidates, selected, aheadKm, AHEAD_LOOKAHEAD_KM)
 
   const msgs = snap.messages
     .filter((m) => inDirection(m.direction, pos.direction))
@@ -134,13 +129,8 @@ export function aheadView(snap: Snapshot, pos: Position, aheadKm: number, select
     .map((t) => ({ ...t, f: Math.min(1, t.f) }))
     .sort((a, b) => a.f - b.f)
 
-  const counts = Object.fromEntries(CATS.map((c) => [c, 0])) as Record<Category, number>
-  for (const e of events) counts[e.category]++
-
-  let empty: ZoneEmpty = null
-  if (selected.size === 0) empty = 'noneSelected'
-  else if (!events.length) empty = 'noEvents'
-  else if (!visible.length) empty = 'filtered'
+  const counts = countByCategory(events)
+  const empty: ZoneEmpty = emptyKind(events, selected)
 
   return {
     highway: pos.highway,

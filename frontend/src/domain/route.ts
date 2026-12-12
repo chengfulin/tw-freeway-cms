@@ -7,6 +7,7 @@
  * - 輸出可轉為 summary.ts 的 RouteSummaryInput（routeSummaryInput）。
  */
 import { CATS } from './categoryMeta'
+import { countByCategory, emptyKind, filterByCategory, type ZoneEmpty } from './filter'
 import type { RouteSpan, RouteSummaryInput, SummaryEvent } from './summary'
 import { directionLabel, num1, round1 } from './format'
 import type { ApiEvent, BoardMessage, Category, Direction, Highway, HighwayId, Snapshot } from './types'
@@ -147,8 +148,8 @@ export interface StripSegmentModel {
   r: number
 }
 
-/** 空狀態種類（FR-041、FR-044）；有可見事件時 null。 */
-export type ZoneEmpty = 'noneSelected' | 'noEvents' | 'filtered' | null
+/** 空狀態種類定義在 filter.ts，此處再匯出以相容既有引用。 */
+export type { ZoneEmpty } from './filter'
 
 export interface RouteZone {
   direction: Direction
@@ -230,7 +231,7 @@ function buildZone(hw: Highway, snap: Snapshot, spec: ZoneSpec, selected: Readon
     .map((e) => ({ ...e, zoneDirection: direction }))
     .sort((a, b) => CATS.indexOf(a.category) - CATS.indexOf(b.category) || ord(a) - ord(b))
 
-  const visible = events.filter((e) => selected.has(e.category))
+  const visible = filterByCategory(events, selected)
   const segments = visible.map((e) => {
     const f1 = frac(e.kmFrom)
     const f2 = frac(e.kmTo)
@@ -252,10 +253,7 @@ function buildZone(hw: Highway, snap: Snapshot, spec: ZoneSpec, selected: Readon
     .filter((m) => m.eventId === null && inDirection(m.direction, direction) && m.km >= lo && m.km <= hi)
     .sort((a, b) => (inc ? a.km - b.km : b.km - a.km))
 
-  let empty: ZoneEmpty = null
-  if (selected.size === 0) empty = 'noneSelected'
-  else if (!events.length) empty = 'noEvents'
-  else if (!visible.length) empty = 'filtered'
+  const empty: ZoneEmpty = emptyKind(events, selected)
 
   return { direction, inc, lo, hi, startKm, endKm, span: spec.span, ticks, events, visible, segments, messages, empty }
 }
@@ -263,8 +261,7 @@ function buildZone(hw: Highway, snap: Snapshot, spec: ZoneSpec, selected: Readon
 /** 路段結果檢視模型（FR-010、FR-020、FR-021、FR-039～FR-044）。 */
 export function routeView(snap: Snapshot, q: RouteQuery, selected: ReadonlySet<Category>, hw: Highway): RouteView {
   const zones = zoneSpecs(hw, q).map((s) => buildZone(hw, snap, s, selected))
-  const counts = Object.fromEntries(CATS.map((c) => [c, 0])) as Record<Category, number>
-  for (const z of zones) for (const e of z.events) counts[e.category]++
+  const counts = countByCategory(...zones.map((z) => z.events))
   return {
     highway: hw.id,
     shortLabel: hw.shortLabel,

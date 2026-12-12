@@ -11,10 +11,12 @@
 //   可並存；「現在」讀 cycle.now（逐分刷新，view 不自建計時器），n 與頁首括號同步；錯誤狀態頁首無「重新整理」。
 // - 事件卡（US3 T087）：展開狀態以 Event.id 保存於此（跨更新、篩選與距離切換保留；消失事件丟棄），新事件底色，
 //   點示意條色段 → 捲動到並展開、高亮對應卡（FR-039、FR-040、FR-017）。
-// - category-tags（US5）、broadcast（US6）為佔位，broadcast 佔位以 data-summary 暴露摘要句供驗收（播報列由 US6 實作）。
+// - category-tags（US5 T098）：CategoryTagBar 接 prefsStore selectedCats，件數只計主範圍（不含更前方，FR-043）；
+//   更前方先篩選再取最近一件。broadcast（US6）為佔位，以 data-summary 暴露摘要句供驗收（播報列由 US6 實作）。
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import BoardMessageList from '@/components/BoardMessageList.vue'
+import CategoryTagBar from '@/components/CategoryTagBar.vue'
 import DistanceSegmented from '@/components/DistanceSegmented.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
@@ -238,8 +240,11 @@ function retry(): void {
       data-region="result-grid"
     >
       <aside class="res-l">
-        <!-- US5：CategoryTagBar -->
-        <div data-region="category-tags" />
+        <CategoryTagBar
+          :counts="view.counts"
+          :selected="prefs.selectedCats"
+          @toggle="prefs.toggleCategory"
+        />
         <!-- US6：BroadcastBar（摘要句先以 data-summary 暴露） -->
         <div
           data-region="broadcast"
@@ -335,7 +340,6 @@ function retry(): void {
 .res-r > * {
   margin-bottom: var(--ds-space-7);
 }
-.res-l > [data-region='category-tags']:empty,
 .res-l > [data-region='broadcast']:empty {
   margin-bottom: 0;
 }

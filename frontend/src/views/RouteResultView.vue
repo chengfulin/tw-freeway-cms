@@ -2,7 +2,8 @@
 // S3 路段查詢結果頁（`/route?hw=1&from=頭份&to=新竹[&both=1]`；里程 `/route?hw=5&dir=S&a=30&b=15`；ui-contracts §0、§S3）。
 // 區塊：result-header → banners → result-grid〔左 category-tags → broadcast → mile-strip；右 events → other-messages〕→ foot。
 // 雙向時右欄依方向分兩區，各含區標題＋mile-strip＋events＋other-messages。
-// category-tags（US5）、broadcast（US6）先放佔位（broadcast 以 data-summary 暴露摘要句供驗收）；
+// category-tags（US5 T098）：CategoryTagBar 接 prefsStore selectedCats，件數只計主範圍、雙向兩向合計（FR-043）；
+// 空狀態「未選擇任何類別」附「全選」（雙向兩區各一組，FR-044）。broadcast（US6）先放佔位（以 data-summary 暴露摘要句供驗收）；
 // 收藏（US7 T113）經 ResultHeader actions slot 接入。
 // 取數經 resultStore，自動與手動更新由 useUpdateCycle（T046）負責；「現在」讀 cycle.now（逐分刷新，view 不自建計時器）。
 // 資料狀態（US3 T086，FR-011／FR-042）：banners「更新失敗，顯示 n 分鐘前的資料」（fail 在上）＋「資料可能過舊」可並存，
@@ -12,6 +13,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BoardMessageList from '@/components/BoardMessageList.vue'
+import CategoryTagBar from '@/components/CategoryTagBar.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import EventCard from '@/components/EventCard.vue'
@@ -22,6 +24,7 @@ import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
 import { useUpdateCycle } from '@/composables/useUpdateCycle'
 import { retainIds, toggleId, withId } from '@/domain/eventDiff'
+import { ROUTE_EMPTY_TEXT } from '@/domain/filter'
 import { directionLabel, dataTimeText } from '@/domain/format'
 import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
 import { isValidRouteQuery, routeLabel, routeQueryFromParams, routeSummaryInput, routeView, type RouteZone } from '@/domain/route'
@@ -143,12 +146,6 @@ function bannerText(b: BannerInfo): string {
   return b.tone === 'fail' ? `更新失敗，顯示 ${b.minutes} 分鐘前的資料` : '資料可能過舊'
 }
 
-const EMPTY_TEXT = {
-  noEvents: '此範圍目前沒有狀況',
-  filtered: '篩選的類別目前沒有狀況',
-  noneSelected: '未選擇任何類別',
-} as const
-
 function zoneKey(z: RouteZone): string {
   return z.direction
 }
@@ -207,8 +204,11 @@ function retry(): void {
       data-region="result-grid"
     >
       <aside class="res-l">
-        <!-- US5：CategoryTagBar -->
-        <div data-region="category-tags" />
+        <CategoryTagBar
+          :counts="view.counts"
+          :selected="prefs.selectedCats"
+          @toggle="prefs.toggleCategory"
+        />
         <!-- US6：BroadcastBar（摘要句先以 data-summary 暴露） -->
         <div
           data-region="broadcast"
@@ -244,7 +244,9 @@ function retry(): void {
           >
             <EmptyState
               v-if="z.empty"
-              :message="EMPTY_TEXT[z.empty]"
+              :message="ROUTE_EMPTY_TEXT[z.empty]"
+              :action-label="z.empty === 'noneSelected' ? '全選' : undefined"
+              @action="prefs.selectAll"
             />
             <template v-else>
               <EventCard
@@ -288,7 +290,6 @@ function retry(): void {
 .res-r > * {
   margin-bottom: var(--ds-space-7);
 }
-.res-l > [data-region='category-tags']:empty,
 .res-l > [data-region='broadcast']:empty {
   margin-bottom: 0;
 }
