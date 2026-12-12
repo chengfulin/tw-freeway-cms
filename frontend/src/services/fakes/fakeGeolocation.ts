@@ -93,9 +93,12 @@ function defaultSteps(cfg: GeoFixture): GeoStep[] {
     case 'poorAccuracy':
       return [{ kind: 'along', dkm: 0, accuracy: POOR_ACCURACY_M }]
     default:
+      // 結果一律落在情境位置（quickstart #5、AC-P17：31.2K）：有方位角一次取位即定位；
+      // 無方位角時第一次取位在情境位置後方 0.15 km，第二次（方向判定）回到情境位置
+      if (cfg.heading) return [{ kind: 'along', dkm: 0, heading: true }]
       return [
-        { kind: 'along', dkm: 0, heading: cfg.heading },
-        { kind: 'along', dkm: FIX2_DKM, heading: cfg.heading },
+        { kind: 'along', dkm: -FIX2_DKM },
+        { kind: 'along', dkm: 0 },
       ]
   }
 }

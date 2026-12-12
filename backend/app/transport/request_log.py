@@ -1,4 +1,4 @@
-"""請求 log（§TR-4）：每個請求一行 JSON（method、path、status、耗時）；不記 query、標頭與用戶端 IP。"""
+"""請求 log（§TR-4）：每個請求一行 JSON（method、path、status、耗時、data_age_sec）；不記 query、標頭、IP。"""
 
 from __future__ import annotations
 
@@ -36,4 +36,5 @@ class RequestLogMiddleware:
                 "path": scope.get("path"),
                 "status": status,
                 "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                **({"data_age_sec": age} if (age := scope.get("state", {}).get("data_age_sec")) is not None else {}),
             }})

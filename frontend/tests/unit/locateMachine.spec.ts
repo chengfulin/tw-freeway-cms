@@ -119,7 +119,7 @@ describe('main flow (FR-030, FR-034)', () => {
     await tick(1)
     expect(geo.calls).toBe(2)
     expect(store.state.kind).toBe('located')
-    expect(posText(store)).toBe('國 3 南向 約 31.4K（安坑附近）')
+    expect(posText(store)).toBe('國 3 南向 約 31.2K（安坑附近）')
     expect(seen).toEqual(['acquiring:position', 'acquiring:direction', 'located'])
   })
 

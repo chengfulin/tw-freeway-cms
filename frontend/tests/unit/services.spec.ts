@@ -90,8 +90,9 @@ describe('fakes', () => {
     const g = new FakeGeolocation({ scenario: 'A' })
     const f1 = await g.getCurrentPosition()
     const f2 = await g.getCurrentPosition()
-    expect(f1.lat).toBeCloseTo(24.938072807390157, 9)
-    expect(f2.lat).toBeCloseTo(24.93687111907714, 9)
+    // 預設腳本：情境位置後方 0.15 km → 情境位置（第二次取位落在 31.2K，quickstart #5）
+    expect(f1.lat).toBeCloseTo(2 * 24.938072807390157 - 24.93687111907714, 9)
+    expect(f2.lat).toBeCloseTo(24.938072807390157, 9)
     expect(f1.heading).toBeNull()
     const h = await new FakeGeolocation({ scenario: 'D', heading: true }).getCurrentPosition()
     expect(hasUsableHeading(h)).toBe(true)

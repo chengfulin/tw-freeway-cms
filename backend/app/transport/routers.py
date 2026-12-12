@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -80,8 +81,12 @@ async def get_geometry(request: Request, services: Annotated[Services, Depends(g
 @api.get("/highways/{highway}/status", response_model=StatusResponse, operation_id="getHighwayStatus")
 async def get_status(highway: Annotated[HighwayId, PathParam()],
                      services: Annotated[Services, Depends(get_services)],
-                     scenario: Annotated[str | None, Depends(fixture_scenario)]) -> JSONResponse:
-    return json_response(StatusResponse.of(await services.status.status(highway, scenario)), cache_control="no-store")
+                     scenario: Annotated[str | None, Depends(fixture_scenario)],
+                     request: Request) -> JSONResponse:
+    body = StatusResponse.of(await services.status.status(highway, scenario))
+    # SC-001／research R-9：request log 記資料延遲（秒），供抽查
+    request.state.data_age_sec = round((datetime.now(UTC) - body.data_time).total_seconds(), 1)
+    return json_response(body, cache_control="no-store")
 
 
 @api.get("/health", response_model=HealthResponse, operation_id="health")

@@ -3,7 +3,8 @@
 // 位置「106–100K（頭份–新竹系統）」、判讀摘要；預設收合，展開看來源看板原文（Vue 插值輸出，不用 v-html）。
 // 展開狀態由 view 以 Event.id 保存並以 open 受控傳入（跨更新與篩選保留，FR-040）；未傳 open 時退回元件內狀態。
 // fresh：自動更新新出現的事件，底色提示 --ds-dur-new 後淡出（FR-017）——新事件以新的 key 掛載，動畫只播一次。
-// flashKey：點示意條色段聯動（FR-039）——每次遞增即重播一次高亮外框（切 class 並強制 reflow 以重播動畫）。
+// flashKey：點示意條色段聯動（FR-039）——每次遞增即重播一次高亮外框（切 class 並強制 reflow 以重播動畫）；
+// 外框寬與時長取 token --ds-bw-flash／--ds-dur-flash，與 fresh 同時存在時的動畫合併見 <style>。
 import { computed, nextTick, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import CategoryBadge from './CategoryBadge.vue'
@@ -11,7 +12,8 @@ import { CATEGORY_META } from '@/domain/categoryMeta'
 import { directionLabel, formatKmFixed, formatPosition, levelLabel } from '@/domain/format'
 import type { ApiEvent } from '@/domain/types'
 
-const props = defineProps<{
+// open 需以 withDefaults 明確預設 undefined：Vue 對未傳的 boolean prop 會轉成 false，否則無法退回元件內狀態。
+const props = withDefaults(defineProps<{
   event: ApiEvent
   /** 「國 1」：原文列看板位置前綴 */
   shortLabel: string
@@ -23,7 +25,7 @@ const props = defineProps<{
   fresh?: boolean
   /** 高亮序號：大於 0 且變動時重播高亮（FR-039） */
   flashKey?: number
-}>()
+}>(), { open: undefined, fresh: false, flashKey: 0, distanceText: undefined })
 const emit = defineEmits<{ toggle: [id: string] }>()
 
 const localOpen = ref(false)
@@ -123,8 +125,22 @@ const sources = computed(() =>
   margin-bottom: var(--ds-space-6);
   box-shadow: var(--shadow);
 }
+/*
+ * 動畫覆蓋關係：fresh（底色淡出）與 flash（高亮外框）可能同時落在同一張卡（新事件剛出現就被點色段）。
+ * animation 是單一屬性，兩個 class 各自宣告時後者會整個蓋掉前者（fresh 底色被中斷、flash 結束後 ev-new 重新從頭播）。
+ * 因此兩者同時存在時以 .ev--fresh.ev--flash 合併為同一個 animation 清單：ev-new 維持第 1 項，
+ * 加入／移除 ev-flash 時瀏覽器以名稱比對既有動畫，ev-new 不中斷也不重播；animationend 依名稱分辨（見 onAnimationEnd）。
+ */
 .ev--fresh {
   animation: ev-new var(--ds-dur-new) var(--ds-ease-new) 1;
+}
+.ev--flash {
+  animation: ev-flash var(--ds-dur-flash) linear 1;
+}
+.ev--fresh.ev--flash {
+  animation:
+    ev-new var(--ds-dur-new) var(--ds-ease-new) 1,
+    ev-flash var(--ds-dur-flash) linear 1;
 }
 @keyframes ev-new {
   0% {
@@ -134,13 +150,10 @@ const sources = computed(() =>
     background: var(--surface);
   }
 }
-.ev--flash {
-  animation: ev-flash 1.8s linear 1;
-}
 @keyframes ev-flash {
   0%,
   100% {
-    outline: 3px solid var(--accent);
+    outline: var(--ds-bw-flash) solid var(--accent);
   }
 }
 .ev--acc {

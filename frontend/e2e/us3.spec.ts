@@ -331,6 +331,16 @@ test.describe('ahead result (S4)', () => {
     await expect(header(page).getByRole('button', { name: '重新整理' })).toBeVisible()
   })
 
+  test('current-position tick keeps one decimal at whole km: 目前位置 32.0K (S4-06, Prototype .lb.me)', async ({ page }) => {
+    await locateAhead(page)
+    const strip = page.locator('[data-region="mile-strip"]')
+    await expect(strip.locator('.lb--me')).toHaveText('目前位置31.2K')
+    await setGeoSteps(page, [{ kind: 'along', dkm: 0.8 } as GeoStep])
+    await advanceClock(page, AUTO_MS)
+    await expect(title(page)).toContainText('約 32.0K')
+    await expect(strip.locator('.lb--me')).toHaveText('目前位置32.0K')
+  })
+
   test('header DOM order = visual order; current-position marker on strip; expanded kept across distance switch', async ({ page }) => {
     await locateAhead(page)
     await expect(page.locator('[data-region="result-grid"]')).toBeVisible()

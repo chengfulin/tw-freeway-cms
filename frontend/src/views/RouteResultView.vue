@@ -15,7 +15,7 @@
 // n 與頁首括號同步；錯誤狀態 ErrorState 取代 tags 以下、頁首無「重新整理」。
 // 事件卡（US3 T087）：展開狀態以 Event.id 保存於此（跨更新與篩選保留，消失事件一併丟棄，FR-040、S3-22）；
 // 新事件底色（FR-017）；點示意條色段 → 捲動到並展開、高亮對應卡（FR-039）。
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/AppButton.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -33,9 +33,9 @@ import MileStrip from '@/components/MileStrip.vue'
 import ResultHeader from '@/components/ResultHeader.vue'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
+import { bannerText, useEventCards } from '@/composables/useEventCards'
 import { useUpdateCycle, type UpdateResult } from '@/composables/useUpdateCycle'
 import { autoSpeakText, displayedSummary, nextAnnounce, type AnnounceEvent } from '@/domain/autoSpeak'
-import { retainIds, toggleId, withId } from '@/domain/eventDiff'
 import {
   FAVORITE_SAVE_FAILED_TEXT,
   FAVORITE_SAVED_TOAST,
@@ -69,10 +69,6 @@ const favorites = useFavoritesStore()
 const query = computed(() => routeQueryFromParams(route.query))
 const highway = computed(() => (query.value ? master.highway(query.value.highway) : undefined))
 const masterFailed = shallowRef(false)
-/** 展開中的事件 id（FR-040）：篩選不影響；資料更新後只保留仍存在的事件（S3-22）。 */
-const expanded = shallowRef<Set<string>>(new Set())
-/** 點色段高亮的卡（雙向時限定所在方向區）；seq 遞增讓同一張卡再點也重播。 */
-const flash = ref<{ id: string; direction: Direction; seq: number } | null>(null)
 
 const cycle = useUpdateCycle({ highway: () => query.value?.highway ?? null, onUpdated })
 
@@ -114,8 +110,7 @@ async function enter(): Promise<void> {
     return
   }
   queryStore.setLastQuery(q) // 驗證後才記錄（審查 R3）
-  expanded.value = new Set()
-  flash.value = null
+  cards.reset()
   bc.stop()
   announce.value = null
   await cycle.start()
@@ -169,35 +164,21 @@ function toggleBroadcast(): void {
   bc.toggle(summary.value)
 }
 
-/** 更新後新出現的事件（底色提示，FR-017） */
-const fresh = computed(() => new Set(result.freshIds))
-
-watch(
-  () => (display.value.kind === 'ready' ? display.value.data : null),
-  (data) => {
-    if (data) expanded.value = retainIds(expanded.value, data.events)
-  },
-)
-function toggle(id: string): void {
-  expanded.value = toggleId(expanded.value, id)
-}
-
-let flashSeq = 0
-const resultEl = ref<HTMLElement | null>(null)
-async function selectSegment(id: string, direction: Direction): Promise<void> {
-  expanded.value = withId(expanded.value, id)
-  flash.value = { id, direction, seq: ++flashSeq }
-  await nextTick()
-  const card = resultEl.value?.querySelector<HTMLElement>(`.zone[data-direction="${direction}"] .ev[data-ev="${CSS.escape(id)}"]`)
-  card?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+/**
+ * 事件卡（useEventCards）：展開狀態、新事件底色、點色段高亮；高亮與捲動以方向區（zone）為界——
+ * 雙向時兩區可能有同 id 的卡，只高亮被點色段所在方向區那一張。
+ */
+const cards = useEventCards({
+  events: () => (display.value.kind === 'ready' ? display.value.data.events : null),
+  freshIds: () => result.freshIds,
+  cardSelector: (id, zone) => `.zone[data-direction="${zone ?? ''}"] .ev[data-ev="${id}"]`,
+})
+const { expanded, fresh, root: resultEl, toggle } = cards
+function selectSegment(id: string, direction: Direction): void {
+  void cards.select(id, direction)
 }
 function flashKey(id: string, direction: Direction): number {
-  const f = flash.value
-  return f && f.id === id && f.direction === direction ? f.seq : 0
-}
-
-function bannerText(b: BannerInfo): string {
-  return b.tone === 'fail' ? `更新失敗，顯示 ${b.minutes} 分鐘前的資料` : '資料可能過舊'
+  return cards.flashKey(id, direction)
 }
 
 function zoneKey(z: RouteZone): string {
@@ -274,7 +255,7 @@ function saveFavorite(name: string): void {
     <ResultHeader
       :title="title"
       :data-time="dataTime"
-      :show-refresh="!isError"
+      :show-refresh="!isError && display.kind === 'ready'"
       :updating="display.kind === 'ready' && display.updating"
       :stale="stale"
       @back="back"

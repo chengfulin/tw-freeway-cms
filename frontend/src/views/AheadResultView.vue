@@ -16,7 +16,7 @@
 // - broadcast（US6 T105）：BroadcastBar＋BroadcastController；播報中切篩選、切前方距離、離開結果頁（含「← 結束前方路況」，
 //   先 dispose 再離開）立即 cancel（FR-049），之後遲到的更新不再播報（AC-S8）；自動播報只在 auto 觸發時唸主範圍
 //   （不含更前方）＋篩選中類別的新事件，摘要改為「新狀況，…」直到下次更新或篩選、距離變更（FR-048）。
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import BoardMessageList from '@/components/BoardMessageList.vue'
 import BroadcastBar from '@/components/BroadcastBar.vue'
@@ -31,6 +31,7 @@ import PassedList from '@/components/PassedList.vue'
 import ResultHeader from '@/components/ResultHeader.vue'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
+import { bannerText, useEventCards } from '@/composables/useEventCards'
 import { useUpdateCycle, type UpdateResult } from '@/composables/useUpdateCycle'
 import {
   aheadDistanceText,
@@ -42,8 +43,7 @@ import {
   positionText,
 } from '@/domain/ahead'
 import { autoSpeakText, displayedSummary, nextAnnounce, type AnnounceEvent } from '@/domain/autoSpeak'
-import { retainIds, toggleId, withId } from '@/domain/eventDiff'
-import { dataTimeText } from '@/domain/format'
+import { dataTimeText, formatKmFixed } from '@/domain/format'
 import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
 import type { StripTick } from '@/domain/route'
 import { composeSummary } from '@/domain/summary'
@@ -150,45 +150,28 @@ const view = computed(() => {
 })
 const overlap = computed(() => view.value?.overlap ?? pos.value?.overlap ?? false)
 
-/** 示意條刻度：左端「目前位置 31.2K」（me：強調色＋箭頭）、右端「前方 1 公里 32.2K」，中間為交流道。 */
+/** 示意條刻度：左端「目前位置 31.2K」（固定一位小數，如 32.0K）（me：強調色＋箭頭）、右端「前方 1 公里 32.2K」，中間為交流道。 */
 const ticks = computed<StripTick[]>(() => {
   const v = view.value
   if (!v) return []
-  return [{ name: '目前位置', km: v.startKm, f: 0, me: true }, ...v.ticks, { name: `前方 ${v.aheadKm} 公里`, km: v.endKm, f: 1 }]
+  return [{ name: '目前位置', km: v.startKm, f: 0, me: true, sub: formatKmFixed(v.startKm) }, ...v.ticks, { name: `前方 ${v.aheadKm} 公里`, km: v.endKm, f: 1 }]
 })
 
-/** 更新後新出現的事件（底色提示，FR-017） */
-const fresh = computed(() => new Set(result.freshIds))
-
-/** 展開中的事件 id（FR-040）：篩選與距離切換不影響；資料更新後只保留仍存在的事件（S3-22）。 */
-const expanded = shallowRef<Set<string>>(new Set())
-watch(
-  () => (display.value.kind === 'ready' ? display.value.data : null),
-  (data) => {
-    if (data) expanded.value = retainIds(expanded.value, data.events)
-  },
-)
-function toggle(id: string): void {
-  expanded.value = toggleId(expanded.value, id)
-}
-
-/** 點色段高亮的卡；seq 遞增讓同一張卡再點也重播。 */
-const flash = ref<{ id: string; seq: number } | null>(null)
-let flashSeq = 0
-const resultEl = ref<HTMLElement | null>(null)
-async function selectSegment(id: string): Promise<void> {
-  expanded.value = withId(expanded.value, id)
-  flash.value = { id, seq: ++flashSeq }
-  await nextTick()
-  const card = resultEl.value?.querySelector<HTMLElement>(`[data-region="events"] .ev[data-ev="${CSS.escape(id)}"]`)
-  card?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+/**
+ * 事件卡（useEventCards）：展開狀態（篩選與距離切換不影響）、新事件底色、點色段高亮；前方模式不分區，
+ * 捲動目標為主範圍 events 區的卡。
+ */
+const cards = useEventCards({
+  events: () => (display.value.kind === 'ready' ? display.value.data.events : null),
+  freshIds: () => result.freshIds,
+  cardSelector: (id) => `[data-region="events"] .ev[data-ev="${id}"]`,
+})
+const { expanded, fresh, root: resultEl, toggle } = cards
+function selectSegment(id: string): void {
+  void cards.select(id)
 }
 function flashKey(id: string): number {
-  return flash.value?.id === id ? flash.value.seq : 0
-}
-
-function bannerText(b: BannerInfo): string {
-  return b.tone === 'fail' ? `更新失敗，顯示 ${b.minutes} 分鐘前的資料` : '資料可能過舊'
+  return cards.flashKey(id)
 }
 
 const summary = computed(() => {
@@ -232,7 +215,7 @@ function retry(): void {
       :title="title"
       :data-time="dataTime"
       back-label="← 結束前方路況"
-      :show-refresh="!isError"
+      :show-refresh="!isError && display.kind === 'ready'"
       :updating="display.kind === 'ready' && display.updating"
       :stale="stale"
       @back="end"

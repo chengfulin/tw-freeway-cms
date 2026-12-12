@@ -1,0 +1,44 @@
+# 建置內容只需 frontend/（原始碼＋lockfile）、backend/（pyproject、uv.lock、app/）與 fixtures/。
+# 機密：.env 與任何 .env.*（含 .env.example 也不需要進映像）
+.env
+.env.*
+
+# 版控與工具
+.git
+.gitignore
+.claude
+.specify
+.codegraph
+.make-mockup.json
+make-mockups
+specs
+tools
+**/.DS_Store
+
+# 依賴與快取（映像內重新安裝）
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/.hypothesis
+
+# 建置／測試產物（frontend/dist 在映像內重新 build；dist-test 為 E2E 專用，不得出貨）
+frontend/dist
+frontend/dist-test
+**/test-results
+**/playwright-report
+**/coverage
+
+# 測試與開發工具（不進執行期映像）
+backend/tests
+backend/tools
+frontend/e2e
+
+# 其他
+compose.yaml
+Dockerfile
+.dockerignore
+README.md
+LICENSE

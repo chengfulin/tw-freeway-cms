@@ -139,6 +139,9 @@
 
   --ds-dur-new: 1.6s;
   --ds-ease-new: ease-out;
+  /* 點色段高亮對應事件卡（FR-039）：外框寬與持續時間（EventCard .ev--flash） */
+  --ds-dur-flash: 1.8s;
+  --ds-bw-flash: 3px;
   --ds-dur-spin: 0.8s;
   --ds-dur-spin-slow: 1s;
 }

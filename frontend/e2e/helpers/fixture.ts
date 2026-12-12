@@ -48,13 +48,20 @@ export async function finishSpeech(page: Page): Promise<void> {
   await page.evaluate(() => window.__fixtureControls?.speech.finish())
 }
 
+/** 等替身控制介面就緒（fixture bootstrap 可能晚於 load 事件，太早呼叫會被 `?.` 靜默略過）。 */
+async function controlsReady(page: Page): Promise<void> {
+  await page.waitForFunction(() => window.__fixtureControls !== undefined)
+}
+
 /** 換定位腳本。 */
 export async function setGeoSteps(page: Page, steps: GeoStep[]): Promise<void> {
+  await controlsReady(page)
   await page.evaluate((s) => window.__fixtureControls?.geolocation.setSteps(s), steps)
 }
 
 /** 權限中途撤銷。 */
 export async function revokeGeolocation(page: Page): Promise<void> {
+  await controlsReady(page)
   await page.evaluate(() => window.__fixtureControls?.geolocation.revoke())
 }
 

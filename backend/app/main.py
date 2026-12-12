@@ -17,6 +17,7 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from fastapi import FastAPI
+from starlette.middleware.gzip import GZipMiddleware
 
 from app.application.datasets import Datasets
 from app.application.geometry_service import GeometryService
@@ -83,6 +84,7 @@ def create_app(settings: Settings | None = None, *, clock: Clock | None = None,
     app.include_router(api)
     app.include_router(spa_router(settings.static_path))
     # add_middleware 後加者在外層：最外層為安全標頭
+    app.add_middleware(GZipMiddleware, minimum_size=1000)  # research R-9：序列化＋gzip
     app.add_middleware(RateLimitMiddleware, limiter=SlidingWindowLimiter(settings.rate_limit_per_minute))
     app.add_middleware(RequestLogMiddleware)
     app.add_middleware(SecurityHeadersMiddleware, csp_extra_sources=settings.csp_extra_sources)

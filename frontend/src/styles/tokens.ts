@@ -20,6 +20,11 @@ export const WIDTHS = {
 export const DUR_NEW = '1.6s'
 export const DUR_NEW_MS = 1600
 
+/** 點色段高亮事件卡外框的持續時間與寬度（FR-039；--ds-dur-flash、--ds-bw-flash）。 */
+export const DUR_FLASH = '1.8s'
+export const DUR_FLASH_MS = 1800
+export const BW_FLASH = '3px'
+
 /** 領域類別名（StoryBoard 用詞）。 */
 export type CategoryName = '事故' | '障礙' | '壅塞' | '施工封閉管制' | '天候'
 
