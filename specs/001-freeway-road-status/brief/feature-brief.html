@@ -72,7 +72,7 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 <main>
 <header>
   <h1>國道即時路況查詢 Web App（freeway-road-status）</h1>
-  <div class="meta">plan · 第 1 輪｜2026-12-12｜分支 <code>001-freeway-road-status</code></div>
+  <div class="meta">analyze · 第 1 輪｜2026-12-12｜分支 <code>001-freeway-road-status</code></div>
   <div class="note">本頁為理解參照；spec.md 為唯一權威，兩者不一致時以 spec 為準</div>
 </header>
 
@@ -160,7 +160,7 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 <section class="panel">
   <span class="num">流程</span>
   <h3>主流程一條線，出錯往下走</h3>
-  <div class="pic"><svg viewBox="0 0 860 350" role="img" aria-label="選條件、查詢或定位、看結果、篩選播報收藏、每 60 秒更新；錯誤支線為定位失敗與資料取不到">
+  <div class="pic"><svg viewBox="0 0 860 362" role="img" aria-label="選條件、查詢或定位、看結果、篩選播報收藏、每 60 秒更新；錯誤支線為定位失敗與資料取不到">
     <g font-size="16" font-weight="700" fill="var(--ink)" text-anchor="middle">
       <rect x="20" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="94" y="84">選條件</text><text x="94" y="110" font-size="14" font-weight="400" fill="var(--sub)">交流道／里程</text><text x="94" y="132" font-size="14" font-weight="400" fill="var(--sub)">或前方</text>
       <rect x="190" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="264" y="84">查詢／定位</text><text x="264" y="110" font-size="14" font-weight="400" fill="var(--sub)">先檢核輸入</text>
@@ -178,9 +178,10 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
     <text x="554" y="240" text-anchor="middle" font-size="16" font-weight="900" fill="var(--coral)">資料取不到</text>
     <text x="554" y="264" text-anchor="middle" font-size="14" fill="var(--ink)">從未取得：錯誤＋重試</text>
     <text x="554" y="286" text-anchor="middle" font-size="13" fill="var(--sub)">已有資料：標「更新失敗，n 分鐘前」</text>
-    <text x="430" y="336" text-anchor="middle" font-size="14" fill="var(--sub)">定位逾時 10 秒→比照被拒例外；更新時定位暫時失敗→留在結果頁並標示（D-1、D-2、D-4）</text>
+    <text x="430" y="330" text-anchor="middle" font-size="13" fill="var(--sub)">定位逾時 10 秒→比照被拒；更新時定位暫時失敗→留在結果頁並標示（D-1、D-2、D-4）</text>
+    <text x="430" y="348" text-anchor="middle" font-size="13" fill="var(--sub)">新增：按定位時國道資料載入失敗→同版面＋「重試」，成功即接續定位（FR-062、D-7）</text>
   </svg></div>
-  <p class="cap">主線五步，<b>失敗不白屏</b>：定位失敗有出路，資料取不到沿用舊資料。<small>來源：Requirements FR-034／FR-035、FR-012／FR-014／FR-015</small></p>
+  <p class="cap">主線五步，<b>失敗不白屏</b>：定位失敗有出路，資料取不到沿用舊資料。<small>來源：Requirements FR-034／FR-035、FR-012／FR-014／FR-015、FR-062</small></p>
   <ul>
     <li>資料時間超過 10 分鐘才標「資料可能過舊」，與「更新失敗」可並存。<small>出處：FR-011、FR-015</small></li>
     <li>前方模式每次自動更新同時重新定位並沿用方向；連續 2 次距主線 150 m 外才離開結果頁。<small>出處：FR-033、FR-038、FR-057</small></li>
@@ -215,7 +216,7 @@ flowchart LR
   <ul>
     <li>TDX 金鑰只在伺服器，前端無任何憑證。<small>出處：FR-007、plan §CP-2</small></li>
     <li>快取只在單一實例內共用，重啟後清空、冷啟動重新取數。<small>出處：plan C-5、research R-4</small></li>
-    <li>Prototype 假資料轉成 <code>fixtures/prototype-v3/</code>，前後端共用，只在非 production 注入。<small>出處：plan 前端設計、R-11</small></li>
+    <li>Prototype 假資料轉成 <code>fixtures/prototype-v3/</code>（僅非 production）；E2E 改跑 FastAPI 提供的 test 模式產物（<code>STATIC_DIR</code>），以 <code>page.route</code> 改寫 API 回應造出資料狀態，不再另有一套替身。<small>出處：Clarifications analyze 閘門、plan R-11</small></li>
   </ul>
 </section>
 
@@ -232,9 +233,23 @@ flowchart LR
 <figure class="shot"><img src="screens/S4-07-情境B前方無狀況更前方壅塞.png" alt="前方路況結果頁，情境 B，已通過列 2 則"><figcaption>S4-07-情境B前方無狀況更前方壅塞.png　對應 AC-P7（D-6 已決：已通過 1 則）</figcaption>
 <div class="lay"><b>S4 情境 B</b>　版面順序同上。<span class="df">差異</span>：截圖「已通過」列 2 則（注意側風、注意車距）；ui-contracts 依 StoryBoard 不列宣導，只列 1 則（注意側風）</div></figure>
 
-<h2>本輪變更（plan 第 1 輪）</h2>
+<h2>本輪變更（analyze 第 1 輪）</h2>
+<div class="note">兩份審查（speckit-analyze、sdd-spec-clarifier）去重後共 3 項 HIGH、6 項 MEDIUM，其餘為 LOW／INFO 可追溯性補齊（彙總一行）。<b>修正已全數裁決並套用</b>，見 spec.md Clarifications「Session 2026-12-12（analyze 閘門裁決）」。</div>
+<div class="box"><table>
+<tr><th>#</th><th>嚴重度</th><th>位置</th><th>發現</th><th>處置（已套用）</th></tr>
+<tr><td>1</td><td class="no">HIGH</td><td>tasks 依賴順序</td><td>US2／US3 E2E 依賴後期才做的 <code>useUpdateCycle</code> 與 <code>composeSummary</code></td><td>更新週期（唯一擁有者＝前端元件）與摘要組句前移到共用基礎階段；不改業務規則</td></tr>
+<tr><td>2</td><td class="no">HIGH</td><td>plan 測試策略、AC-P1</td><td>E2E 跑 production preview 無法注入替身，資料來源有兩套</td><td>E2E 改跑 FastAPI 提供的 test 模式產物，以 <code>page.route</code> 控資料狀態；安全標頭在真實伺服下驗</td></tr>
+<tr><td>3</td><td class="no">HIGH</td><td>plan §CP-3</td><td>TDX 逾時與重試間隔寫死</td><td>外部化為 <code>TDX_HTTP_TIMEOUT_SEC</code>（預設 10）、<code>TDX_RETRY_BACKOFF_SEC</code>（預設 20）</td></tr>
+<tr><td>4</td><td>MEDIUM</td><td>spec G-7</td><td>開始定位時折線資料載入失敗未定義</td><td>新增 G-7、D-7、FR-062、AC-S10；SC-004 改 60 項</td></tr>
+<tr><td>5</td><td>MEDIUM</td><td>research R-8</td><td>三項定位行為未入 spec</td><td>寫回 FR-038、FR-057、FR-058</td></tr>
+<tr><td>6</td><td>MEDIUM</td><td>SC-005</td><td>依賴 repo 外舊檔、無阻塞處置</td><td>已提交期望檔缺檔即測試失敗；即時比對須本機實跑一次並記錄</td></tr>
+<tr><td>7</td><td>MEDIUM</td><td>FR-019、SC-002、SC-006</td><td>iOS Safari／Android Chrome、2 秒、窄螢幕驗證缺</td><td>加行動／WebKit 冒煙與 ≤2 秒量測、420／960 px 並列截圖；實機走查為使用者手動項</td></tr>
+<tr><td>8</td><td>MEDIUM</td><td>AC-S5</td><td>收藏部分在 US1 驗不了</td><td>常用路段列表改由 US7 E2E 驗</td></tr>
+<tr><td>9</td><td>MEDIUM</td><td>HO Q2</td><td>無金鑰時 adapter 無樣本</td><td>先以標明「暫定」的手寫最小樣本；取得真樣本後替換並重產期望值</td></tr>
+</table></div>
+<p class="meta">LOW／INFO：可追溯性補齊（FR→任務對照等），已併入 tasks。其餘新增：環境變數 <code>STATIC_DIR</code>；tasks 119→124（Setup 9、Foundational 45、US1 9、US2 19、US3 5、US4 6、US5 5、US6 7、US7 8、Polish 11）。</p>
 
-<h3>技術選型（使用者已確認）</h3>
+<h3>延續：技術選型（plan 輪使用者已確認，本輪未變）</h3>
 <div class="box"><table>
 <tr><th>面向</th><th>選型</th><th>出處</th></tr>
 <tr><td>後端</td><td>Python 3.12＋FastAPI（uvicorn、httpx、pydantic v2）；判讀函式移植舊 <code>freeway_cms.py</code>，以差分測試對照</td><td>research R-1.1、R-3</td></tr>
@@ -244,7 +259,7 @@ flowchart LR
 <tr><td>邏輯分界</td><td>後端：分類／合併／事件里程／主資料與折線。前端：座標投影、離道與方向、距離範圍、篩選、播報（座標不送後端）</td><td>R-5、FR-033</td></tr>
 </table></div>
 
-<h3>偏離 tech-standards／憲章【參考】條款</h3>
+<h3>延續：偏離 tech-standards／憲章【參考】條款</h3>
 <div class="box"><table>
 <tr><th>#</th><th>偏離</th><th>理由</th></tr>
 <tr><td>C-1</td><td>不用 Nuxt 3，改純 Vue 3 SPA</td><td>5 個畫面、無 SEO／SSR、與 API 同源；Nuxt 多一個執行／建置模式</td></tr>
@@ -254,21 +269,21 @@ flowchart LR
 <tr><td>C-5</td><td>記憶體快取＋max-instances=1</td><td>HO Q6 不加 Redis；代價：無水平擴展、重啟清空快取</td></tr>
 <tr><td>C-6</td><td>與舊工具行為差異（TDX、事故／障礙拆分、天候判位置、方向門檻 30→100 m、投影移前端、新增摘要…）</td><td>StoryBoard 為準；已登記 spec D-5（SC-005 比對不計）</td></tr>
 </table></div>
-<p class="meta">spec.md 偏離登記新增 D-5（舊工具差異，已定案）與 D-6（待裁決，見判斷點）。Constitution Check：無 MUST 違反。</p>
+<p class="meta">spec.md 偏離登記：D-5（舊工具差異）、D-6（已通過 1 則，已裁決）、D-7（本輪新增，折線資料載入失敗處置）。Constitution Check：無 MUST 違反。</p>
 
 <h2>下半　工程師要決定的事</h2>
 
 <h3>驗收條件盤點</h3>
 <div class="box"><table>
 <tr><th>Story</th><th>可驗證</th><th>不可驗證／缺</th></tr>
-<tr><td>US1 交流道起迄</td><td class="ok">AC-01、02、03、P4、P27、S5</td><td class="no">AC-P4 對應 S1-09 為近似</td></tr>
-<tr><td>US2 定位前方</td><td class="ok">AC-06～08、P6～P18、S1～S3、S8、S9</td><td class="no">AC-P7「已通過 2 則」待裁決（D-6）；缺 AC：FR-057 跨國道重判、FR-058 的 n、FR-060 重疊註記（plan 測試對照已有單元測試落點，tasks 須列任務）</td></tr>
+<tr><td>US1 交流道起迄</td><td class="ok">AC-01、02、03、P4、P27、S5（僅查詢區錯誤、重試恢復、前方分頁可用）</td><td class="no">AC-P4 對應 S1-09 為近似；AC-S5 的常用路段列表部分改由 US7 驗</td></tr>
+<tr><td>US2 定位前方</td><td class="ok">AC-06～08、P6～P18、S1～S3、S8、S9、<b>S10（新）</b>；AC-P7 已改「1 則」（D-6 已決）</td><td class="no">FR-057 跨國道重判、FR-058 的 n、FR-060 重疊註記仍無獨立 AC（已入 spec 文字，tasks T070／T071／T067 以單元測試驗）</td></tr>
 <tr><td>US3 檢視結果</td><td class="ok">AC-09～12、P19、P20、P22、S6</td><td>無</td></tr>
 <tr><td>US4 里程查詢</td><td class="ok">AC-04、05、P28、P29</td><td>無</td></tr>
 <tr><td>US5 類別篩選</td><td class="ok">AC-13、14、P2、P23</td><td>無</td></tr>
-<tr><td>US6 語音播報</td><td class="ok">AC-15～17、P1、P3、P5、P24～P26</td><td class="no">缺 AC：FR-049 隱藏行為（AC-P26 涵蓋部分）；「唸出」只能驗證送出的文字（plan 以 FakeSpeech 驗）</td></tr>
-<tr><td>US7 收藏</td><td class="ok">AC-18～20、P21、P30、S4、S7</td><td class="no">缺 AC：改名／刪除（FR-051）（plan 有單元＋E2E 落點）</td></tr>
-<tr><td>非功能</td><td>SC-001、002、004（59 項）、005、007（56 狀態）</td><td class="no">FR-056（失敗記錄）、FR-007（憑證不外露）仍無 AC／SC（plan 以 log 遮罩、§CP-2 設計因應，無驗收）</td></tr>
+<tr><td>US6 語音播報</td><td class="ok">AC-15～17、P1、P3、P5、P24～P26</td><td class="no">缺 AC：FR-049 隱藏行為（AC-P26 涵蓋部分；tasks T100／T101 補單元與 E2E）；「唸出」只能驗證送出的文字（FakeSpeech）</td></tr>
+<tr><td>US7 收藏</td><td class="ok">AC-18～20、P21、P30、S4、S7、S5 常用路段部分（收藏預設組＋API 失敗）</td><td class="no">缺 AC：改名／刪除（FR-051）（tasks T107／T108 有單元＋E2E 落點）</td></tr>
+<tr><td>非功能</td><td>SC-001、002（行動／WebKit 冒煙量測 ≤2 秒）、004（<b>60 項</b>）、005（缺期望檔即失敗）、007（56 狀態）；FR-019／SC-006 以手機實機清單為證據</td><td class="no">FR-056、FR-007 仍無 AC／SC，但 tasks 已有任務（T029 失敗記錄測試、T116 dist 掃描憑證）；實機走查為使用者手動項、不阻塞自動流程</td></tr>
 </table></div>
 
 <h3>tech-standards 缺漏或變更</h3>
@@ -276,24 +291,38 @@ flowchart LR
 <tr><th>項目</th><th>說明</th></tr>
 <tr><td>部署目標</td><td>規範未涵蓋 Cloud Run → plan 已處理並登記 C-2、C-3、C-5</td></tr>
 <tr><td>判讀邏輯／Python PBT</td><td>後端選 Python＋FastAPI；PBT 工具規範未指定 → C-4（hypothesis）</td></tr>
-<tr><td>驗收替身</td><td>規範無慣例 → plan 以 ports＋fakes（TDX、定位、時鐘、語音、storage）處理，fake 僅非 production 注入（R-11）</td></tr>
+<tr><td>驗收替身</td><td>規範無慣例 → ports＋fakes（TDX、定位、時鐘、語音、storage），僅非 production 注入（R-11）；本輪起 E2E 跑 FastAPI 提供的 test 產物、以 <code>page.route</code> 控資料狀態</td></tr>
+<tr><td>新環境變數</td><td><code>TDX_HTTP_TIMEOUT_SEC</code>、<code>TDX_RETRY_BACKOFF_SEC</code>、<code>STATIC_DIR</code>（§CP-3 設定外部化，已列 plan／quickstart）</td></tr>
 <tr><td>plan 偏離</td><td>C-1～C-6，皆非 MUST 違反；明細見「本輪變更」</td></tr>
 </table></div>
 
 <h3>CRITICAL／HIGH 衝突與影響</h3>
-<p>無（本輪尚無 analyze 發現；Constitution Check 無 MUST 違反）。</p>
-
-<h3>本輪判斷點（已決：採 A，plan 閘門 2026-12-12 通過）</h3>
 <div class="box"><table>
-<tr><th>#</th><th>問題</th><th>方案</th><th>影響</th><th>出處</th></tr>
-<tr><td>1</td><td>情境 B「已通過」要不要列宣導訊息「注意車距 減速慢行」？（Prototype 列、StoryBoard 資料關聯規定宣導不顯示）</td><td><b>A（建議）</b>依 StoryBoard：不列宣導與旅行時間，已通過 1 則<br>B 依 Prototype：列宣導，已通過 2 則</td><td>A：AC-P7 改「1 則」、S4-07 版面比對的列數差異核准；Prototype 與 StoryBoard 的矛盾回寫 SA。B：AC-P7 不變，但須另定宣導何時顯示並違反資料關聯規則，需 SA 裁決</td><td>spec 偏離登記 D-6、AC-P7；plan「需使用者裁決」；ui-contracts S4 passed</td></tr>
+<tr><th>發現</th><th>憲章條款</th><th>衝突內容</th><th>受影響 story</th></tr>
+<tr><td>#1 依賴順序</td><td>§CP-4 核心邏輯需有測試</td><td>US2／US3 E2E 依賴後期任務，無法獨立驗收；已前移共用任務解決</td><td>US2、US3</td></tr>
+<tr><td>#2 E2E 資料來源兩套</td><td>§CP-4、§FE-2 安全標頭</td><td>production preview 無法注入替身、標頭難在真實伺服下驗；已改跑 test 模式產物</td><td>US1～US7 E2E</td></tr>
+<tr><td>#3 逾時與退避寫死</td><td>§CP-3 設定不得硬編碼</td><td>已外部化為環境變數</td><td>全部（TDX 呼叫）</td></tr>
 </table></div>
-<p class="meta">前輪已決（D-1、D-2、G-4～G-6 處置）不再詢問。</p>
+<p class="meta">三項皆已套用修正，無未結的 CRITICAL／HIGH；Constitution Check 無 MUST 違反。條款對應為依發現內容的推定，以 analyze 報告為準。</p>
+
+<h3>本輪判斷點</h3>
+<p>無新判斷點：analyze 發現的修正方案已裁決並套用（見上方「本輪變更」）。</p>
+<h3>已決事項（不再詢問）</h3>
+<div class="box"><table>
+<tr><th>事項</th><th>決定</th><th>出處</th></tr>
+<tr><td>已通過是否列宣導（情境 B）</td><td>不列，已通過 1 則；AC-P7 改 1 則</td><td>D-6、plan 閘門</td></tr>
+<tr><td>折線資料載入失敗</td><td>S2-03 版面＋「重試」「改用路段查詢」，重試成功接續定位</td><td>G-7、D-7、FR-062、AC-S10</td></tr>
+<tr><td>結果頁更新週期擁有者</td><td>前端更新週期元件，結果狀態不持有計時</td><td>Clarifications analyze 閘門</td></tr>
+<tr><td>E2E 資料取得</td><td>真實後端 test 模式產物＋<code>page.route</code></td><td>Clarifications analyze 閘門</td></tr>
+<tr><td>TDX 逾時／退避</td><td>環境設定，預設 10 秒／20 秒</td><td>plan §CP-3</td></tr>
+<tr><td>前輪 D-1、D-2、G-4～G-6</td><td>已處置</td><td>Clarifications</td></tr>
+</table></div>
 
 <h3>次要疑點</h3>
 <div class="box"><table>
 <tr><th>疑點</th><th>出處</th></tr>
-<tr><td>TDX 端點與欄位未經真實金鑰驗證，須以 Setup 首任務冒煙；其餘驗收只靠 fixture</td><td>research R-2、plan Technical Context</td></tr>
+<tr><td>TDX 端點與欄位未經真實金鑰驗證；取得真實樣本前 adapter 只靠標明「暫定」的手寫樣本，不算資料來源驗證完成，列為未結風險</td><td>Clarifications（HO Q2）、research R-2</td></tr>
+<tr><td>部署後 iOS Safari／Android Chrome 實機走查是使用者手動項，未做前 FR-019／SC-006 無實機證據</td><td>tasks 末段、Clarifications（HO Q5）</td></tr>
 <tr><td>判讀摘要 summarize 為新寫（舊工具無），僅以 fixture 逐字比對驗收，無真實資料驗證</td><td>research R-3、C-6</td></tr>
 <tr><td>概念圖「要解決的問題」：spec 無明文現況痛點，僅由 SC-003 推得</td><td>Success Criteria SC-003</td></tr>
 <tr><td>AC-P4 對應截圖 S1-09 為近似，以條件還原行為為準</td><td>AC-P4、Prototype S1-09</td></tr>

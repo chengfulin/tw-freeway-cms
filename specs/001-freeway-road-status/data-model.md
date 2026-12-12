@@ -89,7 +89,7 @@
 | fetched_at | 依 `Clock` |
 | ttl | Live 60 s；CMS 靜態、Section、VD 86400 s；token 依 `expires_in`−300 s |
 | lock | `asyncio.Lock`（single-flight） |
-| failed_at | 最近一次 TDX 失敗時間（依 `Clock`）；距今 < 20 s 時不重試、直接回舊快取（research R-4 失敗退避） |
+| failed_at | 最近一次 TDX 失敗時間（依 `Clock`）；距今 < `TDX_RETRY_BACKOFF_SEC`（預設 20 s）時不重試、直接回舊快取（research R-4 失敗退避） |
 | last_error | 最近一次失敗摘要（不含機密），供 log 與 `/api/v1/health` 的 `upstream` 欄位 |
 
 ## 3. 前端狀態（Pinia）
@@ -120,7 +120,7 @@ type ResultState =
 | 事件 | 從 | 到 | 規則 |
 |---|---|---|---|
 | 查詢／重試 | 任一 | loading | 重試只在 error 可按（FR-014） |
-| 取得成功 | loading | ready(updating=false, failedSince=null) | 啟動 60 s 計時 |
+| 取得成功 | loading | ready(updating=false, failedSince=null) | 回傳「重啟計時」效果，由 `useUpdateCycle` 啟動 60 s 計時 |
 | 取得失敗（含 429、503、網路） | loading | error | FR-055；error 不自動更新 |
 | 自動／手動更新觸發 | ready(updating=false) | ready(updating=true) | loading、error、updating=true 時**忽略**，不計一次嘗試（FR-013） |
 | 更新成功 | ready(updating) | ready(新 data, failedSince=null) | diff 出新事件 id（FR-017）；計時重起算（FR-012） |
@@ -128,10 +128,13 @@ type ResultState =
 
 衍生值（純函式、依 Clock）：`ageMin = floor((now − dataTime)/60s)`；`failBanner = failedSince ? ageMin : null`；`stale = now − dataTime > 10 min`（FR-011，與 failBanner 可並存）。
 
+**計時擁有者**：狀態機與 `resultStore` 只做狀態轉換、回傳效果，**不持有任何計時器**；60 s 自動更新、手動重新整理、更新完成後重新起算、離開結果頁清除計時，全部由 `frontend/src/composables/useUpdateCycle.ts` 負責（S3／S4 共用；S4 以 `beforeFetch` 先重新定位，自動與手動皆同，research R-8 #2；回報觸發來源 auto／manual 供 FR-048）。
+
 ### 3.4 LocateState（定位狀態機，locateStore）
 ```ts
 type LocateState =
   | { kind: 'idle' }                                                  // 未定位
+  | { kind: 'geometryError' }                                         // 國道折線資料載入失敗（FR-062）
   | { kind: 'acquiring'; step: 'position' | 'direction' }             // 正在取得位置…／正在判定行進方向…
   | { kind: 'denied' } | { kind: 'unsupported' } | { kind: 'unavailable' }   // 定位被拒／不支援／逾時或取不到（FR-037）
   | { kind: 'offRoad' }                                               // 距主線 > 150 m
@@ -143,7 +146,8 @@ type Position = { highway: HighwayId; direction: Direction; km: number;
 ```
 | 事件 | 從 | 到 |
 |---|---|---|
-| 開始定位／重新定位 | idle、denied、unavailable、offRoad | 不支援→unsupported（直接）；否則 acquiring(position) |
+| 開始定位／重新定位 | idle、denied、unavailable、offRoad | 不支援→unsupported（直接）；折線未載入時先載入 `/api/v1/geometry`：失敗（含 429）→ geometryError；已載入或載入成功 → acquiring(position) |
+| 重試（國道資料） | geometryError | 重新載入折線：成功 → 直接 acquiring(position)，接續定位流程（不需再按「開始定位」）；失敗 → 維持 geometryError（FR-062） |
 | 第一次取位：有方位角且判得出 | acquiring | located |
 | 第一次取位：無方位角 | acquiring(position) | acquiring(direction)，6 s 後第二次取位 |
 | 第二次：位移 ≥ 0.1 km | acquiring(direction) | located |
@@ -184,7 +188,7 @@ type Favorite = { id: string; name: string /* 1–20 字 */; query: RouteQuery; 
 | `routeView` | Snapshot, RouteQuery, selectedCats, Interchanges | 每區（單向 1 區、雙向 2 區）：刻度、色段、事件卡（排序）、其他看板訊息、空狀態種類、件數 | FR-039～FR-044、FR-010、FR-018 |
 | `aheadView` | Snapshot, Position, aheadKm, selectedCats | 主區事件（距離、`inside`）、更前方最近一件（篩選後）、其他看板訊息（前方 0–N km）、已通過（−3–0 km）、件數（主範圍） | FR-031、FR-032、FR-043 |
 | `composeSummary` | view, mode, 篩選, ageMin, stale | 摘要句（＝播報文字） | FR-045～FR-047 |
-| `newEventsForAutoSpeak` | 前後 Snapshot、view | 主範圍＋篩選中類別的新事件 | FR-048 |
+| `newEventsForAutoSpeak`（`domain/autoSpeak.ts`） | 前後 Snapshot、view | 主範圍＋篩選中類別的新事件 | FR-048 |
 | `ahead distance` | 事件 kmFrom/kmTo、目前 km、sign | 0＝位於此段內（含端點）、負＝已通過 | 移植 `cmd_ahead.ahead_dist` |
 
 ## 4. 驗證規則摘要（對應 FR）

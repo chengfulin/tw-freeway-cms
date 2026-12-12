@@ -6,8 +6,8 @@
 
 ## 1. 前置
 
-- Python 3.12、Node 22 LTS、Docker（含 compose）。
-- Playwright 瀏覽器：`cd frontend && npx playwright install chromium`。
+- Python 3.12（以 uv 管理依賴，`backend/uv.lock`）、Node 22 LTS、Docker（含 compose）。
+- Playwright 瀏覽器：`cd frontend && npx playwright install chromium webkit`（webkit 供跨瀏覽器與 iPhone 模擬冒煙）。
 - 真實 TDX 冒煙才需要：TDX 一般會員的 client id／secret（不入版控）。
 
 ## 2. 環境變數（`.env.example` 列名稱，`.env` 不入版控）
@@ -18,25 +18,28 @@
 | `TDX_CLIENT_ID`、`TDX_CLIENT_SECRET` | production 必要 | — | 機密；Cloud Run 由 Secret Manager 注入 |
 | `TDX_BASE_URL` | 否 | `https://tdx.transportdata.tw/api/basic` | |
 | `TDX_AUTH_URL` | 否 | TDX OIDC token 端點 | |
-| `TDX_MODE` | 否 | `live` | `fixture`＝以 `fixtures/prototype-v3` 產生 TDX 回應（僅非 production） |
+| `TDX_MODE` | 否 | `live` | `fixture`＝以 `fixtures/prototype-v3` 產生 TDX 回應（僅非 production）；`APP_ENV=test` 時另接受請求 header `X-Fixture-Scenario` 逐請求選擇定位情境看板 |
+| `TDX_HTTP_TIMEOUT_SEC` | 否 | 10 | TDX HTTP 請求逾時（秒） |
+| `TDX_RETRY_BACKOFF_SEC` | 否 | 20 | TDX 失敗後不重試、直接回舊快取的退避秒數（research R-4） |
 | `LIVE_TTL_SEC`／`STATIC_TTL_SEC` | 否 | 60／86400 | |
 | `RATE_LIMIT_PER_MINUTE` | 否 | 120 | 每 IP |
+| `STATIC_DIR` | 否 | `frontend/dist` | FastAPI 提供的 SPA 產物目錄；E2E 設為 `frontend/dist-test`，容器內指向 production build |
 | `CSP_EXTRA_SOURCES` | 否 | 空 | |
 | `LOG_LEVEL` | 否 | `INFO` | |
 | `PORT` | 否 | 8080 | |
-| `LEGACY_FREEWAY_CMS_PATH` | 否 | — | 舊 `freeway_cms.py` 路徑，設了才跑即時差分測試 |
+| `LEGACY_FREEWAY_CMS_PATH` | 否 | — | 舊 `freeway_cms.py` 路徑（repo 外）：產生 legacy 期望檔與 hypothesis 即時差分需要；已提交的期望檔比對不需要（缺期望檔即失敗） |
 
 ## 3. 本機開發（fixture 模式，不需 TDX 金鑰）
 
 ```bash
 # 後端
-cd backend && python -m venv .venv && . .venv/bin/activate && pip install -e '.[dev]'
-APP_ENV=development TDX_MODE=fixture uvicorn app.main:app --reload --port 8080
+cd backend && uv sync
+APP_ENV=development TDX_MODE=fixture uv run uvicorn app.main:app --reload --port 8080
 # 前端（另一個終端）
 cd frontend && npm ci && npm run dev        # Vite proxy /api → :8080
 ```
 
-開 `http://localhost:5173/?fixture=1`，前端改用 fake 定位／時鐘／語音（預設情境 A、時鐘 08:45）。
+開 `http://localhost:5173/?fixture=1`：前端只把**定位、時鐘、語音、storage** 換成替身（預設情境 A、時鐘 08:45）；路況資料一律經 `/api/v1/*` 取自後端 fixture 模式（`TDX_MODE=fixture` 為唯一基礎資料來源，前端不使用 FakeApi）。更新失敗、從未取得等資料狀態不由 `?fixture=1` 提供，手動走查時以瀏覽器 DevTools 封鎖請求製造，E2E 則以 Playwright `page.route` 製造。development 環境不接受情境 header，定位情境的已通過看板（情境 A／B 等）只在 E2E（`APP_ENV=test`）出現。
 
 ## 4. 容器（與 Cloud Run 相同映像）
 
@@ -49,11 +52,11 @@ curl -s localhost:8080/api/v1/health
 
 | 指令 | 驗證 |
 |---|---|
-| `cd backend && pytest` | 判讀單元＋hypothesis、快取與失敗沿用、API 契約（對 openapi.yaml）、fixture 端到端（原文→EV） |
-| `cd backend && LEGACY_FREEWAY_CMS_PATH=~/Documents/Personal/skills/skills/deprecated/freeway-cms/scripts/freeway_cms.py pytest tests/differential` | 與舊工具差分（SC-005；D-5 差異除外） |
-| `cd frontend && npm run test` | domain 純函式＋fast-check、stores 狀態機、元件 |
-| `cd frontend && npm run e2e` | US1～US7 的 AC／AC-P／AC-S（Playwright，fixture 模式） |
-| `cd frontend && npm run e2e:compare` | Prototype 並列比對：56 個狀態截圖輸出到 `test-results/compare/`，DOM 斷言區塊順序與逐字文案 |
+| `cd backend && uv run pytest` | 判讀單元＋hypothesis、快取與失敗沿用、API 契約（對 openapi.yaml）、fixture 端到端（原文→EV）、已提交 legacy 期望檔比對（缺檔即失敗） |
+| `cd backend && LEGACY_FREEWAY_CMS_PATH=~/Documents/Personal/skills/skills/deprecated/freeway-cms/scripts/freeway_cms.py uv run pytest tests/differential` | 與舊工具 hypothesis 即時差分（SC-005；D-5 差異除外）；無舊檔環境此部分 skip，implement 期間至少本機實跑一次並記錄 |
+| `cd frontend && npm run test` | domain 純函式＋fast-check、stores 狀態機、`useUpdateCycle`、元件（FakeApi＋API 快照只用於此層） |
+| `cd frontend && npm run e2e` | 先 `vite build --mode test`（輸出 `frontend/dist-test/`），由 FastAPI（`APP_ENV=test TDX_MODE=fixture STATIC_DIR=frontend/dist-test`）同源提供；US1～US7 的 AC／AC-P／AC-S（chromium 1440×900）、`@smoke` 子集另跑 webkit、Pixel 7、iPhone 14 模擬並量測 SC-002；資料狀態以 `page.route` 改寫 `/api/v1/*`；每個測試斷言 console 無 CSP 違規 |
+| `cd frontend && npm run e2e:compare` | Prototype 並列比對（chromium）：56 個狀態截圖輸出到 `test-results/compare/`，DOM 斷言區塊順序與逐字文案 |
 | `cd frontend && npm run lint && npm run typecheck` | ESLint（含 `vue/no-v-html`）、vue-tsc |
 
 ## 6. 關鍵情境手動走查（fixture 模式，1440×900）
@@ -66,14 +69,14 @@ curl -s localhost:8080/api/v1/health
 | 4 | 里程子模式國 5 南向輸入 60 後離開欄位 | 紅框「超出國道 5 號里程範圍（0–54.2K）」、查詢不可按 | AC-05、S1-04 |
 | 5 | 前方路況（情境 A、無方位角）按開始定位 | 「正在取得位置…」→「正在判定行進方向…」→「國 3 南向 約 31.2K（安坑附近）」 | AC-P17、S4-01 |
 | 6 | 情境 A 切 3 公里並按播報 | 播報「前方 3 公里有事故。」開頭，按鈕「停止」；切距離即停止 | AC-15、AC-P26 |
-| 7 | fake 資料設「從未取得資料」查詢 | 「資料時間 —」「目前無法取得路況資料」「重試」，頁首無「重新整理」 | AC-P20、S3-17 |
+| 7 | DevTools 封鎖 `/api/v1/highways/*/status` 後查詢（從未取得資料） | 「資料時間 —」「目前無法取得路況資料」「重試」，頁首無「重新整理」 | AC-P20、S3-17 |
 | 8 | 收藏「回新竹」→ 回首頁 | 常用路段「2 / 10」含「回新竹」 | AC-18、S1-10 |
 | 9 | fake 定位：結果頁自動更新時逾時 | 留在結果頁、「定位失敗，顯示 0 分鐘前的位置」 | AC-S2、D-2 |
 
 ## 7. 真實 TDX 冒煙（部署前一次）
 
 ```bash
-APP_ENV=development TDX_CLIENT_ID=... TDX_CLIENT_SECRET=... uvicorn app.main:app --port 8080
+APP_ENV=development TDX_CLIENT_ID=... TDX_CLIENT_SECRET=... uv run uvicorn app.main:app --port 8080
 curl -s localhost:8080/api/v1/highways | jq '.highways[] | {id, n: (.interchanges|length), maxKm}'
 curl -s localhost:8080/api/v1/highways/1/status | jq '{dataTime, events: (.events|length)}'
 ```
@@ -88,3 +91,5 @@ gcloud run deploy tw-freeway-cms --source . --region asia-east1 \
   --set-secrets TDX_CLIENT_ID=tdx-client-id:latest,TDX_CLIENT_SECRET=tdx-client-secret:latest
 ```
 驗證：`/api/v1/health` 200；`/docs` 404（§API-3）；回應含 `X-Content-Type-Options: nosniff` 與 CSP（§FE-2）；手機開 run.app 網址完成主要流程（SC-003、SC-006）。
+
+**手機實機走查（使用者手動項，不阻塞自動流程）**：部署後於 iOS Safari、Android Chrome（近 2 版）依 README「部署（Cloud Run）」的實機清單走查交流道查詢、里程查詢、定位前方、收藏重查與窄螢幕版面，記錄裝置／版本／結果；FR-019／SC-006 的驗收證據以此清單為準，Playwright 行動裝置模擬僅為冒煙。

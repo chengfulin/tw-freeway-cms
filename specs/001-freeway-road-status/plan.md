@@ -17,7 +17,7 @@
 
 **Storage**: 無資料庫。後端記憶體快取（Live 60 s、靜態 24 h，TDX 失敗沿用舊資料）；瀏覽器 `localStorage`（收藏，最多 10 筆）
 
-**Testing**: 後端 pytest＋hypothesis（判讀 PBT、與舊檔差分）、pytest-asyncio、respx（TDX 替身）；前端 Vitest＋Vue Test Utils＋fast-check（domain 純函式 PBT）；Playwright（E2E、Prototype 並列比對）
+**Testing**: 後端 pytest＋hypothesis（判讀 PBT、與舊檔差分）、pytest-asyncio、respx（TDX 替身）；前端 Vitest＋Vue Test Utils＋fast-check（domain 純函式 PBT；FakeApi＋API 快照只用於此層）；Playwright（E2E、Prototype 並列比對）：一律跑在 FastAPI（`APP_ENV=test TDX_MODE=fixture`）提供的 `vite build --mode test` 產物（`frontend/dist-test/`，Dockerfile 只用 production build），資料狀態以 `page.route` 攔截／改寫 `/api/v1/*`、定位情境看板以逐請求 header 選擇，後端無可變全域狀態，CSP 於真實伺服下驗證；chromium 1440×900 跑全量與 56 張並列比對，webkit、Pixel 7、iPhone 14 模擬只跑冒煙子集；手機實機走查為部署後使用者手動項
 
 **Target Platform**: GCP Cloud Run asia-east1（Linux 容器）；瀏覽器：近 2 版 iOS Safari、Android Chrome、桌機 Chrome（HO Q5）
 
@@ -27,7 +27,7 @@
 
 **Constraints**: TDX 金鑰只在伺服器（FR-007、§CP-2）；後端記憶體快取單實例（max-instances=1）；min-instances=0（控費，接受冷啟動）；免登入＋簡單速率限制（FR-008）；繁中 UI、RWD 手機優先；全部 AC 以測試替身（TDX、定位、時鐘、語音、storage）驗收，真實 TDX 只做冒煙
 
-**Scale/Scope**: 個人工具，低流量（單人至數人）；5 個畫面、7 個 user story、61 FR、59 AC；後端 3 個資料端點＋health
+**Scale/Scope**: 個人工具，低流量（單人至數人）；5 個畫面、7 個 user story、62 FR、60 AC；後端 3 個資料端點＋health
 
 **使用者授權確認的選型**（2026-12-12，主對話轉達）：上列語言、框架、測試工具、部署方式、邏輯分界、測試替身與 fixture 策略皆已確認；理由與替代方案見 [research.md](./research.md) R-1～R-11。無 NEEDS CLARIFICATION。
 
@@ -41,7 +41,7 @@
 |---|---|---|---|
 | §CP-1 可追溯 | 每個 FR／AC 對到 plan「測試對照」與 tasks；UI 文案以 ui-contracts 錨定 Prototype；判讀差異以 D-5 登記 | PASS | PASS |
 | §CP-2 機密不入版控 | TDX id／secret 僅環境變數（Secret Manager 注入）；`.env` 進 `.gitignore`、提供 `.env.example`；log 遮罩、不記 token；前端無任何憑證（FR-007、§FE-3） | PASS | PASS |
-| §CP-3 設定外部化 | `APP_ENV`（development／production／test）、`TDX_MODE`（live／fixture；fixture 僅非 production）、`TDX_BASE_URL`、`TDX_AUTH_URL`、`LIVE_TTL_SEC`、`STATIC_TTL_SEC`、`RATE_LIMIT_PER_MINUTE`、`PORT`、`CSP_EXTRA_SOURCES`、`LOG_LEVEL` 皆環境變數（見 quickstart）；定位門檻等業務常數不屬環境設定 | PASS | PASS |
+| §CP-3 設定外部化 | `APP_ENV`（development／production／test）、`TDX_MODE`（live／fixture；fixture 僅非 production）、`TDX_BASE_URL`、`TDX_AUTH_URL`、`LIVE_TTL_SEC`、`STATIC_TTL_SEC`、`RATE_LIMIT_PER_MINUTE`、`TDX_HTTP_TIMEOUT_SEC`（TDX 請求逾時，預設 10）、`TDX_RETRY_BACKOFF_SEC`（TDX 失敗退避，預設 20）、`STATIC_DIR`（SPA 產物目錄）、`PORT`、`CSP_EXTRA_SOURCES`、`LOG_LEVEL` 皆環境變數（見 quickstart）；定位門檻等業務常數不屬環境設定 | PASS | PASS |
 | §CP-4 核心邏輯有測試 | 判讀（classify／interpret／summarize／build_events／near_places）、快取與失敗沿用、前端 domain（投影、方向、距離、範圍、篩選、組句、狀態機、收藏）皆單元＋PBT；外部依賴以 port＋fake 隔離 | PASS | PASS |
 | §CP-5 審查 | PR 連結 spec，人為核准合併（流程面，不受設計影響） | PASS | PASS |
 | §CP-6 例外可追蹤 | 下方 Complexity Tracking C-1～C-6 | PASS | PASS |
@@ -73,6 +73,8 @@ specs/001-freeway-road-status/
 ```text
 backend/
 ├── pyproject.toml
+├── uv.lock                      # 鎖定依賴（§TR-3）
+├── tools/                       # tdx_smoke.py（TDX 冒煙與樣本）、snapshot_api_fixtures.py（Vitest 用 API 快照）
 ├── app/
 │   ├── main.py                  # FastAPI app 組裝、lifespan（預熱）、靜態檔與 SPA fallback
 │   ├── config.py                # 讀環境變數、啟動時驗證必要設定（§DEP-2）
@@ -85,23 +87,26 @@ backend/
     ├── differential/            # 與舊 freeway_cms.py 差分（LEGACY_FREEWAY_CMS_PATH）＋legacy_expected.json
     ├── contract/                # adapter 對 TDX 樣本、API 對 openapi.yaml
     ├── integration/             # FakeTdxTransport＋Prototype fixture → API 輸出 == EV
-    └── fixtures/                # tdx_samples/（去識別化）、prototype-v3/（由 tools 腳本產生）
+    └── fixtures/                # tdx_samples/（真實樣本，去識別化）、tdx_samples/provisional/（手寫暫定樣本，待替換）
 
 frontend/
 ├── package.json
 ├── vite.config.ts
 ├── src/
-│   ├── main.ts                  # 依 MODE／fixture 旗標注入 ports
+│   ├── main.ts                  # 依 MODE／fixture 旗標注入定位／時鐘／語音／storage 替身（API 一律真實）
 │   ├── router/                  # 路由集中（見 ui-contracts §0）
 │   ├── styles/tokens.css        # 設計 token（research「設計 token」組 P＋組 D）
 │   ├── styles/tokens.ts
 │   ├── components/              # 展示元件（ui-contracts §1）
+│   ├── composables/             # useUpdateCycle.ts（S3／S4 更新週期與計時的唯一擁有者）
 │   ├── views/                   # HomeRouteView(S1)、HomeAheadView(S2)、RouteResultView(S3)、AheadResultView(S4)
-│   ├── stores/                  # query、result、locate、prefs、favorites、masterData
-│   ├── services/                # apiClient、ports.ts、adapters/（browser）、fakes/（非 production）
-│   └── domain/                  # geometry.ts（project／locate）、direction.ts、ahead.ts、route.ts、filter.ts、summary.ts、resultMachine.ts、locateMachine.ts、favorites.ts、format.ts
+│   ├── stores/                  # query、result（不持有計時）、locate、prefs、favorites、masterData
+│   ├── services/                # apiClient、ports.ts、adapters/（browser）、fakes/（定位／時鐘／語音／storage，非 production）
+│   └── domain/                  # geometry.ts（project／locate）、direction.ts、ahead.ts、route.ts、filter.ts、summary.ts、autoSpeak.ts、resultMachine.ts、locateMachine.ts、favorites.ts、format.ts
 ├── tests/unit/                  # Vitest＋fast-check
-└── e2e/                         # Playwright：us1～us7.spec.ts、compare.spec.ts（Prototype 並列比對）
+├── tests/fakes/                 # fakeApi.ts（只供 Vitest）
+├── tests/fixtures/              # api-snapshots/（只供 Vitest）、legacy_geometry_expected.json 位於 tests/unit/fixtures/
+└── e2e/                         # Playwright：us1～us7.spec.ts、smoke.spec.ts（@smoke 跨瀏覽器）、responsive.spec.ts、compare.spec.ts（Prototype 並列比對）
 
 fixtures/prototype-v3/           # HW、EV、BOARDS、SCN、PRESET 的 JSON（前後端共用）
 tools/extract_prototype_fixtures.mjs
@@ -116,13 +121,13 @@ compose.yaml                     # 本機：單服務、env_file .env
 
 - **設計系統模式**：B（自 Prototype 導入），spec 規格來源段已記；無元件庫，自建元件（ui-contracts §1 對照表）。
 - **設計 token**：research.md「設計 token」節（Playwright 讀 computed style 萃取；組 P 沿用 Prototype `:root` 名稱、組 D 以 `--ds-` 前綴命名），含深色模式值。元件只能用 token，code review 檢查無寫死色碼（source-package §5）。
-- **UI 契約**：[contracts/ui-contracts.md](./contracts/ui-contracts.md)：逐畫面區塊順序（`data-region`）、元件對照、逐字文案與狀態、畫面對照 S<n>→路由→US<k>→截圖、偏離引用（D-1、D-2、D-3、D-6）。
-- **假資料**：Prototype 內嵌 `HW／EV／BOARDS／SCN／PRESET` 一次性轉成 `fixtures/prototype-v3/*.json`；頁面只經 `apiClient`／stores 取用，fake 只在非 production build 注入（research R-6、R-11）。
+- **UI 契約**：[contracts/ui-contracts.md](./contracts/ui-contracts.md)：逐畫面區塊順序（`data-region`）、元件對照、逐字文案與狀態、畫面對照 S<n>→路由→US<k>→截圖、偏離引用（D-1、D-2、D-3、D-6、D-7）。
+- **假資料**：Prototype 內嵌 `HW／EV／BOARDS／SCN／PRESET` 一次性轉成 `fixtures/prototype-v3/*.json`，經後端 `TDX_MODE=fixture` 成為唯一基礎資料來源；頁面只經 `apiClient`／stores 取用。前端只在非 production build 注入定位／時鐘／語音／storage 替身；FakeApi 與 API 快照只供 Vitest；E2E 的資料狀態以 Playwright `page.route` 改寫（research R-6、R-11）。
 - **Prototype 並列比對 E2E**：`frontend/e2e/compare.spec.ts` 依截圖索引重現 56 個狀態（排除 S2-07），輸出同名截圖到 `test-results/compare/`，並以 DOM 斷言區塊順序與逐字文案（research R-12）。
 
 ## 測試對照（必列項）
 
-spec「延後釐清」第 4 點與重點 FR，tasks 階段每列至少一個測試任務：
+research R-8 #4（原 spec「延後釐清」第 4 點，已結案）與重點 FR，tasks 階段每列至少一個測試任務：
 
 | 對象 | 層級 | 測試內容 |
 |---|---|---|
@@ -134,7 +139,8 @@ spec「延後釐清」第 4 點與重點 FR，tasks 階段每列至少一個測�
 | FR-060 重疊註記 | 前端單元（overlap 判定）＋E2E（S4-09） | 國 1 里程在高架範圍內顯示、範圍外不顯示、與有無事件無關 |
 | FR-038(b) 離道計數 | 前端單元 | 有效離道→streak 1 留頁＋標示；再一次有效離道→offRoad；中間夾無效定位不重置（R-8 #1）；有效在道上歸零 |
 | SC-005 判讀一致 | 後端差分＋hypothesis | 新舊 `classify`／`interpret`／`build_events`／`near_places` 一致，D-5 差異除外 |
-| FR-013 更新守衛 | 前端單元（resultMachine） | loading／error／updating 時忽略觸發且不計嘗試 |
+| FR-013 更新守衛 | 前端單元（resultMachine 狀態轉換＋useUpdateCycle 計時與觸發） | loading／error／updating 時忽略觸發且不計嘗試；60 s 計時與離開結果頁清除只由 useUpdateCycle 負責 |
+| FR-062 國道資料載入失敗 | 前端單元（locateMachine）＋E2E（`page.route` 使 `/api/v1/geometry` 失敗） | 顯示「無法載入國道資料」＋「重試」「改用路段查詢」；重試成功直接接續定位（AC-S10） |
 
 ## Complexity Tracking
 
@@ -152,5 +158,6 @@ spec「延後釐清」第 4 點與重點 FR，tasks 階段每列至少一個測�
 ## 需使用者裁決
 
 - **D-6（已裁決，採建議）**：情境 B「已通過」含宣導訊息「注意車距 減速慢行」，與 [SB 資料關聯 9]「宣導訊息不顯示」衝突。plan 閘門 2026-12-12 裁決依 StoryBoard：宣導不列，spec AC-P7 已改為「已通過 1 則」、FR-031 已補註（research R-3、R-11）。
-- **已知風險：TDX 冒煙**：端點路徑、欄位大小寫、`Messages` 結構、`UpdateTime` 位置未以真實金鑰驗證；Setup 第一個任務以冒煙腳本定案，交流道里程與 fixture 不符時登記偏離、不改資料（research R-2、R-11；quickstart §7）。
+- **D-7／G-7（analyze 閘門 2026-12-12 裁決）**：按「開始定位」時國道折線資料載入失敗（含 429）→ S2-03 例外版面「無法載入國道資料」＋「重試」「改用路段查詢」，重試成功直接接續定位；spec 新增 FR-062、AC-S10，SC-004 改 60 項。
+- **已知風險：TDX 冒煙**：端點路徑、欄位大小寫、`Messages` 結構、`UpdateTime` 位置未以真實金鑰驗證；Setup 第一個任務以冒煙腳本定案，交流道里程與 fixture 不符時登記偏離、不改資料（research R-2、R-11；quickstart §7）。金鑰未到前 adapter 契約測試以手寫「暫定」樣本先跑，**不算 R-2 驗證完成**；到最後回報任務仍未取得真實樣本時列為未結風險。
 - **已知風險：`summarize` 判讀摘要**：新寫函式，只保證 Prototype 17 筆 fixture 與 `EV[].sum` 相符，真實訊息只要求不含國道／方向／里程／類別詞、非空才顯示（research R-3）。
