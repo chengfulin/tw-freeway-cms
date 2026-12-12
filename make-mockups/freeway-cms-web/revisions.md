@@ -7,7 +7,7 @@
 |---|---|---|---|---|---|---|---|---|
 | v1 | 2026-12-11 | 初版需求 | 初版（凍結 build v1-b02） | 全部 | 全部 | briefs/v1-design-brief.md | mockups/v1/index.html | reviews/v1-consistency.md |
 | v2 | 2026-12-12 | v1 一致性檢核裁決與採納 | 更新失敗即標示；規格需修正 3 項（US-04 無事件文案、US-06 驗收 N 與播報順序）；自動播報範圍；mockup 已有但規格未寫 19 項採用 | 全域、US-01～US-07 | S1, S2, S3, S4, S5 | briefs/v2-design-brief.md | mockups/v2/index.html | reviews/v2-consistency.md |
-| v3 | 2026-12-12 | v2 一致性檢核採納 | 規格未寫 4 項採用（雙向取消、層別置前、段內含端點、無資料顯示「—」）；結論句類別依播報順序；修 mockup 缺漏 2 項（結論句順序、例外畫面重新定位路徑） | 全域、US-03、US-06 | S2, S3, S4 | briefs/v3-design-brief.md | mockups/v3/index.html | reviews/v3-consistency.md |
+| v3 | 2026-12-12 | v2 一致性檢核採納 | 規格未寫 4 項採用（雙向取消、層別置前、段內含端點、無資料顯示「—」）；結論句類別依播報順序；修 mockup 缺漏 2 項（結論句順序、例外畫面重新定位路徑）；v3 檢核後文件更正（更新守衛、錯誤僅重試、計時重起算、US-04 狀態），mockup 不變；已交付開發（2026-12-12） | 全域、US-03、US-06 | S2, S3, S4 | briefs/v3-design-brief.md | mockups/v3/index.html | reviews/v3-consistency.md |
 
 ## 回饋原文索引
 
