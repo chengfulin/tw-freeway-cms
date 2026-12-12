@@ -1,0 +1,233 @@
+<title>國道路況查詢</title>
+<style>
+:root{
+  --bg:#FFFBF2; --card:#FFFFFF; --ink:#1F2937; --sub:#5B6470; --line:#E6E0D2; --th:#F4EFE3;
+  --blue:#2B59C3; --blue-soft:#DCE6FA;
+  --yellow:#F5C242; --yellow-soft:#FDF1CF; --yellow-ink:#8A5A12;
+  --coral:#E4573D; --coral-soft:#FBDDD6;
+  --green:#3A9D6B; --green-soft:#D8F0E3;
+  --grey:#AEB6C0;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#171A20; --card:#21252E; --ink:#F1F3F6; --sub:#AEB6C2; --line:#343A45; --th:#2A303B;
+    --blue:#7FA3F0; --blue-soft:#243452; --yellow:#F7CF6B; --yellow-soft:#4A3C16; --yellow-ink:#F7CF6B;
+    --coral:#F08A74; --coral-soft:#4A2620; --green:#6FCB98; --green-soft:#1F3D2D; --grey:#6C7683; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#171A20; --card:#21252E; --ink:#F1F3F6; --sub:#AEB6C2; --line:#343A45; --th:#2A303B;
+  --blue:#7FA3F0; --blue-soft:#243452; --yellow:#F7CF6B; --yellow-soft:#4A3C16; --yellow-ink:#F7CF6B;
+  --coral:#F08A74; --coral-soft:#4A2620; --green:#6FCB98; --green-soft:#1F3D2D; --grey:#6C7683; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6}
+main{max-width:900px;margin:0 auto;padding-block:32px 72px;padding-inline:20px}
+h1{font-size:clamp(1.6rem,5vw,2.4rem);font-weight:900;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h2{font-size:1.35rem;font-weight:900;margin:40px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--blue)}
+h3{font-size:1.05rem;font-weight:700;margin:22px 0 6px}
+.meta{color:var(--sub);font-size:.9rem}
+.note{background:var(--yellow-soft);border-left:4px solid var(--yellow);padding:8px 12px;margin:10px 0;font-size:.9rem}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;margin:16px 0;display:grid;gap:12px}
+.panel h3{font-size:clamp(1.3rem,4vw,1.8rem);font-weight:900;line-height:1.2;margin:0;text-wrap:balance}
+.num{display:inline-block;font-weight:900;font-size:.75rem;letter-spacing:.15em;color:var(--blue);background:var(--blue-soft);padding:2px 10px;border-radius:999px;width:max-content}
+.pic{overflow-x:auto}
+.pic svg{display:block;width:100%;min-width:640px;height:auto}
+.cap{font-size:1.05rem;font-weight:500;max-width:52ch;margin:0}
+.cap b{font-weight:900}
+.cap small{display:block;color:var(--sub);font-size:.82rem;font-weight:400;margin-top:2px}
+text{font-family:var(--sans)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;overflow-x:auto}
+ul{margin:6px 0;padding-left:20px}
+li small{color:var(--sub)}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:.88rem}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--th)}
+.ok{color:var(--green);font-weight:700}.no{color:var(--coral);font-weight:700}
+code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
+.shot{margin:14px 0}
+.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+.shot figcaption{font-size:.82rem;color:var(--sub);margin-top:4px}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="person" viewBox="0 0 100 110"><circle cx="50" cy="28" r="20" fill="currentColor"/><path d="M12 108 a38 38 0 0 1 76 0 z" fill="currentColor"/></symbol>
+    <symbol id="doc" viewBox="0 0 100 120"><path d="M14 6 h50 l22 22 v86 h-72 z" fill="currentColor"/><path d="M64 6 v22 h22" fill="none" stroke="#FFFFFF" stroke-width="4"/><g stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"><path d="M28 50 h44 M28 68 h44 M28 86 h30"/></g></symbol>
+    <symbol id="sheet" viewBox="0 0 120 100"><rect x="4" y="4" width="112" height="92" rx="6" fill="currentColor"/><g stroke="#FFFFFF" stroke-width="3"><path d="M4 28 h112 M4 50 h112 M4 72 h112 M40 4 v92 M78 4 v92"/></g></symbol>
+    <symbol id="term" viewBox="0 0 120 100"><rect x="4" y="4" width="112" height="92" rx="8" fill="currentColor"/><rect x="4" y="4" width="112" height="18" rx="8" fill="#FFFFFF" opacity=".35"/><path d="M22 44 l16 12 l-16 12" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 68 h30" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/></symbol>
+    <symbol id="bot" viewBox="0 0 100 110"><rect x="44" y="4" width="12" height="14" rx="3" fill="currentColor"/><circle cx="50" cy="4" r="5" fill="currentColor"/><rect x="10" y="18" width="80" height="62" rx="16" fill="currentColor"/><rect x="22" y="32" width="56" height="30" rx="10" fill="#FFFFFF"/><circle cx="38" cy="47" r="6" fill="#1F2937"/><circle cx="62" cy="47" r="6" fill="#1F2937"/><rect x="26" y="84" width="48" height="22" rx="8" fill="currentColor"/></symbol>
+    <symbol id="server" viewBox="0 0 100 110"><rect x="10" y="6" width="80" height="28" rx="6" fill="currentColor"/><rect x="10" y="41" width="80" height="28" rx="6" fill="currentColor"/><rect x="10" y="76" width="80" height="28" rx="6" fill="currentColor"/><g fill="#FFFFFF"><circle cx="24" cy="20" r="4"/><circle cx="24" cy="55" r="4"/><circle cx="24" cy="90" r="4"/></g></symbol>
+    <symbol id="warn" viewBox="0 0 100 100"><path d="M50 8 L96 90 H4 Z" fill="currentColor"/><path d="M50 36 v26" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="76" r="5" fill="#FFFFFF"/></symbol>
+    <symbol id="check" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="currentColor"/><path d="M28 52 l15 15 l30 -34" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--grey)"/></marker>
+  </defs>
+</svg>
+
+<main>
+<header>
+  <h1>國道即時路況查詢 Web App（freeway-road-status）</h1>
+  <div class="meta">spec · 第 1 輪（首建）｜2026-12-12｜分支 <code>001-freeway-road-status</code></div>
+  <div class="note">本頁為理解參照；spec.md 為唯一權威，兩者不一致時以 spec 為準</div>
+</header>
+
+<h2>上半　看懂它</h2>
+
+<section class="panel">
+  <span class="num">01 · 背景</span>
+  <h3>用路人開車上國道，想先知道前方路況</h3>
+  <div class="pic"><svg viewBox="0 0 860 260" role="img" aria-label="用路人在國道上，路邊電子看板顯示事故訊息">
+    <use href="#person" x="50" y="50" width="110" height="121" color="var(--blue)"/>
+    <text x="105" y="210" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">用路人</text>
+    <path d="M180 110 h60" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <text x="210" y="95" text-anchor="middle" font-size="15" fill="var(--sub)">想查</text>
+    <rect x="260" y="30" width="320" height="170" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="280" y="62" font-size="18" font-weight="900" fill="var(--coral)">國 1 北向　頭份→新竹</text>
+    <g font-size="17" fill="var(--ink)"><text x="280" y="102">出發前，想知道這段路</text><text x="280" y="134">有沒有事故或壅塞</text></g>
+    <text x="420" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">通勤、出遊的常見行程</text>
+    <rect x="620" y="50" width="200" height="90" rx="8" fill="var(--ink)"/>
+    <text x="720" y="88" text-anchor="middle" font-size="16" font-weight="900" fill="var(--yellow)">前方事故</text>
+    <text x="720" y="116" text-anchor="middle" font-size="16" font-weight="900" fill="var(--yellow)">請減速慢行</text>
+    <path d="M720 140 v40" stroke="var(--ink)" stroke-width="8"/>
+    <text x="720" y="215" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">路上的電子看板</text>
+  </svg></div>
+  <p class="cap">用路人靠<b>國道電子看板的訊息</b>掌握路況，只有一種角色、免登入。<small>來源：User Scenarios（本產品只有一種角色「用路人」）、US1 Why this priority</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">02 · 要解決的問題</span>
+  <h3>看板訊息零散，舊工具只能在自己電腦用</h3>
+  <div class="pic"><svg viewBox="0 0 860 260" role="img" aria-label="同一事故在多面看板重複出現，舊工具須在自己電腦執行">
+    <use href="#person" x="50" y="50" width="110" height="121" color="var(--blue)"/>
+    <text x="105" y="210" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">用路人</text>
+    <path d="M180 110 h60" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <text x="210" y="95" text-anchor="middle" font-size="15" fill="var(--sub)">得自己讀</text>
+    <rect x="260" y="30" width="320" height="170" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="280" y="62" font-size="18" font-weight="900" fill="var(--coral)">同一件事故，多面看板</text>
+    <g font-size="16" fill="var(--ink)"><text x="280" y="98">「前方32K事故 請減速」</text><text x="280" y="126">「國3南向32K事故 外側封閉」</text><text x="280" y="154" fill="var(--sub)">還有天候、車多等訊息混在一起</text></g>
+    <text x="420" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">訊息一則一則、不易判讀</text>
+    <use href="#term" x="650" y="55" width="150" height="125" color="var(--ink)"/>
+    <text x="725" y="215" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">舊工具：要在自己電腦跑</text>
+  </svg></div>
+  <p class="cap">看板文字<b>重複又零散</b>；舊做法得在自己電腦上執行。<small>來源：Requirements FR-005／FR-006、Success Criteria SC-003；現況痛點 spec 無明文（見次要疑點）</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">03 · 目的</span>
+  <h3>選路段或按定位，就看到那段的狀況</h3>
+  <div class="pic"><svg viewBox="0 0 860 260" role="img" aria-label="兩種查法：選起迄交流道、按開始定位，得到路況結果">
+    <use href="#person" x="50" y="50" width="110" height="121" color="var(--blue)"/>
+    <text x="105" y="210" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">用路人</text>
+    <path d="M180 110 h60" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <text x="210" y="95" text-anchor="middle" font-size="15" fill="var(--sub)">二選一</text>
+    <rect x="260" y="20" width="320" height="86" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="280" y="52" font-size="18" font-weight="900" fill="var(--blue)">查路段</text>
+    <text x="280" y="84" font-size="16" fill="var(--ink)">選國道、起點到終點交流道</text>
+    <rect x="260" y="124" width="320" height="86" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="280" y="156" font-size="18" font-weight="900" fill="var(--blue)">查前方</text>
+    <text x="280" y="188" font-size="16" fill="var(--ink)">按「開始定位」，看眼前這段</text>
+    <path d="M590 110 h50" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <use href="#doc" x="660" y="40" width="100" height="120" color="var(--blue)"/>
+    <text x="710" y="195" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">看到事故、壅塞等狀況</text>
+  </svg></div>
+  <p class="cap">不管是<b>先選路段</b>或<b>直接定位</b>，都能看到該段的事件。<small>來源：User Story 1／2／4 描述、Requirements FR-020～FR-031</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">04 · 預期結果</span>
+  <h3>手機上幾秒看懂，資料不超過 2 分鐘舊</h3>
+  <div class="pic"><svg viewBox="0 0 860 260" role="img" aria-label="結果頁範例：國 3 南向約 31.2K，前方 0.8 公里事故，資料時間 08:43">
+    <use href="#person" x="50" y="50" width="110" height="121" color="var(--blue)"/>
+    <text x="105" y="210" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">用路人</text>
+    <path d="M180 110 h60" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <text x="210" y="95" text-anchor="middle" font-size="15" fill="var(--sub)">看到</text>
+    <rect x="260" y="30" width="320" height="170" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="280" y="62" font-size="18" font-weight="900" fill="var(--coral)">國 3 南向 約 31.2K（安坑附近）</text>
+    <g font-size="17" fill="var(--ink)"><text x="280" y="102">前方 0.8 公里　事故</text><text x="280" y="134">更前方 8 公里　壅塞</text><text x="280" y="166" fill="var(--sub)">資料時間 08:43（2 分鐘前）</text></g>
+    <text x="420" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">結果頁範例（情境 A）</text>
+    <use href="#check" x="650" y="50" width="100" height="100" color="var(--green)"/>
+    <text x="725" y="180" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">時間差 ≤2 分鐘</text>
+    <text x="725" y="206" text-anchor="middle" font-size="15" fill="var(--sub)">手機與桌機都能用</text>
+  </svg></div>
+  <p class="cap">看到<b>事件位置、距離與資料時間</b>，且不需在自己電腦執行任何程式。<small>來源：Success Criteria SC-001／SC-003／SC-006、AC-06／AC-P6</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">流程</span>
+  <h3>主流程一條線，出錯往下走</h3>
+  <div class="pic"><svg viewBox="0 0 860 350" role="img" aria-label="選條件、查詢或定位、看結果、篩選播報收藏、每 60 秒更新；錯誤支線為定位失敗與資料取不到">
+    <g font-size="16" font-weight="700" fill="var(--ink)" text-anchor="middle">
+      <rect x="20" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="94" y="84">選條件</text><text x="94" y="110" font-size="14" font-weight="400" fill="var(--sub)">交流道／里程</text><text x="94" y="132" font-size="14" font-weight="400" fill="var(--sub)">或前方</text>
+      <rect x="190" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="264" y="84">查詢／定位</text><text x="264" y="110" font-size="14" font-weight="400" fill="var(--sub)">先檢核輸入</text>
+      <rect x="360" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="434" y="84">結果頁</text><text x="434" y="110" font-size="14" font-weight="400" fill="var(--sub)">示意條與事件卡</text>
+      <rect x="530" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="604" y="84">篩選播報</text><text x="604" y="110" font-size="14" font-weight="400" fill="var(--sub)">收藏路段</text>
+      <rect x="700" y="50" width="148" height="100" rx="10" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2.5"/><text x="774" y="84" fill="var(--green)">每分鐘更新</text><text x="774" y="110" font-size="14" font-weight="400" fill="var(--sub)">資料時間刷新</text>
+    </g>
+    <g stroke="var(--grey)" stroke-width="5" marker-end="url(#arr)"><path d="M168 100 h14"/><path d="M338 100 h14"/><path d="M508 100 h14"/><path d="M678 100 h14"/></g>
+    <g stroke="var(--coral)" stroke-width="4" stroke-dasharray="7 5" marker-end="url(#arr)"><path d="M264 150 v50"/><path d="M434 150 v50"/></g>
+    <rect x="124" y="210" width="260" height="90" rx="10" fill="var(--coral-soft)"/>
+    <text x="254" y="240" text-anchor="middle" font-size="16" font-weight="900" fill="var(--coral)">定位失敗</text>
+    <text x="254" y="264" text-anchor="middle" font-size="14" fill="var(--ink)">說明原因，可改用路段查詢</text>
+    <text x="254" y="286" text-anchor="middle" font-size="13" fill="var(--sub)">被拒／不在國道／判不出方向</text>
+    <rect x="404" y="210" width="300" height="90" rx="10" fill="var(--coral-soft)"/>
+    <text x="554" y="240" text-anchor="middle" font-size="16" font-weight="900" fill="var(--coral)">資料取不到</text>
+    <text x="554" y="264" text-anchor="middle" font-size="14" fill="var(--ink)">從未取得：錯誤＋重試</text>
+    <text x="554" y="286" text-anchor="middle" font-size="13" fill="var(--sub)">已有資料：標「更新失敗，n 分鐘前」</text>
+    <text x="430" y="336" text-anchor="middle" font-size="14" fill="var(--sub)">定位逾時→比照被拒例外；結果頁重新定位暫時失敗→留在結果頁並標示（D-1、D-2）</text>
+  </svg></div>
+  <p class="cap">主線五步，<b>失敗不白屏</b>：定位失敗有出路，資料取不到沿用舊資料。<small>來源：Requirements FR-034／FR-035、FR-012／FR-014／FR-015</small></p>
+  <ul>
+    <li>資料時間超過 10 分鐘才標「資料可能過舊」，與「更新失敗」可並存。<small>出處：FR-011、FR-015</small></li>
+    <li>前方模式每次自動更新同時重新定位；無法判定方向時由使用者點選方向。<small>出處：FR-033、FR-034</small></li>
+  </ul>
+</section>
+
+<h2>代表畫面（Prototype 截圖，僅供對照）</h2>
+<figure class="shot"><img src="screens/S1-02-交流道已選起迄方向北向.png" alt="首頁路段查詢，已選國 1 頭份到新竹，方向北向"><figcaption>S1-02-交流道已選起迄方向北向.png　對應 US1／AC-01</figcaption></figure>
+<figure class="shot"><img src="screens/S3-02-頭份新竹北向結果.png" alt="路段查詢結果頁"><figcaption>S3-02-頭份新竹北向結果.png　對應 US3／AC-09</figcaption></figure>
+<figure class="shot"><img src="screens/S4-01-情境A前方1公里有事故.png" alt="前方路況結果頁，情境 A"><figcaption>S4-01-情境A前方1公里有事故.png　對應 US2／AC-06</figcaption></figure>
+<figure class="shot"><img src="screens/S2-03-定位被拒.png" alt="定位被拒的例外畫面"><figcaption>S2-03-定位被拒.png　對應 US2／AC-07</figcaption></figure>
+
+<h2>下半　工程師要決定的事</h2>
+
+<h3>驗收條件盤點</h3>
+<div class="box"><table>
+<tr><th>Story</th><th>可驗證</th><th>不可驗證／缺</th></tr>
+<tr><td>US1 交流道起迄</td><td class="ok">AC-01、02、03、P4、P27</td><td class="no">缺：首頁主資料取不到（FR-054）無 AC；AC-P4 對應 S1-09 為近似</td></tr>
+<tr><td>US2 定位前方</td><td class="ok">AC-06～08、P6～P18</td><td class="no">缺：定位逾時（FR-037）、更新時重新定位失敗（FR-038）皆待釐清，無 AC</td></tr>
+<tr><td>US3 檢視結果</td><td class="ok">AC-09～12、P19、P20、P22</td><td class="no">缺：速率限制觸發（FR-055）無 AC</td></tr>
+<tr><td>US4 里程查詢</td><td class="ok">AC-04、05、P28、P29</td><td>無</td></tr>
+<tr><td>US5 類別篩選</td><td class="ok">AC-13、14、P2、P23</td><td>無</td></tr>
+<tr><td>US6 語音播報</td><td class="ok">AC-15～17、P1、P3、P5、P24～P26</td><td class="no">缺：不支援語音合成的隱藏行為（FR-049）無 AC；「唸出」只能驗證送出的文字</td></tr>
+<tr><td>US7 收藏</td><td class="ok">AC-18～20、P21、P30</td><td class="no">缺：改名／刪除（FR-051）、瀏覽器儲存不可用（FR-053）無 AC</td></tr>
+<tr><td>非功能</td><td>SC-001、002、004、005、007</td><td class="no">FR-056（失敗記錄）、FR-007（憑證不外露）無對應 AC／SC</td></tr>
+</table></div>
+
+<h3>tech-standards 缺漏或變更</h3>
+<div class="box"><table>
+<tr><th>項目</th><th>說明</th></tr>
+<tr><td>部署目標</td><td>已知約束為 GCP Cloud Run；tech-standards 以 Docker＋Compose 為主，未涵蓋 Cloud Run，plan 階段須說明</td></tr>
+<tr><td>判讀邏輯</td><td>須移植舊 Python 工具並補單元測試（§CP-4）；後端語言與框架 spec 未定，plan 階段對照 tech-standards 選型</td></tr>
+<tr><td>plan 偏離</td><td>本輪無 plan，尚無偏離項目</td></tr>
+</table></div>
+
+<h3>CRITICAL／HIGH 衝突與影響</h3>
+<p>無（本輪尚無 analyze 發現；spec 內 2 處 <code>[NEEDS CLARIFICATION]</code> 見下方判斷點）。</p>
+
+<h3>本輪判斷點（已決，2026-12-12 spec review 通過）</h3>
+<div class="box"><table>
+<tr><th>#</th><th>問題</th><th>決定</th><th>影響</th><th>出處</th></tr>
+<tr><td>1</td><td>定位逾時或位置暫時取不到時，進哪個狀態？</td><td>已決：比照「定位被拒」例外版面，原因文案「目前無法取得位置」（D-1、AC-S1）</td><td>A、B 沿用 Prototype 既有畫面；C 須補畫面與文案，超出 SC-007 的 57 個狀態</td><td>來源缺口 G-2、FR-037</td></tr>
+<tr><td>2</td><td>前方結果頁自動更新時重新定位失敗，怎麼處置？</td><td>已決：分流——暫時性失敗留在結果頁並標示「定位失敗，顯示 n 分鐘前的位置」；權限撤銷／離開國道才回例外畫面（D-2、AC-S2、AC-S3）</td><td>A 需新增標示（Prototype 無）且行車中位置可能過時；B 沿用既有例外畫面但會打斷查看；與 #1 的「取不到位置」同步決定</td><td>來源缺口 G-3、FR-038、FR-033</td></tr>
+<tr><td>3</td><td>是否採納 spec 自補的 G-4／G-5／G-6 處置（儲存不可用、主資料載入失敗、速率限制）？</td><td>已決：採納並補 AC-S4～AC-S6</td><td>A 讓 FR-053～055 可驗證；B 這三項維持無來源、不可驗收</td><td>來源缺口 G-4～G-6、FR-053～055</td></tr>
+</table></div>
+
+<h3>次要疑點</h3>
+<div class="box"><table>
+<tr><th>疑點</th><th>出處</th></tr>
+<tr><td>概念圖「要解決的問題」：spec 沒有明文現況痛點，僅能由 SC-003 推得舊工具須在自己電腦執行</td><td>Success Criteria SC-003</td></tr>
+<tr><td>AC-P4 對應截圖 S1-09 為近似對應，驗收時以條件還原行為為準</td><td>AC-P4、Prototype S1-09</td></tr>
+<tr><td>FR-056（失敗記錄）與 FR-007（憑證不外露）沒有對應驗收條件</td><td>Requirements FR-007／FR-056</td></tr>
+</table></div>
+</main>

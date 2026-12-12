@@ -1,0 +1,12 @@
+{
+  "feature": "001-freeway-road-status",
+  "steps": {
+    "specify": {"done": true},
+    "clarify": {"done": false, "clarifier_findings": null},
+    "plan": {"done": false},
+    "tasks": {"done": false},
+    "analyze": {"done": false, "findings": null, "remediated": null},
+    "implement": {"done": false, "stories": {}}
+  },
+  "brief": {"artifact_url": "https://claude.ai/artifact/V3EVD8Fbc71gzRqbst8HNY"}
+}
