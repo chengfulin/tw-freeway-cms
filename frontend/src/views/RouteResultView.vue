@@ -7,7 +7,9 @@
 // broadcast（US6 T105）：BroadcastBar＋BroadcastController（播報／停止、全取消 disabled、不支援語音隱藏）；
 // 播報中切篩選、重新查詢、離開結果頁立即 cancel（FR-049）；自動播報只在 useUpdateCycle 的 auto 觸發時唸
 // 主範圍＋篩選中類別的新事件，摘要改為「新狀況，…」直到下次更新或篩選變更（FR-048）。
-// 收藏（US7 T113）經 ResultHeader actions slot 接入。
+// 收藏（US7 T113，FR-050～FR-053）：ResultHeader actions slot 放「收藏」／「已收藏」（disabled）；滿 10 筆「收藏」disabled
+// ＋fav-hint（v-if，僅滿 10 筆且未收藏）；錯誤狀態仍可收藏（只依查詢條件）；FavoriteNameDialog 預設名＝routeLabel，
+// 寫入失敗於對話框內提示；成功 Toast「已加入常用路段」。Toast／對話框不加 data-region。
 // 取數經 resultStore，自動與手動更新由 useUpdateCycle（T046）負責；「現在」讀 cycle.now（逐分刷新，view 不自建計時器）。
 // 資料狀態（US3 T086，FR-011／FR-042）：banners「更新失敗，顯示 n 分鐘前的資料」（fail 在上）＋「資料可能過舊」可並存，
 // n 與頁首括號同步；錯誤狀態 ErrorState 取代 tags 以下、頁首無「重新整理」。
@@ -15,13 +17,18 @@
 // 新事件底色（FR-017）；點示意條色段 → 捲動到並展開、高亮對應卡（FR-039）。
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import AppButton from '@/components/AppButton.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import AppToast from '@/components/AppToast.vue'
 import BoardMessageList from '@/components/BoardMessageList.vue'
 import BroadcastBar from '@/components/BroadcastBar.vue'
 import CategoryTagBar from '@/components/CategoryTagBar.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import EventCard from '@/components/EventCard.vue'
+import FavoriteNameDialog from '@/components/FavoriteNameDialog.vue'
 import FootNote from '@/components/FootNote.vue'
+import HintText from '@/components/HintText.vue'
 import MileStrip from '@/components/MileStrip.vue'
 import ResultHeader from '@/components/ResultHeader.vue'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
@@ -29,6 +36,13 @@ import StatusBanner from '@/components/StatusBanner.vue'
 import { useUpdateCycle, type UpdateResult } from '@/composables/useUpdateCycle'
 import { autoSpeakText, displayedSummary, nextAnnounce, type AnnounceEvent } from '@/domain/autoSpeak'
 import { retainIds, toggleId, withId } from '@/domain/eventDiff'
+import {
+  FAVORITE_SAVE_FAILED_TEXT,
+  FAVORITE_SAVED_TOAST,
+  FAVORITES_FULL_TEXT,
+  defaultFavoriteName,
+  favoriteLabel,
+} from '@/domain/favorites'
 import { ROUTE_EMPTY_TEXT } from '@/domain/filter'
 import { directionLabel, dataTimeText } from '@/domain/format'
 import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
@@ -38,6 +52,7 @@ import type { Direction } from '@/domain/types'
 import { ROUTE_NAMES } from '@/router'
 import { createBroadcastController } from '@/services/broadcastController'
 import { services } from '@/services/registry'
+import { useFavoritesStore } from '@/stores/favorites'
 import { useMasterDataStore } from '@/stores/masterData'
 import { usePrefsStore } from '@/stores/prefs'
 import { useQueryStore } from '@/stores/query'
@@ -49,6 +64,7 @@ const master = useMasterDataStore()
 const result = useResultStore()
 const prefs = usePrefsStore()
 const queryStore = useQueryStore()
+const favorites = useFavoritesStore()
 
 const query = computed(() => routeQueryFromParams(route.query))
 const highway = computed(() => (query.value ? master.highway(query.value.highway) : undefined))
@@ -203,6 +219,51 @@ function retry(): void {
   if (masterFailed.value) void enter()
   else void cycle.retry()
 }
+
+/* 收藏（US7，FR-050～FR-053） */
+const favState = computed(() => (query.value ? favorites.stateOf(query.value) : 'saved'))
+const favDialogOpen = ref(false)
+const favError = ref<string | null>(null)
+const favCond = computed(() => (query.value ? favoriteLabel(query.value, highway.value) : ''))
+const favDefaultName = computed(() => (query.value ? defaultFavoriteName(query.value, highway.value) : ''))
+
+function openFavDialog(): void {
+  if (favState.value !== 'ok') return
+  favError.value = null
+  favDialogOpen.value = true
+}
+
+function closeFavDialog(): void {
+  favDialogOpen.value = false
+  favError.value = null
+}
+
+const toast = ref<string | null>(null)
+let toastTimer: number | null = null
+function showToast(text: string): void {
+  const clock = services().clock
+  if (toastTimer !== null) clock.clearTimeout(toastTimer)
+  toast.value = text
+  toastTimer = clock.setTimeout(() => {
+    toast.value = null
+    toastTimer = null
+  }, 2200)
+}
+onBeforeUnmount(() => {
+  if (toastTimer !== null) services().clock.clearTimeout(toastTimer)
+})
+
+function saveFavorite(name: string): void {
+  const q = query.value
+  if (!q) return
+  const res = favorites.add(name, q)
+  if (!res.ok && res.reason === 'writeFailed') {
+    favError.value = FAVORITE_SAVE_FAILED_TEXT
+    return
+  }
+  closeFavDialog()
+  if (res.ok) showToast(FAVORITE_SAVED_TOAST)
+}
 </script>
 
 <template>
@@ -218,7 +279,27 @@ function retry(): void {
       :stale="stale"
       @back="back"
       @refresh="refresh"
-    />
+    >
+      <template #actions>
+        <AppButton
+          size="sm"
+          :variant="favState === 'ok' ? 'primary' : 'default'"
+          :disabled="favState !== 'ok'"
+          @click="openFavDialog"
+        >
+          <AppIcon name="star" />{{ favState === 'saved' ? '已收藏' : '收藏' }}
+        </AppButton>
+      </template>
+      <template #after-meta>
+        <div
+          v-if="favState === 'full'"
+          class="fav-hint"
+          data-region="fav-hint"
+        >
+          <HintText>{{ FAVORITES_FULL_TEXT }}</HintText>
+        </div>
+      </template>
+    </ResultHeader>
     <div data-region="banners">
       <template v-if="!isError">
         <StatusBanner
@@ -310,6 +391,16 @@ function retry(): void {
       </section>
     </div>
     <FootNote />
+    <FavoriteNameDialog
+      :open="favDialogOpen"
+      mode="add"
+      :cond="favCond"
+      :initial-name="favDefaultName"
+      :error="favError"
+      @save="saveFavorite"
+      @cancel="closeFavDialog"
+    />
+    <AppToast :message="toast" />
   </main>
 </template>
 
@@ -325,6 +416,12 @@ function retry(): void {
 }
 .res-grid {
   display: block;
+}
+.fav-hint :deep(.hint) {
+  min-height: 0;
+  margin-top: var(--ds-space-2);
+  text-align: right;
+  color: var(--err);
 }
 .res-l > *,
 .res-r > * {

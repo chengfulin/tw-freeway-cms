@@ -272,17 +272,17 @@ description: "國道即時路況查詢 Web App（freeway-road-status）實作任
 
 ### Tests for User Story 7（先寫、先失敗）
 
-- [ ] T106 [P] [US7] 單元測試 `frontend/tests/unit/favorites.spec.ts`（domain，data-model §3.1、§3.6）：同一筆判定（ic 雙向 {from,to} 無序相等、ic 非雙向有序相等、km 的 highway、direction 相等且 {a,b} 無序相等，FR-052）；預設名稱「國 1 北向 頭份→新竹」、雙向「國 1 雙向 頭份↔新竹」、里程「國 5 南向 15–30K」（FR-050）；名稱「1–20 字（trim 後）」驗證
-- [ ] T107 [US7] **FR-051 改名／刪除**、FR-053 單元測試 `frontend/tests/unit/favoritesStore.spec.ts`（MemoryStorage；localStorage key `"freeway.favorites.v1"`，值 `{ version: 1, items: Favorite[] }`）：新增、上限 10 筆；**改名**：1–20 字可存、空名（trim 後）不可存、超過 20 字被拒，改名後列表名稱與計數「n / 10」正確；**刪除**：需確認——取消不刪、確定才刪，計數遞減，刪到 0 筆列表顯示「查詢路段後可按收藏」；storage 不可用或整體 JSON 解析失敗 → 0 筆；`items` 個別不通過 schema 者丟棄、保留其餘最多 10 筆（AC-S7「2 / 10」）；寫入失敗（QuotaExceeded、SecurityError）不新增並回傳失敗
-- [ ] T108 [US7] E2E `frontend/e2e/us7.spec.ts`：AC-18、AC-19、AC-20、AC-P21、AC-P30、AC-S4、AC-S7；**AC-S5 常用路段部分**（`__FIXTURE__` 收藏預設組 1 筆＋`page.route` 使 `/api/v1/highways` 失敗：首頁常用路段列表仍顯示且可操作：計數「1 / 10」、名稱可點、改名／刪除按鈕可用，FR-054）；**FR-024**：從常用路段「通勤」進入結果頁後按「← 修改查詢」，首頁還原該收藏的查詢條件（交流道子模式、國道 3 號、木柵→安坑）；**FR-051 E2E 改名**：S1 點「改名：通勤」→「修改名稱」對話框預填目前名稱 → 改為「上班」儲存，列表顯示「上班」、計數不變；清空時「儲存」disabled；**FR-051 E2E 刪除**：點「刪除：通勤」→「確定刪除「通勤」？」按「取消」仍在、再按「刪除」後消失、計數遞減，刪到 0 筆顯示「查詢路段後可按收藏」
+- [X] T106 [P] [US7] 單元測試 `frontend/tests/unit/favorites.spec.ts`（domain，data-model §3.1、§3.6）：同一筆判定（ic 雙向 {from,to} 無序相等、ic 非雙向有序相等、km 的 highway、direction 相等且 {a,b} 無序相等，FR-052）；預設名稱「國 1 北向 頭份→新竹」、雙向「國 1 雙向 頭份↔新竹」、里程「國 5 南向 15–30K」（FR-050）；名稱「1–20 字（trim 後）」驗證
+- [X] T107 [US7] **FR-051 改名／刪除**、FR-053 單元測試 `frontend/tests/unit/favoritesStore.spec.ts`（MemoryStorage；localStorage key `"freeway.favorites.v1"`，值 `{ version: 1, items: Favorite[] }`）：新增、上限 10 筆；**改名**：1–20 字可存、空名（trim 後）不可存、超過 20 字被拒，改名後列表名稱與計數「n / 10」正確；**刪除**：需確認——取消不刪、確定才刪，計數遞減，刪到 0 筆列表顯示「查詢路段後可按收藏」；storage 不可用或整體 JSON 解析失敗 → 0 筆；`items` 個別不通過 schema 者丟棄、保留其餘最多 10 筆（AC-S7「2 / 10」）；寫入失敗（QuotaExceeded、SecurityError）不新增並回傳失敗
+- [X] T108 [US7] E2E `frontend/e2e/us7.spec.ts`：AC-18、AC-19、AC-20、AC-P21、AC-P30、AC-S4、AC-S7；**AC-S5 常用路段部分**（`__FIXTURE__` 收藏預設組 1 筆＋`page.route` 使 `/api/v1/highways` 失敗：首頁常用路段列表仍顯示且可操作：計數「1 / 10」、名稱可點、改名／刪除按鈕可用，FR-054）；**FR-024**：從常用路段「通勤」進入結果頁後按「← 修改查詢」，首頁還原該收藏的查詢條件（交流道子模式、國道 3 號、木柵→安坑）；**FR-051 E2E 改名**：S1 點「改名：通勤」→「修改名稱」對話框預填目前名稱 → 改為「上班」儲存，列表顯示「上班」、計數不變；清空時「儲存」disabled；**FR-051 E2E 刪除**：點「刪除：通勤」→「確定刪除「通勤」？」按「取消」仍在、再按「刪除」後消失、計數遞減，刪到 0 筆顯示「查詢路段後可按收藏」
 
 ### Implementation for User Story 7
 
-- [ ] T109 [P] [US7] 實作 `frontend/src/domain/favorites.ts` 使 T106 通過
-- [ ] T110 [US7] 實作 `frontend/src/stores/favorites.ts`（StoragePort；`Favorite = { id; name /* 1–20 字 */; query: RouteQuery; createdAt }`）使 T107 通過
-- [ ] T111 [P] [US7] [S5] 對話框 `frontend/src/components/{FavoriteNameDialog,ConfirmDialog}.vue`（UIC §S5：新增「收藏路段」與改名「修改名稱」`role=dialog`、條件列、欄位「名稱」maxlength 20、「取消」「儲存」，清空時「儲存」disabled、Enter 儲存（空名不儲存）、Esc／點背景取消、寫入失敗對話框內提示「儲存失敗，請稍後再試」（G-4）；刪除確認 `role=alertdialog`「確定刪除「通勤」？」＋「取消」「刪除」（danger））；截圖對照 S5-01～S5-05
-- [ ] T112 [P] [US7] [S1] `frontend/src/components/{FavoritesPanel,FavoriteItem}.vue`（UIC §S1 `favorites`：標題「常用路段」、計數「n / 10」、每筆名稱＋條件（「通勤」「國 3 南向 木柵→安坑」）＋IconButton「改名：<名稱>」「刪除：<名稱>」、註記「收藏存在本機瀏覽器」、無收藏「查詢路段後可按收藏」）並替換 `frontend/src/views/HomeRouteView.vue` 的佔位；點名稱直接查詢進 S3（FR-051）；截圖對照 S1-06、S1-10
-- [ ] T113 [US7] [S3] 修改 `frontend/src/components/ResultHeader.vue`、`frontend/src/views/RouteResultView.vue`（UIC §S3 `result-header`、`fav-hint`、**Toast**）：「收藏」／「已收藏」（disabled）、滿 10 筆「收藏」disabled＋`fav-hint`「常用路段已達 10 筆上限，請先刪除」、錯誤狀態仍可收藏（FR-052）、儲存成功 Toast「已加入常用路段」；截圖對照 S3-05、S3-10、S3-17、S3-20
+- [X] T109 [P] [US7] 實作 `frontend/src/domain/favorites.ts` 使 T106 通過
+- [X] T110 [US7] 實作 `frontend/src/stores/favorites.ts`（StoragePort；`Favorite = { id; name /* 1–20 字 */; query: RouteQuery; createdAt }`）使 T107 通過
+- [X] T111 [P] [US7] [S5] 對話框 `frontend/src/components/{FavoriteNameDialog,ConfirmDialog}.vue`（UIC §S5：新增「收藏路段」與改名「修改名稱」`role=dialog`、條件列、欄位「名稱」maxlength 20、「取消」「儲存」，清空時「儲存」disabled、Enter 儲存（空名不儲存）、Esc／點背景取消、寫入失敗對話框內提示「儲存失敗，請稍後再試」（G-4）；刪除確認 `role=alertdialog`「確定刪除「通勤」？」＋「取消」「刪除」（danger））；截圖對照 S5-01～S5-05
+- [X] T112 [P] [US7] [S1] `frontend/src/components/{FavoritesPanel,FavoriteItem}.vue`（UIC §S1 `favorites`：標題「常用路段」、計數「n / 10」、每筆名稱＋條件（「通勤」「國 3 南向 木柵→安坑」）＋IconButton「改名：<名稱>」「刪除：<名稱>」、註記「收藏存在本機瀏覽器」、無收藏「查詢路段後可按收藏」）並替換 `frontend/src/views/HomeRouteView.vue` 的佔位；點名稱直接查詢進 S3（FR-051）；截圖對照 S1-06、S1-10
+- [X] T113 [US7] [S3] 修改 `frontend/src/components/ResultHeader.vue`、`frontend/src/views/RouteResultView.vue`（UIC §S3 `result-header`、`fav-hint`、**Toast**）：「收藏」／「已收藏」（disabled）、滿 10 筆「收藏」disabled＋`fav-hint`「常用路段已達 10 筆上限，請先刪除」、錯誤狀態仍可收藏（FR-052）、儲存成功 Toast「已加入常用路段」；截圖對照 S3-05、S3-10、S3-17、S3-20
 
 **Checkpoint**: 全部 user story 完成；`npm run e2e` 全綠（SC-004：60 項 AC）。
 

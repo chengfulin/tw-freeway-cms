@@ -1,13 +1,18 @@
 <script setup lang="ts">
 // S1 首頁－路段查詢（`/`；ui-contracts §S1）：app-header → home-tabs → mode-switch → ic-form → favorites。
-// 交流道子模式 ic-form（US1）；里程子模式 km-form（US4，`/?mode=km`）；常用路段 FavoritesPanel 由 US7 填入。
+// 交流道子模式 ic-form（US1）；里程子模式 km-form（US4，`/?mode=km`）；常用路段 FavoritesPanel（US7）。
+// 常用路段（FR-051、FR-053、FR-054）：點名稱以 routeQueryToParams 直接進 `/route`；改名（FavoriteNameDialog）、
+// 刪除需確認（ConfirmDialog）；條件文案不依賴主資料（favoriteLabel 降級），主資料失敗時列表仍可操作。
 // 子模式以網址 `mode` 與 queryStore.mode 雙向同步：網址無 mode 而 store 為里程（如切分頁回來）時補上 `?mode=km`。
-import { computed, onMounted, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/AppButton.vue'
 import AppHeader from '@/components/AppHeader.vue'
 import CheckboxField from '@/components/CheckboxField.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ErrorState from '@/components/ErrorState.vue'
+import FavoriteNameDialog from '@/components/FavoriteNameDialog.vue'
+import FavoritesPanel, { type FavoriteRow } from '@/components/FavoritesPanel.vue'
 import HintText from '@/components/HintText.vue'
 import HomeTabs, { type HomeTab } from '@/components/HomeTabs.vue'
 import KmInput from '@/components/KmInput.vue'
@@ -15,8 +20,10 @@ import ModeSwitch from '@/components/ModeSwitch.vue'
 import RadioGroupField from '@/components/RadioGroupField.vue'
 import SelectField, { type SelectOption } from '@/components/SelectField.vue'
 import { ROUTE_NAMES } from '@/router'
+import { FAVORITE_SAVE_FAILED_TEXT, favoriteLabel } from '@/domain/favorites'
 import { routeQueryToParams } from '@/domain/route'
 import { HIGHWAY_IDS, type Direction, type HighwayId } from '@/domain/types'
+import { useFavoritesStore } from '@/stores/favorites'
 import { useMasterDataStore } from '@/stores/masterData'
 import { useQueryStore, type QueryMode } from '@/stores/query'
 
@@ -24,9 +31,12 @@ const route = useRoute()
 const router = useRouter()
 const master = useMasterDataStore()
 const query = useQueryStore()
+const favorites = useFavoritesStore()
 
 onMounted(() => {
   query.setTab('route')
+  favorites.reload() // 其他分頁可能已改動收藏
+
   void master.loadHighways()
 })
 
@@ -104,6 +114,73 @@ function submit(): void {
 
 function retryMaster(): void {
   void master.retryHighways()
+}
+
+/* 常用路段（US7，FR-051） */
+const favRows = computed<FavoriteRow[]>(() =>
+  favorites.items.map((f) => ({ id: f.id, name: f.name, label: favoriteLabel(f.query, master.highway(f.query.highway)) })),
+)
+
+function openFavorite(id: string): void {
+  const f = favorites.byId(id)
+  if (f) void router.push({ name: ROUTE_NAMES.route, query: routeQueryToParams(f.query) })
+}
+
+/** 改名中的收藏：開啟時固定預填名稱；條件列隨主資料載入更新。 */
+const renaming = ref<{ id: string; name: string } | null>(null)
+const renameError = ref<string | null>(null)
+const renameCond = computed(() => {
+  const f = renaming.value ? favorites.byId(renaming.value.id) : undefined
+  return f ? favoriteLabel(f.query, master.highway(f.query.highway)) : ''
+})
+
+function startRename(id: string): void {
+  const f = favorites.byId(id)
+  if (!f) return
+  renameError.value = null
+  renaming.value = { id: f.id, name: f.name }
+}
+
+function saveRename(name: string): void {
+  const r = renaming.value
+  if (!r) return
+  const res = favorites.rename(r.id, name)
+  if (res.ok || res.reason !== 'writeFailed') {
+    renaming.value = null
+    renameError.value = null
+  } else {
+    renameError.value = FAVORITE_SAVE_FAILED_TEXT
+  }
+}
+
+function cancelRename(): void {
+  renaming.value = null
+  renameError.value = null
+}
+
+const removeError = ref<string | null>(null)
+const removeTitle = computed(() => (favorites.pendingRemoval ? `確定刪除「${favorites.pendingRemoval.name}」？` : ''))
+
+function askRemove(id: string): void {
+  removeError.value = null
+  favorites.askRemove(id)
+}
+
+const favPanel = ref<InstanceType<typeof FavoritesPanel> | null>(null)
+
+async function confirmRemove(): Promise<void> {
+  const index = favorites.items.findIndex((f) => f.id === favorites.pendingRemovalId)
+  const res = favorites.confirmRemove()
+  removeError.value = !res.ok && res.reason === 'writeFailed' ? FAVORITE_SAVE_FAILED_TEXT : null
+  if (!res.ok) return
+  // 被刪項目的「刪除」按鈕已不在 DOM：焦點移到同位置的下一筆名稱，無收藏時移到列表標題
+  await nextTick()
+  favPanel.value?.focusItem(index)
+}
+
+function cancelRemove(): void {
+  removeError.value = null
+  favorites.cancelRemove()
 }
 </script>
 
@@ -242,12 +319,31 @@ function retryMaster(): void {
         </HintText>
       </section>
 
-      <!-- 常用路段：US7 T112 以 FavoritesPanel 替換此佔位 -->
-      <section
-        class="favorites-placeholder"
-        data-region="favorites"
+      <FavoritesPanel
+        ref="favPanel"
+        :items="favRows"
+        :count-text="favorites.countText"
+        @open="openFavorite"
+        @rename="startRename"
+        @remove="askRemove"
       />
     </main>
+    <FavoriteNameDialog
+      :open="renaming !== null"
+      mode="rename"
+      :cond="renameCond"
+      :initial-name="renaming?.name ?? ''"
+      :error="renameError"
+      @save="saveRename"
+      @cancel="cancelRename"
+    />
+    <ConfirmDialog
+      :open="favorites.pendingRemoval !== null"
+      :title="removeTitle"
+      :error="removeError"
+      @confirm="confirmRemove"
+      @cancel="cancelRemove"
+    />
   </div>
 </template>
 
