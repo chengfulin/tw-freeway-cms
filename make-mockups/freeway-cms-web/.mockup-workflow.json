@@ -2,7 +2,7 @@
   "feature": "freeway-cms-web",
   "title": "國道即時路況查詢 Web App",
   "currentVersion": 3,
-  "stage": "iterate",
+  "stage": "brief",
   "mockup": {
     "artifactUrl": "https://claude.ai/artifact/GgRjBJNsVnNbAQzEiRywCC",
     "source": "mockup-src/index.html",
@@ -48,7 +48,7 @@
     {
       "v": 3,
       "storyboardDate": "2026-12-12",
-      "brief": null,
+      "brief": "briefs/v3-design-brief.md",
       "publishedAt": null,
       "mockup": null,
       "sourceFile": null,
