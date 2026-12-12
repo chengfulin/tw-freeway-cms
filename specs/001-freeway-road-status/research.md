@@ -71,6 +71,9 @@
 
 **判讀摘要為新寫函式**：Prototype 的 `sum` 由人工撰寫，`summarize` 無法保證對任意真實訊息都得到同樣精煉的摘要；以 Prototype 17 筆 fixture 為驗收、真實樣本只要求「不含國道／方向／里程／類別詞、非空時才顯示」。
 
+
+**implement 補充（2026-12-12，D-5 j／k、D-8）**：國 1 看板非高架、事件里程與 elevatedRanges 重疊、原文未寫層別 → surface（D-5 j）；kmFrom／kmTo 依行進方向排序（D-5 k，差分以 lo／hi 或登記差異比對）；天候詞改詞組判定（大雨、豪雨、起霧、大霧、濃霧、強風、陣風、側風、颱風、路滑、雨…），不用裸字「霧」「風」；E10 依原文 39–41K（D-8）。
+
 ## R-4 快取、速率限制與單實例
 
 - **Decision**：Application 層 `CachedDataset`（每資料集一個）：`get()` 於 TTL 內回快取；過期時以 `asyncio.Lock`（single-flight）只發一個 TDX 請求，其餘等待同一結果；TDX 失敗時回舊快取並標 `stale_from_cache=true`（記 log），無舊快取則拋 `UpstreamUnavailable` → API 回 503。**失敗退避**：TDX 失敗後記 `failed_at`，`TDX_RETRY_BACKOFF_SEC` 秒內（環境變數，預設 20；`now − failed_at < TDX_RETRY_BACKOFF_SEC`）不再重試、不進鎖，直接回舊快取（無舊快取則直接 503）；避免 TTL 過期後每個請求都在鎖內重打 TDX（R-2 風險 3「不重試風暴」的具體做法）。快取以 `Clock` port 判斷時間，可注入。

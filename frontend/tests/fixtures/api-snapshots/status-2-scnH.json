@@ -1,0 +1,39 @@
+{
+  "highway": "2",
+  "dataTime": "2026-12-12T08:43:00+08:00",
+  "staleFromCache": false,
+  "events": [
+    {
+      "id": "6851e65a9a48",
+      "category": "obstacle",
+      "highway": "2",
+      "direction": "E",
+      "level": null,
+      "kmFrom": 11.0,
+      "kmTo": 11.0,
+      "nearFrom": "南桃園",
+      "nearTo": null,
+      "summary": "故障車佔用路肩",
+      "sources": [
+        {
+          "boardId": "CMS-N2-E-9.0-M",
+          "boardDirection": "E",
+          "boardLevel": null,
+          "boardKm": 9.0,
+          "text": "國2東向11K 故障車 佔用路肩"
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "boardId": "CMS-N2-E-9.0-M",
+      "direction": "E",
+      "level": null,
+      "km": 9.0,
+      "text": "國2東向11K 故障車 佔用路肩",
+      "category": "obstacle",
+      "eventId": "6851e65a9a48"
+    }
+  ]
+}

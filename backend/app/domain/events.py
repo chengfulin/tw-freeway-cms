@@ -1,0 +1,209 @@
+"""看板訊息 → 事件與其他看板訊息（FR-005、FR-006；移植舊 load_live 的訊息判讀與 build_events 的合併）。
+
+與舊檔的差異（spec 偏離 D-5、D-6）：
+- 五類皆判讀位置，天候判得出里程者成為事件（D-5 c）。
+- 成為事件須：category ∈ 五類 ∧ where.highway＝看板所在國道 ∧ km_from 非 None ∧ ¬place_only（D-5 d）
+  ∧ ¬other_highway（D-5 e）。
+- 其他看板訊息只出五類且非別條國道；旅行時間與宣導不出（D-6）。
+- D-5 j：國 1 看板訊息未寫層別（判讀 level 為 None）、事件里程區間與高架段（elevatedRanges）重疊者判為平面。
+  不看看板本身是否高架：同一則「國1…」訊息在平面與高架看板上判讀結果相同，不因合併鍵含 level 而拆成兩筆。
+- D-5 k：事件 km_from／km_to 依行進方向排序（北／西向遞減，南／東向與方向不明（雙向）遞增；data-model）。
+合併演算法本身與舊檔相同（同鍵併、同組範圍重疊再併、取範圍最長者原文、單點不參與範圍合併）。
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import hashlib
+from collections.abc import Hashable, Iterable, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from app.domain.classify import classify
+from app.domain.interpret import interpret
+from app.domain.mileage import norm_text
+from app.domain.models import (
+    DEC_DIR,
+    EVENT_CATEGORIES,
+    Board,
+    BoardMessage,
+    Event,
+    Level,
+    OtherMessage,
+    Source,
+    Where,
+)
+from app.domain.places import near_places
+from app.domain.summarize import summarize
+
+
+def make_message(board: Board, raw_text: str | None, type_: str | None,
+                 places: dict[str, dict[str, float]],
+                 elevated_ranges: Sequence[tuple[float, float]] = ()) -> BoardMessage | None:
+    """一則看板原文 → BoardMessage；正規化後為空字串時回 None。五類訊息附判讀位置（D-5 c）。
+
+    elevated_ranges 為國 1 高架段里程範圍（polylines.elevated_ranges）；給定時套用 D-5 j 平面推定。
+    """
+    text = norm_text(raw_text)
+    if not text:
+        return None
+    category = classify(text, type_)
+    where = interpret(text, board, places) if category in EVENT_CATEGORIES else None
+    if where is not None and infer_surface(board, where, elevated_ranges):
+        where = dataclasses.replace(where, level="surface")
+    return BoardMessage(board=board, text=text, category=category, where=where)
+
+
+def infer_surface(board: Board, where: Where, elevated_ranges: Sequence[tuple[float, float]]) -> bool:
+    """D-5 j：國 1 看板、判讀為國 1、原文未寫層別、里程區間與任一高架段重疊（端點含入）→ 平面。
+
+    「原文未寫層別」＝ interpret 判得 level 為 None（高架看板無國道前綴者已判為高架，不在此列）。
+    不看看板是否高架，避免同一則訊息在平面／高架看板上判讀不同而拆成兩筆事件。
+    """
+    if board.highway != "1" or where.highway != "1" or where.level is not None:
+        return False
+    if where.km_from is None or where.km_to is None:
+        return False
+    lo, hi = sorted((where.km_from, where.km_to))
+    return any(lo <= r_hi and hi >= r_lo for r_lo, r_hi in elevated_ranges)
+
+
+def travel_order(direction: str | None, lo: float, hi: float) -> tuple[float, float]:
+    """D-5 k：依行進方向排出 (km_from, km_to)；北／西向遞減，其餘（含 None＝雙向）遞增。"""
+    lo, hi = sorted((lo, hi))
+    return (hi, lo) if direction in DEC_DIR.values() else (lo, hi)
+
+
+def is_event_candidate(msg: BoardMessage) -> bool:
+    w = msg.where
+    return (
+        msg.category in EVENT_CATEGORIES
+        and w is not None
+        and w.highway == msg.board.highway
+        and w.km_from is not None
+        and w.km_to is not None
+        and not w.place_only
+        and not w.other_highway
+    )
+
+
+def event_id(category: str, highway: str, direction: str | None, level: Level, km_from: float, km_to: float) -> str:
+    """sha1(category|highway|direction|level|lo|hi) 前 12 碼；lo／hi 取到 0.1 km，與行進順序無關。"""
+    lo, hi = sorted((km_from, km_to))
+    key = f"{category}|{highway}|{direction or ''}|{level or ''}|{round(lo, 1):.1f}|{round(hi, 1):.1f}"
+    return hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
+
+
+# ---------- 合併（移植舊 build_events）----------
+
+@dataclass(slots=True)
+class Candidate:
+    """參與合併的一則訊息；level 為任意可雜湊值（舊檔為「高架／平面」，新為 surface／elevated）。"""
+
+    category: str
+    highway: str
+    level: Hashable
+    direction: str | None
+    km_from: float
+    km_to: float
+    place: str | None
+    text: str
+    member: Any
+
+
+@dataclass(slots=True)
+class MergedGroup:
+    category: str
+    highway: str
+    level: Hashable
+    direction: str | None
+    km_from: float
+    km_to: float
+    place: str | None
+    text: str
+    members: list[Any] = field(default_factory=list)
+    merged: int = 1  # 範圍重疊而併入的筆數（含自己）；未併為 1
+
+
+def merge_candidates(cands: Iterable[Candidate]) -> list[MergedGroup]:
+    """同 (category, highway, level, direction, km_from, km_to) 併為一筆；同 (category, highway, level, direction)
+    的範圍事件依 lo 排序，lo ≤ 前一筆 hi 者再併，原文取範圍最長者；單點事件不參與範圍合併。
+    輸出的 km_from／km_to 依行進方向排序（D-5 k；舊檔保留首筆原文順序）。"""
+    by_key: dict[tuple, MergedGroup] = {}
+    for c in cands:
+        key = (c.category, c.highway, c.level, c.direction, c.km_from, c.km_to)
+        g = by_key.get(key)
+        if g is None:
+            g = by_key[key] = MergedGroup(c.category, c.highway, c.level, c.direction,
+                                          *travel_order(c.direction, c.km_from, c.km_to), c.place, c.text)
+        g.members.append(c.member)
+        if len(c.text) > len(g.text):
+            g.text = c.text
+
+    merged: list[MergedGroup] = []
+    ranges: dict[tuple, list[MergedGroup]] = {}
+    for g in by_key.values():
+        if g.km_from == g.km_to:
+            merged.append(g)
+        else:
+            ranges.setdefault((g.category, g.highway, g.level, g.direction), []).append(g)
+    for groups in ranges.values():
+        groups.sort(key=lambda e: min(e.km_from, e.km_to))
+        cur: MergedGroup | None = None
+        cur_lo = cur_hi = cur_span = 0.0
+        for g in groups:
+            lo, hi = sorted((g.km_from, g.km_to))
+            if cur is not None and lo <= cur_hi:
+                if hi - lo > cur_span:
+                    cur.text, cur_span = g.text, hi - lo
+                cur_hi = max(cur_hi, hi)
+                cur.members.extend(g.members)
+                cur.merged += 1
+                cur.km_from, cur.km_to = travel_order(cur.direction, cur_lo, cur_hi)
+            else:
+                cur = MergedGroup(g.category, g.highway, g.level, g.direction, g.km_from, g.km_to, g.place, g.text,
+                                  list(g.members))
+                cur_lo, cur_hi, cur_span = lo, hi, hi - lo
+                merged.append(cur)
+    return merged
+
+
+# ---------- 對外 ----------
+
+def build_status(msgs: Sequence[BoardMessage],
+                 places: dict[str, dict[str, float]]) -> tuple[list[Event], list[OtherMessage]]:
+    """回傳 (事件, 其他看板訊息)。其他看板訊息含事件來源（eventId 非 None），供前端「已通過」使用。"""
+    cands = [
+        Candidate(m.category, m.where.highway, m.where.level, m.where.direction, m.where.km_from, m.where.km_to,
+                  m.where.place, m.text, i)
+        for i, m in enumerate(msgs)
+        if is_event_candidate(m) and m.where is not None  # where 檢查只為型別收斂
+    ]
+    events: list[Event] = []
+    event_of: dict[int, str] = {}
+    for g in merge_candidates(cands):
+        eid = event_id(g.category, g.highway, g.direction, g.level, g.km_from, g.km_to)
+        near_from, near_to = near_places(places.get(g.highway, {}), g.km_from, g.km_to)
+        sources = []
+        for i in g.members:
+            b = msgs[i].board
+            sources.append(Source(board_id=b.id, board_direction=b.direction, board_level=b.level, board_km=b.km,
+                                  text=msgs[i].text))
+            event_of[i] = eid
+        events.append(Event(
+            id=eid, category=g.category, highway=g.highway, direction=g.direction, level=g.level,  # type: ignore[arg-type]
+            km_from=g.km_from, km_to=g.km_to, near_from=near_from, near_to=near_to, summary=summarize(g.text),
+            sources=tuple(sources), text=g.text, place=g.place,
+        ))
+
+    messages = [
+        OtherMessage(board_id=m.board.id, highway=m.board.highway, direction=m.board.direction, level=m.board.level,
+                     km=m.board.km, text=m.text, category=m.category, event_id=event_of.get(i))  # type: ignore[arg-type]
+        for i, m in enumerate(msgs)
+        if m.category in EVENT_CATEGORIES and not (m.where is not None and m.where.other_highway)
+    ]
+    return events, messages
+
+
+def build_events(msgs: Sequence[BoardMessage], places: dict[str, dict[str, float]]) -> list[Event]:
+    return build_status(msgs, places)[0]

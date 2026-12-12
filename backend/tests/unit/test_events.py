@@ -1,0 +1,308 @@
+"""T014：build_events／OtherMessage（FR-005、FR-006；spec 偏離 D-5 c／d／e／j／k、D-6）。"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from hypothesis import given
+from hypothesis import strategies as st
+
+from app.domain.events import build_events, build_status, event_id, make_message
+from app.domain.models import Board
+
+FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "prototype-v3"
+PLACES: dict[str, dict[str, float]] = {
+    k: {name: float(km) for name, km in v["ic"]}
+    for k, v in json.loads((FIXTURES / "hw.json").read_text(encoding="utf-8"))["data"].items()
+}
+
+
+def board(highway: str, direction: str | None, km: float, elevated: bool = False, bid: str | None = None) -> Board:
+    return Board(id=bid or f"b-{highway}-{direction}-{km}{'-H' if elevated else ''}", highway=highway,
+                 elevated=elevated, direction=direction, km=km, mainline=True, lat=0.0, lon=0.0)
+
+
+ELEVATED = ((12.0, 70.0),)  # 測試用國 1 高架段（汐五＋五楊的概略範圍）
+
+
+def msgs(*rows, ranges=()):
+    out = []
+    for b, text in rows:
+        m = make_message(b, text, None, PLACES, ranges)
+        assert m is not None
+        out.append(m)
+    return out
+
+
+# ---------- 成為事件的條件 ----------
+
+def test_located_five_categories_become_events():
+    evs = build_events(msgs(
+        (board("1", "N", 98.6), "國1北向96K事故 佔用內側車道"),
+        (board("1", "S", 33.9), "國1南向35.2K 散落物 注意"),
+        (board("1", "S", 37.5), "國1南向39-41K 強風 減速慢行"),  # D-5 c：天候判得出里程 → 事件
+    ), PLACES)
+    assert sorted(e.category for e in evs) == ["accident", "obstacle", "weather"]
+
+
+def test_non_event_messages():
+    evs = build_events(msgs(
+        (board("1", "N", 101.3), "新竹出口車多 請提早變換車道"),  # D-5 d：只命中單一出口
+        (board("1", "N", 103.0), "國3南向31-34K壅塞 車速20以下"),  # D-5 e：別條國道
+        (board("1", "N", 105.0), "天雨路滑 減速慢行"),  # 無里程
+        (board("1", "N", 109.0), "往新竹 8分鐘"),  # 旅行時間
+        (board("3", "S", 29.5), "注意車距 減速慢行"),  # 宣導
+        (board("1", "N", 50.0), "台62 壅塞"),  # 非本國道
+        (board("5", "S", 20.5), "今晚 23 時起 南向外側車道封閉預告"),  # 無里程
+    ), PLACES)
+    assert evs == []
+
+
+def test_between_places_becomes_event():
+    (ev,) = build_events(msgs((board("1", "S", 20.0), "內湖至圓山 壅塞")), PLACES)
+    assert (ev.highway, ev.direction, ev.km_from, ev.km_to) == ("1", "S", 17.0, 23.4)
+    assert (ev.near_from, ev.near_to) == ("內湖", "圓山")
+
+
+# ---------- 合併（FR-005）----------
+
+def test_same_key_merges_and_counts_boards():
+    (ev,) = build_events(msgs(
+        (board("3", "S", 29.5), "國3南向32K事故 外側車道封閉"),
+        (board("3", "S", 31.0), "前方32K事故 請減速"),
+    ), PLACES)
+    assert len(ev.sources) == 2  # 「2 面看板」
+    assert ev.summary == "外側車道封閉"  # 同鍵取較長原文
+    assert [s.board_km for s in ev.sources] == [29.5, 31.0]
+
+
+def test_overlapping_ranges_merge_and_keep_travel_order():
+    """E1：三面看板寫的起點不同，重疊範圍併為一筆；北向 kmFrom > kmTo。"""
+    (ev,) = build_events(msgs(
+        (board("1", "N", 108.5), "國1北向106-100K壅塞 車速30以下"),
+        (board("1", "N", 106.8), "國1北向104-100K壅塞"),
+        (board("1", "N", 104.9), "北向103-100K 車多壅塞"),
+    ), PLACES)
+    assert (ev.category, ev.direction, ev.km_from, ev.km_to) == ("congestion", "N", 106.0, 100.0)
+    assert len(ev.sources) == 3
+    assert ev.summary == "車速 30 以下"
+    assert (ev.near_from, ev.near_to) == ("頭份", "新竹系統")
+
+
+def test_merge_takes_summary_from_longest_range():
+    (ev,) = build_events(msgs(
+        (board("1", "S", 10.0, bid="a"), "國1南向15-18K壅塞 車多"),
+        (board("1", "S", 12.0, bid="b"), "國1南向17-26K壅塞 車速20以下"),
+    ), PLACES)
+    assert (ev.km_from, ev.km_to) == (15.0, 26.0)
+    assert ev.summary == "車速 20 以下"
+
+
+def test_southbound_travel_order():
+    (ev,) = build_events(msgs((board("1", "S", 20.6), "國1南向23-27K壅塞 車速20以下")), PLACES)
+    assert (ev.km_from, ev.km_to) == (23.0, 27.0)
+
+
+def test_disjoint_ranges_do_not_merge():
+    evs = build_events(msgs(
+        (board("1", "S", 10.0), "國1南向15-18K壅塞"),
+        (board("1", "S", 12.0), "國1南向20-24K壅塞"),
+    ), PLACES)
+    assert len(evs) == 2
+
+
+def test_point_event_does_not_join_range_merge():
+    evs = build_events(msgs(
+        (board("1", "N", 108.5), "國1北向106-100K壅塞"),
+        (board("1", "N", 104.0), "國1北向103K壅塞"),
+    ), PLACES)
+    assert sorted((e.km_from, e.km_to) for e in evs) == [(103.0, 103.0), (106.0, 100.0)]
+
+
+def test_different_category_level_or_direction_do_not_merge():
+    evs = build_events(msgs(
+        (board("1", "S", 26.0), "國1南向30K 事故"),
+        (board("1", "S", 26.0, elevated=True), "國1高架南向30K 事故"),
+        (board("1", "N", 32.0), "國1北向30K 事故"),
+        (board("1", "S", 26.0), "國1南向30K 散落物"),
+    ), PLACES)
+    assert len(evs) == 4
+
+
+def test_reversed_text_order_normalized_to_travel_direction():
+    """D-5 k：北向遞減、南向遞增，與原文寫法無關。"""
+    (n,) = build_events(msgs((board("1", "N", 108.5), "國1北向100-106K壅塞")), PLACES)
+    assert (n.km_from, n.km_to) == (106.0, 100.0)
+    (s,) = build_events(msgs((board("1", "S", 20.0), "國1南向27-23K壅塞")), PLACES)
+    assert (s.km_from, s.km_to) == (23.0, 27.0)
+    (w,) = build_events(msgs((board("2", "W", 15.0), "國2西向3-8K壅塞")), PLACES)
+    assert (w.direction, w.km_from, w.km_to) == ("W", 8.0, 3.0)
+    (e,) = build_events(msgs((board("2", "E", 1.0), "國2東向8-3K壅塞")), PLACES)
+    assert (e.direction, e.km_from, e.km_to) == ("E", 3.0, 8.0)
+
+
+def test_both_directions_ascending():
+    """D-5 k：方向為 None（雙向）時遞增。"""
+    (ev,) = build_events(msgs((board("1", "S", 20.0), "國1雙向27-23K 施工")), PLACES)
+    assert (ev.direction, ev.km_from, ev.km_to) == (None, 23.0, 27.0)
+
+
+def test_merged_range_follows_travel_direction_regardless_of_first_member():
+    """D-5 k：合併後範圍也依行進方向排序（舊檔保留首筆原文順序）。"""
+    (ev,) = build_events(msgs(
+        (board("1", "N", 108.5), "國1北向100-104K壅塞"),
+        (board("1", "N", 109.0), "國1北向103-106K壅塞"),
+    ), PLACES)
+    assert (ev.km_from, ev.km_to) == (106.0, 100.0)
+    (ev,) = build_events(msgs(
+        (board("1", "S", 10.0), "國1南向18-15K壅塞"),
+        (board("1", "S", 12.0), "國1南向17-26K壅塞"),
+    ), PLACES)
+    assert (ev.km_from, ev.km_to) == (15.0, 26.0)
+
+
+# ---------- 層別（D-5 j）----------
+
+def test_surface_inferred_when_overlapping_elevated_range():
+    (ev,) = build_events(msgs((board("1", "S", 26.0), "國1南向30K 事故"), ranges=ELEVATED), PLACES)
+    assert ev.level == "surface"
+    (ev,) = build_events(msgs((board("1", "S", 5.0), "國1南向8-13K 壅塞"), ranges=ELEVATED), PLACES)
+    assert ev.level == "surface"  # 區間部分重疊即可
+    (ev,) = build_events(msgs((board("1", "S", 5.0), "國1南向8-12K 壅塞"), ranges=ELEVATED), PLACES)
+    assert ev.level == "surface"  # 端點含入
+
+
+def test_surface_not_inferred_outside_range_or_without_ranges():
+    (ev,) = build_events(msgs((board("1", "N", 98.6), "國1北向96K事故"), ranges=ELEVATED), PLACES)
+    assert ev.level is None  # 不與高架段重疊
+    (ev,) = build_events(msgs((board("1", "S", 26.0), "國1南向30K 事故")), PLACES)
+    assert ev.level is None  # 未提供 elevatedRanges
+
+
+def test_explicit_level_or_unprefixed_elevated_board_kept():
+    evs = build_events(msgs(
+        (board("1", "S", 26.0), "國1高架南向31K 事故"),
+        (board("1", "S", 26.0, elevated=True), "前方35K 散落物"),  # 高架看板無國道前綴 → 高架
+        (board("1", "S", 26.0), "國1平面南向40K 施工"),
+        ranges=ELEVATED), PLACES)
+    assert sorted((e.category, e.level) for e in evs) == [
+        ("accident", "elevated"), ("obstacle", "elevated"), ("work", "surface")]
+
+
+def test_surface_inference_only_for_highway_1():
+    (ev,) = build_events(msgs((board("3", "S", 26.0), "國3南向30K 事故"), ranges=ELEVATED), PLACES)
+    assert ev.level is None
+
+
+def test_same_text_on_surface_and_elevated_boards_not_split():
+    """D-5 j：規則不看看板層別，同一則「國1…」訊息在平面與高架看板上都判為平面、併為一筆。"""
+    (ev,) = build_events(msgs(
+        (board("1", "S", 26.0), "國1南向30K 事故"),
+        (board("1", "S", 26.0, elevated=True), "國1南向30K 事故"),
+        ranges=ELEVATED), PLACES)
+    assert ev.level == "surface" and len(ev.sources) == 2
+    assert [s.board_level for s in ev.sources] == [None, "elevated"]
+
+
+# ---------- id ----------
+
+def test_event_id_formula():
+    expected = hashlib.sha1(b"accident|1|N||96.0|96.0").hexdigest()[:12]
+    assert event_id("accident", "1", "N", None, 96.0, 96.0) == expected
+    expected = hashlib.sha1(b"work|1|S|elevated|38.0|40.0").hexdigest()[:12]
+    assert event_id("work", "1", "S", "elevated", 40.0, 38.0) == expected  # lo／hi 與行進順序無關
+
+
+def test_event_id_rounds_to_100m():
+    assert event_id("congestion", "3", "S", None, 39.04, 41.0) == event_id("congestion", "3", "S", None, 39.0, 41.0)
+    assert event_id("congestion", "3", "S", None, 39.2, 41.0) != event_id("congestion", "3", "S", None, 39.0, 41.0)
+
+
+def test_e10_mileage_follows_text():
+    """D-8：E10 原文「國3南向39-41K」判讀為 39.0–41.0（Prototype 假資料 39.2 為湊數，以原文為準）。"""
+    (ev,) = build_events(msgs((board("3", "S", 31.2), "國3南向39-41K 壅塞")), PLACES)
+    assert (ev.km_from, ev.km_to) == (39.0, 41.0)
+
+
+def test_event_id_stable_across_builds():
+    rows = ((board("1", "N", 98.6), "國1北向96K事故 佔用內側車道"),)
+    (a,) = build_events(msgs(*rows), PLACES)
+    (b,) = build_events(msgs(*rows), PLACES)
+    assert a.id == b.id == event_id("accident", "1", "N", None, 96.0, 96.0)
+    assert len(a.id) == 12
+
+
+# ---------- Source ----------
+
+def test_sources_carry_board_position_and_level():
+    (ev,) = build_events(msgs((board("1", "S", 28.0, elevated=True), "汐五高架南向30.5K事故 佔用外側車道")), PLACES)
+    (src,) = ev.sources
+    assert (src.board_direction, src.board_level, src.board_km) == ("S", "elevated", 28.0)
+    assert src.text == "汐五高架南向30.5K事故 佔用外側車道"
+    assert ev.level == "elevated"
+
+
+# ---------- OtherMessage（FR-006、D-6）----------
+
+def test_other_messages_only_five_categories_and_not_other_highway():
+    rows = msgs(
+        (board("1", "N", 98.6), "國1北向96K事故 佔用內側車道"),
+        (board("1", "N", 101.3), "新竹出口車多 請提早變換車道"),
+        (board("1", "N", 103.0), "國3南向31-34K壅塞 車速20以下"),
+        (board("1", "N", 105.0), "天雨路滑 減速慢行"),
+        (board("1", "N", 109.0), "往新竹 8分鐘"),
+        (board("1", "N", 98.0), "請勿疲勞駕駛"),
+        (board("3", "S", 29.5), "注意車距 減速慢行"),
+        (board("3", "S", 30.6), "注意側風 減速慢行"),
+    )
+    events, messages = build_status(rows, PLACES)
+    texts = [m.text for m in messages]
+    assert texts == [
+        "國1北向96K事故 佔用內側車道", "新竹出口車多 請提早變換車道", "天雨路滑 減速慢行", "注意側風 減速慢行",
+    ]
+    by_text = {m.text: m for m in messages}
+    assert by_text["國1北向96K事故 佔用內側車道"].event_id == events[0].id
+    assert by_text["新竹出口車多 請提早變換車道"].event_id is None
+    assert by_text["注意側風 減速慢行"].category == "weather"
+    m = by_text["天雨路滑 減速慢行"]
+    assert (m.board_id, m.highway, m.direction, m.level, m.km) == ("b-1-N-105.0", "1", "N", None, 105.0)
+
+
+def test_make_message_skips_empty_text():
+    assert make_message(board("1", "N", 1.0), "  (圖) ", None, PLACES) is None
+
+
+# ---------- 性質 ----------
+
+ROWS = st.lists(
+    st.tuples(
+        st.sampled_from(["1", "3"]), st.sampled_from(["N", "S"]), st.integers(0, 60),
+        st.sampled_from(["事故", "壅塞", "施工", "散落物", "強風"]), st.integers(0, 60), st.integers(0, 60),
+    ),
+    max_size=12,
+)
+
+
+@given(ROWS)
+def test_build_events_properties(rows):
+    built = msgs(*[
+        (board(hw, d, float(bkm)), f"國{hw}{'北' if d == 'N' else '南'}向{a}-{b}K{word}")
+        for hw, d, bkm, word, a, b in rows
+    ])
+    events, messages = build_status(built, PLACES)
+    # 每則成為事件的訊息恰屬一個事件；sources 總數＝成為事件的訊息數
+    assert sum(len(e.sources) for e in events) == sum(1 for m in messages if m.event_id is not None)
+    ids = {e.id for e in events}
+    assert {m.event_id for m in messages if m.event_id} <= ids
+    for e in events:
+        assert e.sources
+        lo, hi = sorted((e.km_from, e.km_to))
+        # 同 (category, highway, level, direction) 的範圍事件彼此不重疊
+        for o in events:
+            if o is e or (o.category, o.highway, o.level, o.direction) != (e.category, e.highway, e.level, e.direction):
+                continue
+            olo, ohi = sorted((o.km_from, o.km_to))
+            if lo != hi and olo != ohi:
+                assert ohi < lo or olo > hi

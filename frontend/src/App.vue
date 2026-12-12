@@ -1,5 +1,7 @@
 <script setup lang="ts"></script>
 
 <template>
-  <main data-region="app-root" />
+  <div data-region="app-root">
+    <RouterView />
+  </div>
 </template>
