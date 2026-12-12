@@ -1,0 +1,15 @@
+# freeway-cms-web 版本對照表
+
+> storyboard 版本 ↔ 回饋來源 ↔ 受影響 User Story／畫面 ↔ brief／mockup／檢核報告。
+> 每升一版追加一列；mockup 目錄一旦 commit 即凍結，不回頭修改。
+
+| 版本 | 日期 | 觸發來源 | 變更摘要 | 受影響 User Story | 受影響畫面 | brief | mockup | 檢核報告 |
+|---|---|---|---|---|---|---|---|---|
+| v1 | 2026-12-11 | 初版需求 | 初版（凍結 build v1-b02） | 全部 | 全部 | briefs/v1-design-brief.md | mockups/v1/index.html | reviews/v1-consistency.md |
+| v2 | 2026-12-12 | v1 一致性檢核裁決與採納 | 更新失敗即標示；規格需修正 3 項（US-04 無事件文案、US-06 驗收 N 與播報順序）；自動播報範圍；mockup 已有但規格未寫 19 項採用 | 全域、US-01～US-07 | S1, S2, S3, S4, S5 | briefs/v2-design-brief.md | mockups/v2/index.html | reviews/v2-consistency.md |
+
+## 回饋原文索引
+
+| 日期 | 來源 | 摘要 | 檔案 | 處置版本 |
+|---|---|---|---|---|
+| 2026-12-11 | v1 一致性檢核 | 待決定 2 項、規格需修正 3 項、規格未寫 19 項 | reviews/v1-consistency.md | v2 |
