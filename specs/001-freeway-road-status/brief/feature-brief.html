@@ -68,7 +68,7 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 <main>
 <header>
   <h1>國道即時路況查詢 Web App（freeway-road-status）</h1>
-  <div class="meta">spec · 第 1 輪（首建）｜2026-12-12｜分支 <code>001-freeway-road-status</code></div>
+  <div class="meta">clarify · 第 1 輪｜2026-12-12｜分支 <code>001-freeway-road-status</code></div>
   <div class="note">本頁為理解參照；spec.md 為唯一權威，兩者不一致時以 spec 為準</div>
 </header>
 
@@ -174,12 +174,12 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
     <text x="554" y="240" text-anchor="middle" font-size="16" font-weight="900" fill="var(--coral)">資料取不到</text>
     <text x="554" y="264" text-anchor="middle" font-size="14" fill="var(--ink)">從未取得：錯誤＋重試</text>
     <text x="554" y="286" text-anchor="middle" font-size="13" fill="var(--sub)">已有資料：標「更新失敗，n 分鐘前」</text>
-    <text x="430" y="336" text-anchor="middle" font-size="14" fill="var(--sub)">定位逾時→比照被拒例外；結果頁重新定位暫時失敗→留在結果頁並標示（D-1、D-2）</text>
+    <text x="430" y="336" text-anchor="middle" font-size="14" fill="var(--sub)">定位逾時 10 秒→比照被拒例外；更新時定位暫時失敗→留在結果頁並標示（D-1、D-2、D-4）</text>
   </svg></div>
   <p class="cap">主線五步，<b>失敗不白屏</b>：定位失敗有出路，資料取不到沿用舊資料。<small>來源：Requirements FR-034／FR-035、FR-012／FR-014／FR-015</small></p>
   <ul>
     <li>資料時間超過 10 分鐘才標「資料可能過舊」，與「更新失敗」可並存。<small>出處：FR-011、FR-015</small></li>
-    <li>前方模式每次自動更新同時重新定位；無法判定方向時由使用者點選方向。<small>出處：FR-033、FR-034</small></li>
+    <li>前方模式每次自動更新同時重新定位並沿用方向；連續 2 次距主線 150 m 外才離開結果頁。<small>出處：FR-033、FR-038、FR-057</small></li>
   </ul>
 </section>
 
@@ -189,19 +189,32 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 <figure class="shot"><img src="screens/S4-01-情境A前方1公里有事故.png" alt="前方路況結果頁，情境 A"><figcaption>S4-01-情境A前方1公里有事故.png　對應 US2／AC-06</figcaption></figure>
 <figure class="shot"><img src="screens/S2-03-定位被拒.png" alt="定位被拒的例外畫面"><figcaption>S2-03-定位被拒.png　對應 US2／AC-07</figcaption></figure>
 
+<h2>本輪變更（clarify 第 1 輪）</h2>
+<div class="box"><table>
+<tr><th>小節</th><th>變更前</th><th>變更後</th><th>影響 story</th></tr>
+<tr><td>偏離 D-3；AC-P7～P9；SC-007</td><td>AC 含「按下前保留／不變」、AC-P9 靠展示控制切換；SC-007 含展示控制 S2-07（57 狀態）</td><td>刪除「按下前」子句；AC-P9 改為定位中切到「路段查詢」分頁；SC-007 改 56 個畫面狀態</td><td>US2</td></tr>
+<tr><td>偏離 D-4；FR-038、FR-057；AC-S3、S9</td><td>離開國道判定與更新時方向沿用未定義，距主線 150 m 外即離開</td><td>沿用已判方向；accuracy &gt; 150 m 算暫時失敗；連續 2 次有效定位 &gt; 150 m 才離開；跨國道重判方向</td><td>US2</td></tr>
+<tr><td>FR-037</td><td>定位逾時未訂秒數</td><td>單次取位超過 10 秒算逾時</td><td>US2</td></tr>
+<tr><td>FR-058、FR-059；AC-S8</td><td>失敗標示的 n 與「結束前方路況」行為未寫</td><td>n 與更新失敗標示同算法（不足 1 分鐘顯 0）；「結束前方路況」清結果並停止更新、重新定位、播報</td><td>US2、US6</td></tr>
+<tr><td>FR-060、FR-061</td><td>重疊註記與綁定狀態的呈現元素未明列</td><td>國 1 重疊段顯示重疊註記；「n / 10」、本機儲存說明、方向顯示依 Prototype</td><td>US1、US2、US7</td></tr>
+<tr><td>FR-017</td><td>新事件底色「短暫」</td><td>約 1.6 秒淡出（依 Prototype）</td><td>US3</td></tr>
+<tr><td>來源缺口 G-4；FR-053；AC-S4、S7</td><td>儲存毀損一律視為 0 筆</td><td>整體無法解析才 0 筆；部分毀損保留可解析者（仍上限 10 筆）</td><td>US7</td></tr>
+<tr><td>Assumptions 驗收方式；SC-004</td><td>AC 共 56 項；驗收所用資料未明定</td><td>共 59 項（AC-S1～S9）；以測試替身（TDX、定位、時鐘）與 Prototype 內嵌假資料驗收，真實 TDX 只做冒煙驗證</td><td>全部</td></tr>
+</table></div>
+
 <h2>下半　工程師要決定的事</h2>
 
 <h3>驗收條件盤點</h3>
 <div class="box"><table>
 <tr><th>Story</th><th>可驗證</th><th>不可驗證／缺</th></tr>
-<tr><td>US1 交流道起迄</td><td class="ok">AC-01、02、03、P4、P27</td><td class="no">缺：首頁主資料取不到（FR-054）無 AC；AC-P4 對應 S1-09 為近似</td></tr>
-<tr><td>US2 定位前方</td><td class="ok">AC-06～08、P6～P18</td><td class="no">缺：定位逾時（FR-037）、更新時重新定位失敗（FR-038）皆待釐清，無 AC</td></tr>
-<tr><td>US3 檢視結果</td><td class="ok">AC-09～12、P19、P20、P22</td><td class="no">缺：速率限制觸發（FR-055）無 AC</td></tr>
+<tr><td>US1 交流道起迄</td><td class="ok">AC-01、02、03、P4、P27、S5</td><td class="no">AC-P4 對應 S1-09 為近似</td></tr>
+<tr><td>US2 定位前方</td><td class="ok">AC-06～08、P6～P18、S1～S3、S8、S9</td><td class="no">缺：FR-057 跨國道重判方向、FR-058 的 n 計法、FR-060 重疊註記無專屬 AC</td></tr>
+<tr><td>US3 檢視結果</td><td class="ok">AC-09～12、P19、P20、P22、S6</td><td>無</td></tr>
 <tr><td>US4 里程查詢</td><td class="ok">AC-04、05、P28、P29</td><td>無</td></tr>
 <tr><td>US5 類別篩選</td><td class="ok">AC-13、14、P2、P23</td><td>無</td></tr>
 <tr><td>US6 語音播報</td><td class="ok">AC-15～17、P1、P3、P5、P24～P26</td><td class="no">缺：不支援語音合成的隱藏行為（FR-049）無 AC；「唸出」只能驗證送出的文字</td></tr>
-<tr><td>US7 收藏</td><td class="ok">AC-18～20、P21、P30</td><td class="no">缺：改名／刪除（FR-051）、瀏覽器儲存不可用（FR-053）無 AC</td></tr>
-<tr><td>非功能</td><td>SC-001、002、004、005、007</td><td class="no">FR-056（失敗記錄）、FR-007（憑證不外露）無對應 AC／SC</td></tr>
+<tr><td>US7 收藏</td><td class="ok">AC-18～20、P21、P30、S4、S7</td><td class="no">缺：改名／刪除（FR-051）無 AC</td></tr>
+<tr><td>非功能</td><td>SC-001、002、004（59 項）、005、007（56 狀態）</td><td class="no">FR-056（失敗記錄）、FR-007（憑證不外露）無對應 AC／SC</td></tr>
 </table></div>
 
 <h3>tech-standards 缺漏或變更</h3>
@@ -209,16 +222,17 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 <tr><th>項目</th><th>說明</th></tr>
 <tr><td>部署目標</td><td>已知約束為 GCP Cloud Run；tech-standards 以 Docker＋Compose 為主，未涵蓋 Cloud Run，plan 階段須說明</td></tr>
 <tr><td>判讀邏輯</td><td>須移植舊 Python 工具並補單元測試（§CP-4）；後端語言與框架 spec 未定，plan 階段對照 tech-standards 選型</td></tr>
+<tr><td>驗收替身</td><td>spec 要求 TDX 回應、定位（含 accuracy、方位角）、時鐘皆可替換，tech-standards 未見相關慣例；plan 階段須設計可注入點並說明</td></tr>
 <tr><td>plan 偏離</td><td>本輪無 plan，尚無偏離項目</td></tr>
 </table></div>
 
 <h3>CRITICAL／HIGH 衝突與影響</h3>
-<p>無（本輪尚無 analyze 發現；spec 內 2 處 <code>[NEEDS CLARIFICATION]</code> 見下方判斷點）。</p>
+<p>無（本輪尚無 analyze 發現；spec 內已無 <code>[NEEDS CLARIFICATION]</code>）。</p>
 
-<h3>本輪判斷點（已決，2026-12-12 spec review 通過）</h3>
+<h3>本輪判斷點：無新增（以下為前輪已決，不再詢問）</h3>
 <div class="box"><table>
 <tr><th>#</th><th>問題</th><th>決定</th><th>影響</th><th>出處</th></tr>
-<tr><td>1</td><td>定位逾時或位置暫時取不到時，進哪個狀態？</td><td>已決：比照「定位被拒」例外版面，原因文案「目前無法取得位置」（D-1、AC-S1）</td><td>A、B 沿用 Prototype 既有畫面；C 須補畫面與文案，超出 SC-007 的 57 個狀態</td><td>來源缺口 G-2、FR-037</td></tr>
+<tr><td>1</td><td>定位逾時或位置暫時取不到時，進哪個狀態？</td><td>已決：比照「定位被拒」例外版面，原因文案「目前無法取得位置」（D-1、AC-S1）</td><td>A、B 沿用 Prototype 既有畫面；C 須補畫面與文案，超出 SC-007 的畫面狀態</td><td>來源缺口 G-2、FR-037</td></tr>
 <tr><td>2</td><td>前方結果頁自動更新時重新定位失敗，怎麼處置？</td><td>已決：分流——暫時性失敗留在結果頁並標示「定位失敗，顯示 n 分鐘前的位置」；權限撤銷／離開國道才回例外畫面（D-2、AC-S2、AC-S3）</td><td>A 需新增標示（Prototype 無）且行車中位置可能過時；B 沿用既有例外畫面但會打斷查看；與 #1 的「取不到位置」同步決定</td><td>來源缺口 G-3、FR-038、FR-033</td></tr>
 <tr><td>3</td><td>是否採納 spec 自補的 G-4／G-5／G-6 處置（儲存不可用、主資料載入失敗、速率限制）？</td><td>已決：採納並補 AC-S4～AC-S6</td><td>A 讓 FR-053～055 可驗證；B 這三項維持無來源、不可驗收</td><td>來源缺口 G-4～G-6、FR-053～055</td></tr>
 </table></div>
@@ -229,5 +243,6 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 <tr><td>概念圖「要解決的問題」：spec 沒有明文現況痛點，僅能由 SC-003 推得舊工具須在自己電腦執行</td><td>Success Criteria SC-003</td></tr>
 <tr><td>AC-P4 對應截圖 S1-09 為近似對應，驗收時以條件還原行為為準</td><td>AC-P4、Prototype S1-09</td></tr>
 <tr><td>FR-056（失敗記錄）與 FR-007（憑證不外露）沒有對應驗收條件</td><td>Requirements FR-007／FR-056</td></tr>
+<tr><td>FR-061 的呈現元素綁定狀態交由 plan 階段 ui-contracts 列明，spec 本身未列全</td><td>FR-061</td></tr>
 </table></div>
 </main>
