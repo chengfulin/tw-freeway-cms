@@ -125,6 +125,8 @@
 
 ## R-9 效能（SC-001、SC-002）
 
+> implement 補充（2026-12-12）：真實 TDX 冒煙實測上游 UpdateTime 每 2 分鐘前進、發布時已延遲 4–6 分鐘，SC-001 依 spec D-13 改量 app 自身延遲（後端 60 秒內取得、顯示至多落後一個發布步進）。
+
 - SC-002（命中共用快取 ≤ 2 s）：API 回應為記憶體物件序列化＋gzip，目標 p95 < 150 ms；SPA 初次載入以 route-level code splitting、Vite 預設 hash 檔名＋`Cache-Control: public, max-age=31536000, immutable`（`index.html` 為 `no-cache`）。
 - 冷啟動（min=0）：首請求需取 token＋靜態 3 集＋Live，預估 3–8 s，不在 SC-002 範圍（「共用資料已就緒時」）；可用啟動時背景預熱（`lifespan` 觸發，不阻塞就緒）縮短。
 - 折線主資料（`/api/v1/geometry`）只在進入「前方路況」按「開始定位」時取，`ETag`＋`Cache-Control: max-age=3600`。

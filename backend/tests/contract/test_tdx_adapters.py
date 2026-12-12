@@ -1,14 +1,12 @@
 """T028：TDX adapter 契約測試（research R-2）。
 
-以 backend/tests/fixtures/tdx_samples/*.json（T001 真實樣本）驗證四個 adapter；真實樣本未就緒時改用
-tdx_samples/provisional/（T002 暫定樣本）執行、不 skip，並以警告與測試 id 標示「暫定樣本」。
+以 backend/tests/fixtures/tdx_samples/*.json（T001 真實 TDX 樣本，tools/tdx_smoke.py 截取）驗證四個 adapter。
 另以 respx 驗證 TdxClient 的 token 取得、expires_in − 300 s 提前更新、401 重取一次 token、請求逾時設定。
 """
 
 from __future__ import annotations
 
 import json
-import warnings
 from datetime import timedelta
 from pathlib import Path
 
@@ -32,22 +30,10 @@ from app.infrastructure.tdx_adapters import (
 from app.infrastructure.tdx_client import TdxClient, TdxError
 
 SAMPLES = Path(__file__).resolve().parents[1] / "fixtures" / "tdx_samples"
-NAMES = ("cms_static", "cms_live", "section", "vd_static")
-REAL = all((SAMPLES / f"{n}.json").is_file() for n in NAMES)
-SAMPLE_DIR = SAMPLES if REAL else SAMPLES / "provisional"
-SAMPLE_KIND = "真實樣本" if REAL else "暫定樣本"
-SAMPLE_ID = "real-sample" if REAL else "provisional-sample"
 
 
 def load(name: str):
-    return json.loads((SAMPLE_DIR / f"{name}.json").read_text(encoding="utf-8"))
-
-
-@pytest.fixture(scope="module", autouse=True)
-def announce_sample_kind():
-    if not REAL:
-        warnings.warn("TDX adapter 契約測試使用暫定樣本（T002 provisional，非 research R-2 驗證）", UserWarning,
-                      stacklevel=1)
+    return json.loads((SAMPLES / f"{name}.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="module")
@@ -57,42 +43,37 @@ def boards():
 
 # ---------- adapter：樣本 → 領域物件 ----------
 
-@pytest.mark.parametrize("kind", [SAMPLE_KIND], ids=[SAMPLE_ID])
-def test_cms_static_to_boards(boards, kind) -> None:
-    assert boards, kind
+def test_cms_static_to_boards(boards) -> None:
+    assert boards
     assert {b.highway for b in boards.values()} >= {"1", "2", "3", "5"}
     for b in boards.values():
         assert b.direction in (None, "N", "S", "E", "W")
         assert isinstance(b.km, float)
-    if not REAL:
-        b = boards["CMS-N1-N-108.5-M"]
-        assert (b.highway, b.elevated, b.direction, b.km, b.mainline) == ("1", False, "N", 108.5, True)
-        assert (b.lat, b.lon) == (24.6905, 120.9012)
-        assert b.section == "頭份–新竹系統"
-        h = boards["CMS-N1H-S-28.0-M-高架"]
-        assert (h.highway, h.elevated, h.level) == ("1", True, "elevated")
+    b = boards["CMS-N2-E-2.900-M"]
+    assert (b.highway, b.elevated, b.direction, b.km, b.mainline) == ("2", False, "E", 2.9, True)
+    # 高架以 RoadID 00001A 判定（真實 CMSID 無「-高架」字尾）
+    h = boards["CMS-N1-S-15.800-M"]
+    assert (h.highway, h.elevated, h.level) == ("1", True, "elevated")
 
 
-@pytest.mark.parametrize("kind", [SAMPLE_KIND], ids=[SAMPLE_ID])
-def test_cms_live_messages_and_data_time(boards, kind) -> None:
+def test_cms_live_messages_and_data_time(boards) -> None:
     body = load("cms_live")
     live = parse_cms_live(body, boards)
-    assert live.records, kind
+    assert live.records
     assert all(r.board.id in boards for r in live.records)
     assert live.data_time is not None
     assert live.data_time.utcoffset() == timedelta(hours=8)
     assert live.data_time.tzinfo == TAIPEI
-    if not REAL:
-        assert live.data_time.isoformat() == "2026-12-12T08:43:00+08:00"
-        texts = [r.text for r in live.records if r.board.id == "CMS-N3-S-29.5-M"]
-        assert texts == ["國3南向32K事故 外側車道封閉", "注意車距 減速慢行"]  # Messages 巢狀陣列逐則展開
-        assert {r.type for r in live.records} == {"0"}
+    # T001 定案：資料時間取根層 UpdateTime（各筆只有 DataCollectTime）
+    assert live.data_time.isoformat() == body["UpdateTime"]
+    n_msgs = sum(len(r["Messages"]) for r in body["CMSLives"] if r["CMSID"] in boards)
+    assert len(live.records) == n_msgs  # Messages 陣列逐則展開
 
 
 def test_cms_live_data_time_falls_back_to_record_max(boards) -> None:
     body = load("cms_live")
     body = {k: v for k, v in body.items() if k != "UpdateTime"}
-    recs = body["CMSLives"] if "CMSLives" in body else records(body, "cms_live")
+    recs = body["CMSLives"]
     recs[0] = {**recs[0], "UpdateTime": "2026-12-12T00:59:00Z"}  # UTC → 08:59 台北
     live = parse_cms_live(body, boards)
     assert live.data_time is not None
@@ -111,33 +92,31 @@ def test_cms_live_skips_inactive_boards_and_unknown_ids(boards) -> None:
     assert [(r.text, r.type) for r in live.records] == [("至新竹約 8 分", "1")]
 
 
-@pytest.mark.parametrize("kind", [SAMPLE_KIND], ids=[SAMPLE_ID])
-def test_sections_to_places(kind) -> None:
+def test_sections_to_places() -> None:
     secs = parse_sections(load("section"))
-    assert secs, kind
+    assert secs
     places = load_places(secs)
     assert set(places) == {"1", "2", "3", "5"}
-    if not REAL:
-        assert places["1"] == {"圓山": 23.4, "台北": 25.4, "新竹系統": 99.6, "新竹": 95.6}  # 高架 Section 不取
-        assert "港西端" not in places["2"]  # 聯絡道（RoadName 不符）排除
-        assert places["3"] == {"安坑": 31.1, "中和": 35.8}
+    # Section 起訖名稱不帶「交流道」字尾；同名取第一個出現的里程
+    assert places["1"] == {"基隆端": 0.0, "基隆": 1.1, "八堵": 2.6, "大華系統": 5.0, "五堵": 6.8, "汐止": 10.5}
+    assert places["5"] == {"南港系統": 0.0, "石碇": 4.0, "坪林交控": 14.7, "頭城": 30.3, "宜蘭": 38.6}
 
 
-@pytest.mark.parametrize("kind", [SAMPLE_KIND], ids=[SAMPLE_ID])
-def test_vds_to_polyline_anchors(boards, kind) -> None:
+def test_vds_to_polyline_anchors(boards) -> None:
     vds = parse_vds(load("vd_static"))
-    assert vds, kind
+    assert vds
     lines = load_polylines(vds, boards.values())
     assert lines
     for ln in lines:
         assert len(ln.points) >= 2
         assert [p[0] for p in ln.points] == sorted(p[0] for p in ln.points)
-    if not REAL:
-        keys = {(ln.highway, ln.elevated, ln.direction) for ln in lines}
-        assert ("1", False, "S") in keys and ("3", False, "S") in keys
-        hi = next(ln for ln in lines if ln.elevated)
-        assert [p[0] for p in hi.points] == [28.0, 30.0]  # VD＋主線高架看板
-        assert elevated_ranges(lines) == [(28.0, 30.0)]
+    keys = {(ln.highway, ln.elevated, ln.direction) for ln in lines}
+    assert keys == {("1", False, "S"), ("2", False, "E"), ("3", False, "S"), ("5", False, "S")}
+    # 樣本只有 1 塊高架看板、無高架 VD：不足 2 個錨點，不成高架折線
+    assert elevated_ranges(lines) == []
+    # 聯絡道 VD（000030「南港聯絡道」）不進國 3 折線
+    n3 = next(ln for ln in lines if ln.highway == "3")
+    assert 0.04 not in [p[0] for p in n3.points]
 
 
 def test_records_rejects_unknown_shape() -> None:

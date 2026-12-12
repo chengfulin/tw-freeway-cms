@@ -272,15 +272,17 @@ def wrap_sample(name: str, body: Any, records: list[dict], list_key: str | None)
         sample[list_key] = records
     else:
         sample = records
-    return {
-        "_sample": {
-            "dataset": name,
-            "endpoint": DATASETS[name],
-            "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"),
-            "note": "真實 TDX 回應截取（tools/tdx_smoke.py）；僅保留國 1／2／3／5 小樣本，不含 token 與憑證",
-        },
-        "body": sample,
+    meta = {
+        "dataset": name,
+        "endpoint": DATASETS[name],
+        "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "note": "真實 TDX 回應截取（tools/tdx_smoke.py）；僅保留國 1／2／3／5 小樣本，不含 token 與憑證",
     }
+    # 樣本一律為物件：保持 TDX 回應原形（adapter 可直接解析），中繼資料放 `_sample`（底線開頭，解析時略過）；
+    # 根為陣列的回應改放 `records` 鍵（adapter／測試載入點取第一個「物件陣列」值）
+    if isinstance(sample, dict):
+        return {"_sample": meta, **sample}
+    return {"_sample": meta, "records": sample}
 
 
 # ---------- 報告 ----------

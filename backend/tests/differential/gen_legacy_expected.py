@@ -8,8 +8,8 @@
 
 固定輸入：
 1. fixtures/prototype-v3/ 全部看板原文（EV[].src、BOARDS、scenario_boards）；交流道表取 HW。
-2. backend/tests/fixtures/tdx_samples/ 的 TDX 樣本訊息：真實樣本（T001）存在時優先，否則用
-   provisional/ 暫定樣本（T002）。輸出 `_inputs.tdx_samples.provisional` 標明來源，取得真實樣本後須重跑。
+2. backend/tests/fixtures/tdx_samples/ 的 TDX 真實樣本訊息（T001，tools/tdx_smoke.py 產生）；
+   樣本重新截取後須重跑本產生器並提交。
 3. 本檔手寫的邊界句（D-5 a～i 相關句型、排除字、別條國道、出入口、旅行時間…）。
 4. 幾何：Prototype 無座標，故以固定公式合成各國道各方向（國 1 另含高架）的折線錨點與情境 A–I
    的查詢座標（情境里程取自 SCN.pos）；折線與查詢點一併寫入期望檔，TS 測試自帶輸入、不依賴本檔。
@@ -116,10 +116,6 @@ def fixture_inputs() -> tuple[list[dict], dict[str, dict[str, float]]]:
 # ---------- 固定輸入：TDX 樣本 ----------
 
 def _records(body: Any) -> list[dict]:
-    if isinstance(body, dict) and "body" in body and "_sample" in body:
-        body = body["body"]
-    if isinstance(body, list):
-        return body
     for k, v in body.items():
         if not k.startswith("_") and isinstance(v, list) and v and isinstance(v[0], dict):
             return v
@@ -127,8 +123,7 @@ def _records(body: Any) -> list[dict]:
 
 
 def tdx_inputs(legacy: ModuleType) -> tuple[list[dict], dict[str, dict[str, float]], dict]:
-    real = all((TDX_SAMPLES / f"{n}.json").is_file() for n in ("cms_static", "cms_live", "section"))
-    base = TDX_SAMPLES if real else TDX_SAMPLES / "provisional"
+    base = TDX_SAMPLES
 
     def road_of(rec: dict) -> tuple[str, bool] | None:  # 同舊 road_of，來源改 JSON
         rid = str(rec.get("RoadID", ""))
@@ -176,7 +171,6 @@ def tdx_inputs(legacy: ModuleType) -> tuple[list[dict], dict[str, dict[str, floa
                 })
     meta = {
         "dir": str(base.relative_to(REPO)),
-        "provisional": not real,
         "files": {n: sha256_of(base / f"{n}.json") for n in ("cms_static", "cms_live", "section")},
     }
     return items, places, meta
@@ -411,7 +405,7 @@ def main() -> int:
         "legacy": {"file": "freeway_cms.py", "sha256": legacy_sha, "path_env": "LEGACY_FREEWAY_CMS_PATH"},
         "fixture": {"dir": "fixtures/prototype-v3", "files": fixture_sha},
         "tdx_samples": tdx_meta,
-        "regenerate": "T001 真實樣本取得後（tdx_samples.provisional=true 時）須重跑本產生器並提交",
+        "regenerate": "tdx_samples（T001 真實樣本）或 prototype-v3 fixture 變更後須重跑本產生器並提交",
         "generator": "backend/tests/differential/gen_legacy_expected.py",
     }
 
@@ -445,7 +439,7 @@ def main() -> int:
     OUT_GEOMETRY.write_text(json.dumps(geometry_out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"寫入 {OUT_BACKEND.relative_to(REPO)}")
     print(f"寫入 {OUT_GEOMETRY.relative_to(REPO)}")
-    print(f"TDX 樣本來源：{tdx_meta['dir']}（provisional={tdx_meta['provisional']}）")
+    print(f"TDX 樣本來源：{tdx_meta['dir']}")
     return 0
 
 

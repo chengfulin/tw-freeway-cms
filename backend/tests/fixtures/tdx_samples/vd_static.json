@@ -1,0 +1,475 @@
+{
+  "_sample": {
+    "dataset": "vd_static",
+    "endpoint": "/v2/Road/Traffic/VD/Freeway?$format=JSON",
+    "fetched_at": "2026-12-12T14:05:08+00:00",
+    "note": "真實 TDX 回應截取（tools/tdx_smoke.py）；僅保留國 1／2／3／5 小樣本，不含 token 與憑證"
+  },
+  "UpdateTime": "2026-12-12T00:21:01+08:00",
+  "UpdateInterval": 21600,
+  "SrcUpdateTime": "2026-12-12T00:05:25+08:00",
+  "SrcUpdateInterval": 86400,
+  "AuthorityCode": "NFB",
+  "LinkVersion": "25.12.1",
+  "VDs": [
+    {
+      "VDID": "VD-N1-S-0.000-M-RS",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000100000000C",
+          "Bearing": "SW",
+          "RoadDirection": "S",
+          "LaneNum": 2,
+          "ActualLaneNum": 2
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 1,
+      "PositionLon": 121.7357825,
+      "PositionLat": 25.123084,
+      "RoadID": "000010",
+      "RoadName": "國道1號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "基隆端",
+        "End": "基隆交流道"
+      },
+      "LocationMile": "0K+000"
+    },
+    {
+      "VDID": "VD-N1-S-0.700-M-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000100000040C",
+          "Bearing": "SW",
+          "RoadDirection": "S",
+          "LaneNum": 2,
+          "ActualLaneNum": 2
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 1,
+      "PositionLon": 121.7305891,
+      "PositionLat": 25.1177526,
+      "RoadID": "000010",
+      "RoadName": "國道1號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "基隆端",
+        "End": "基隆交流道"
+      },
+      "LocationMile": "0K+700"
+    },
+    {
+      "VDID": "VD-N1-S-0.990-N-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000101002000C",
+          "Bearing": "SW",
+          "RoadDirection": "S",
+          "LaneNum": 2,
+          "ActualLaneNum": 2
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 1,
+      "PositionLon": 121.7287269,
+      "PositionLat": 25.1157288,
+      "RoadID": "000010",
+      "RoadName": "國道1號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "基隆端",
+        "End": "基隆交流道"
+      },
+      "LocationMile": "0K+990"
+    },
+    {
+      "VDID": "VD-N1-S-1-I-WS-1B-基隆-匝道",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000101002000C",
+          "Bearing": "SW",
+          "RoadDirection": "S",
+          "LaneNum": 1,
+          "ActualLaneNum": 1
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 2,
+      "PositionLon": 121.7270831,
+      "PositionLat": 25.1152446,
+      "RoadID": "000010",
+      "RoadName": "國道1號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "基隆交流道",
+        "End": "八堵交流道"
+      },
+      "LocationMile": "1K+100"
+    },
+    {
+      "VDID": "VD-N3-S-0-I-ES-22-基金",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000301001010C",
+          "Bearing": "W",
+          "RoadDirection": "S",
+          "LaneNum": 1,
+          "ActualLaneNum": 1
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 2,
+      "PositionLon": 121.7160115,
+      "PositionLat": 25.1395816,
+      "RoadID": "000030",
+      "RoadName": "國道3號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "基金交流道",
+        "End": "瑪東系統交流道"
+      },
+      "LocationMile": "0K+000"
+    },
+    {
+      "VDID": "VD-N3-S-0-I-WS-21-基金",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000301001000C",
+          "Bearing": "SW",
+          "RoadDirection": "S",
+          "LaneNum": 1,
+          "ActualLaneNum": 1
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 2,
+      "PositionLon": 121.7135329,
+      "PositionLat": 25.1393315,
+      "RoadID": "000030",
+      "RoadName": "國道3號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "基金交流道",
+        "End": "瑪東系統交流道"
+      },
+      "LocationMile": "0K+000"
+    },
+    {
+      "VDID": "VD-N3-S-0.150-M-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000300000000C",
+          "Bearing": "SW",
+          "RoadDirection": "S",
+          "LaneNum": 2,
+          "ActualLaneNum": 2
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 1,
+      "PositionLon": 121.7130847,
+      "PositionLat": 25.1388196,
+      "RoadID": "000030",
+      "RoadName": "國道3號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "基金交流道",
+        "End": "瑪東系統交流道"
+      },
+      "LocationMile": "0K+150"
+    },
+    {
+      "VDID": "VD-N3-S-0.610-M-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000300000070C",
+          "Bearing": "W",
+          "RoadDirection": "S",
+          "LaneNum": 3,
+          "ActualLaneNum": 3
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 1,
+      "PositionLon": 121.7089364,
+      "PositionLat": 25.1370822,
+      "RoadID": "000030",
+      "RoadName": "國道3號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "基金交流道",
+        "End": "瑪東系統交流道"
+      },
+      "LocationMile": "0K+610"
+    },
+    {
+      "VDID": "VD-N2-E-0.000-M-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000200000000H",
+          "Bearing": "SW",
+          "RoadDirection": "E",
+          "LaneNum": 4,
+          "ActualLaneNum": 4
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 1,
+      "PositionLon": 121.2174218,
+      "PositionLat": 25.0657534,
+      "RoadID": "000020",
+      "RoadName": "國道2號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "桃園機場交流道",
+        "End": "大園交流道"
+      },
+      "LocationMile": "0K+000"
+    },
+    {
+      "VDID": "VD-N2-E-0.560-M-RS",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000200000000H",
+          "Bearing": "SW",
+          "RoadDirection": "E",
+          "LaneNum": 3,
+          "ActualLaneNum": 3
+        }
+      ],
+      "VDType": 2,
+      "LocationType": 1,
+      "DetectionType": 1,
+      "PositionLon": 121.2138458,
+      "PositionLat": 25.062413,
+      "RoadID": "000020",
+      "RoadName": "國道2號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "桃園機場交流道",
+        "End": "大園交流道"
+      },
+      "LocationMile": "0K+560"
+    },
+    {
+      "VDID": "VD-N2-E-0.800-N-Loop",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000201001020H",
+          "Bearing": "S",
+          "RoadDirection": "E",
+          "LaneNum": 3,
+          "ActualLaneNum": 3
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 1,
+      "PositionLon": 121.2131152,
+      "PositionLat": 25.0602936,
+      "RoadID": "000020",
+      "RoadName": "國道2號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "桃園機場交流道",
+        "End": "大園交流道"
+      },
+      "LocationMile": "0K+800"
+    },
+    {
+      "VDID": "VD-N2-E-1-I-SE-33-大園-匝道",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000201002010H",
+          "Bearing": "E",
+          "RoadDirection": "E",
+          "LaneNum": 2,
+          "ActualLaneNum": 2
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 2,
+      "PositionLon": 121.2123377,
+      "PositionLat": 25.0584775,
+      "RoadID": "000020",
+      "RoadName": "國道2號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "大園交流道",
+        "End": "大竹交流道"
+      },
+      "LocationMile": "0K+900"
+    },
+    {
+      "VDID": "VD-N3N-S-0.040-M-LOOP",
+      "SubAuthorityCode": "NFB-NR",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000301005010F",
+          "Bearing": "SE",
+          "RoadDirection": "S",
+          "LaneNum": 3,
+          "ActualLaneNum": 3
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 1,
+      "PositionLon": 121.6227771,
+      "PositionLat": 25.0471504,
+      "RoadID": "000030",
+      "RoadName": "南港聯絡道",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "環東交流道",
+        "End": "南港交流道"
+      },
+      "LocationMile": "0K+040"
+    },
+    {
+      "VDID": "VD-N5-S-0.191-M-LOOP",
+      "SubAuthorityCode": "NFB-PL",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000500000000A",
+          "Bearing": "E",
+          "RoadDirection": "S",
+          "LaneNum": 2,
+          "ActualLaneNum": 2
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 1,
+      "PositionLon": 121.625439,
+      "PositionLat": 25.034389,
+      "RoadID": "000050",
+      "RoadName": "國道5號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "南港系統交流道",
+        "End": "石碇交流道"
+      },
+      "LocationMile": "0K+191"
+    },
+    {
+      "VDID": "VD-N5-S-1.072-M-LOOP",
+      "SubAuthorityCode": "NFB-PL",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000500000100A",
+          "Bearing": "SE",
+          "RoadDirection": "S",
+          "LaneNum": 2,
+          "ActualLaneNum": 2
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 1,
+      "PositionLon": 121.632994,
+      "PositionLat": 25.031247,
+      "RoadID": "000050",
+      "RoadName": "國道5號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "南港系統交流道",
+        "End": "石碇交流道"
+      },
+      "LocationMile": "1K+072"
+    },
+    {
+      "VDID": "VD-N5-S-2.050-M-PS-LOOP",
+      "SubAuthorityCode": "NFB-PL",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000500000200A",
+          "Bearing": "SE",
+          "RoadDirection": "S",
+          "LaneNum": 2,
+          "ActualLaneNum": 2
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 1,
+      "PositionLon": 121.639295,
+      "PositionLat": 25.024655,
+      "RoadID": "000050",
+      "RoadName": "國道5號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "南港系統交流道",
+        "End": "石碇交流道"
+      },
+      "LocationMile": "2K+050"
+    },
+    {
+      "VDID": "VD-N5-S-3.178-M-LOOP",
+      "SubAuthorityCode": "NFB-PL",
+      "BiDirectional": 0,
+      "DetectionLinks": [
+        {
+          "LinkID": "0000500000300F",
+          "Bearing": "S",
+          "RoadDirection": "S",
+          "LaneNum": 2,
+          "ActualLaneNum": 2
+        }
+      ],
+      "VDType": 1,
+      "LocationType": 5,
+      "DetectionType": 1,
+      "PositionLon": 121.642974,
+      "PositionLat": 25.015304,
+      "RoadID": "000050",
+      "RoadName": "國道5號",
+      "RoadClass": 0,
+      "RoadSection": {
+        "Start": "南港系統交流道",
+        "End": "石碇交流道"
+      },
+      "LocationMile": "3K+178"
+    }
+  ]
+}

@@ -15,8 +15,8 @@ SAMPLES = Path(__file__).resolve().parents[1] / "fixtures" / "tdx_samples"
 
 
 def _sample_dir() -> Path:
-    """真實樣本（T001）存在時優先，否則用暫定樣本（T002）。"""
-    return SAMPLES if (SAMPLES / "section.json").is_file() else SAMPLES / "provisional"
+    """T001 真實 TDX 樣本（tools/tdx_smoke.py 截取）。"""
+    return SAMPLES
 
 
 def _records(name: str) -> list[dict]:
@@ -79,15 +79,18 @@ def test_road_of(road_id, road_name, expected):
 
 
 def test_road_of_on_tdx_section_sample():
-    """樣本中的 RoadName 字串（T001 真實樣本未就緒時為 T002 暫定樣本）：主線收、聯絡道排除。"""
+    """T001 真實樣本的 RoadName 字串：主線收、聯絡道排除。
+
+    真實 Section 全量無聯絡道紀錄；聯絡道案例取自 VD 靜態（000030「南港聯絡道」，冒煙另見 CMS 000030「港西聯絡道」）。
+    """
     kept, dropped = set(), set()
-    for r in _records("section"):
+    for r in _records("section") + _records("vd_static"):
         road = road_of(str(r.get("RoadID", "")), str(r.get("RoadName", "")))
         (kept if road else dropped).add((r["RoadID"], r["RoadName"]))
     assert ("000020", "國道2號") in kept
     assert ("000030", "國道3號") in kept
     assert ("000050", "國道5號") in kept
-    assert ("000020", "港西聯絡道") in dropped
+    assert ("000030", "南港聯絡道") in dropped
     assert all(name.startswith("國道") for _, name in kept)
 
 

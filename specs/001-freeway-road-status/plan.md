@@ -23,7 +23,7 @@
 
 **Project Type**: web application（`backend/`＋`frontend/`，單一映像部署）
 
-**Performance Goals**: 命中共用快取時查詢到結果 ≤ 2 s（SC-002；API p95 目標 < 150 ms）；資料延遲 ≤ 2 分鐘（SC-001）
+**Performance Goals**: 命中共用快取時查詢到結果 ≤ 2 s（SC-002；API p95 目標 < 150 ms）；資料延遲：後端於 TDX 發布新 UpdateTime 後 60 秒內取得、顯示至多落後 TDX 最新值一個發布步進（SC-001，D-13；上游本身延遲 4–6 分鐘）
 
 **Constraints**: TDX 金鑰只在伺服器（FR-007、§CP-2）；後端記憶體快取單實例（max-instances=1）；min-instances=0（控費，接受冷啟動）；免登入＋簡單速率限制（FR-008）；繁中 UI、RWD 手機優先；全部 AC 以測試替身（TDX、定位、時鐘、語音、storage）驗收，真實 TDX 只做冒煙
 

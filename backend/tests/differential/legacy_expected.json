@@ -15,15 +15,14 @@
    }
   },
   "tdx_samples": {
-   "dir": "backend/tests/fixtures/tdx_samples/provisional",
-   "provisional": true,
+   "dir": "backend/tests/fixtures/tdx_samples",
    "files": {
-    "cms_static": "90ae0fe57692ea78e2ae6bdbf587a7fd6f80e43135bcc4bf55a8a52ade62b0a9",
-    "cms_live": "2db6368857677590fc3161e10cd0ed01ffa5f2a437fb6bc92b18aa4dacc27c6c",
-    "section": "c381bd05b133c820ece409419688c471af0fbb8e38b29905a7b128201d34737e"
+    "cms_static": "b658aad4f0e3c5a69dc7ba1aed7854e699bbb2c0e4d1448e96bc26c94f4ad66a",
+    "cms_live": "8d2b236930ae8a1b697fe4c2ad8460e09acb04a6095048dbd5a94f61704e3f6b",
+    "section": "a211c412b44582b092e11febf6d0ce5159c691cc27296d5225cad7fb39192bed"
    }
   },
-  "regenerate": "T001 真實樣本取得後（tdx_samples.provisional=true 時）須重跑本產生器並提交",
+  "regenerate": "tdx_samples（T001 真實樣本）或 prototype-v3 fixture 變更後須重跑本產生器並提交",
   "generator": "backend/tests/differential/gen_legacy_expected.py"
  },
  "parse_mile": [
@@ -1213,127 +1212,171 @@
    ]
   },
   "tdx_samples": {
-   "places_source": "backend/tests/fixtures/tdx_samples/provisional/section.json",
+   "places_source": "backend/tests/fixtures/tdx_samples/section.json",
    "cases": [
     {
-     "id": "TDX:CMS-N1-N-108.5-M:0",
-     "raw": "國1北向106-100K壅塞 車速30以下",
-     "text": "國1北向106-100K壅塞 車速30以下",
-     "type": "0",
+     "id": "TDX:CMS-N1-S-0.000-M:0",
+     "raw": "用輔助駕駛系統時仍應注意車前狀態",
+     "text": "用輔助駕駛系統時仍應注意車前狀態",
+     "type": "6",
      "board": {
       "road": "1",
-      "dir": "N",
-      "km": 108.5,
+      "dir": "S",
+      "km": 0.0,
       "elevated": false
      },
-     "classify": "congestion",
+     "classify": "advisory",
      "interpret": {
       "road": "1",
       "road_label": "國1",
       "level": null,
-      "dir": "N",
-      "km_from": 106.0,
-      "km_to": 100.0,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
       "place": null
      }
     },
     {
-     "id": "TDX:CMS-N1-S-20.6-M:0",
-     "raw": "國1南向23-27K壅塞 車速20以下",
-     "text": "國1南向23-27K壅塞 車速20以下",
-     "type": "0",
+     "id": "TDX:CMS-N1-S-0.730-M:0",
+     "raw": "至 汐止 約 7分至 內湖 約11分",
+     "text": "至 汐止 約 7分至 內湖 約11分",
+     "type": "1",
      "board": {
       "road": "1",
       "dir": "S",
-      "km": 20.6,
+      "km": 0.73,
       "elevated": false
      },
-     "classify": "congestion",
+     "classify": "travel_time",
      "interpret": {
       "road": "1",
       "road_label": "國1",
       "level": null,
-      "dir": "S",
-      "km_from": 23.0,
-      "km_to": 27.0,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
       "place": null
      }
     },
     {
-     "id": "TDX:CMS-N1H-S-28.0-M-高架:0",
-     "raw": "汐五高架南向30.5K事故 佔用外側車道",
-     "text": "汐五高架南向30.5K事故 佔用外側車道",
-     "type": "0",
+     "id": "TDX:CMS-N1-S-7.450-M-汐止地磅站:0",
+     "raw": "上車繫緊安全帶 幸福平安一路在",
+     "text": "上車繫緊安全帶 幸福平安一路在",
+     "type": "6",
      "board": {
       "road": "1",
       "dir": "S",
-      "km": 28.0,
-      "elevated": true
+      "km": 7.45,
+      "elevated": false
      },
-     "classify": "incident",
+     "classify": "advisory",
      "interpret": {
       "road": "1",
       "road_label": "國1",
-      "level": "高架",
-      "dir": "S",
-      "km_from": 30.5,
-      "km_to": 30.5,
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
       "place": null
      }
     },
     {
-     "id": "TDX:CMS-N2-E-9.0-M:0",
-     "raw": "國2東向11K 故障車 佔用路肩",
-     "text": "國2東向11K 故障車 佔用路肩",
-     "type": "0",
+     "id": "TDX:CMS-N2-E-2.900-M:0",
+     "raw": "施工維護 4 - 8K外2 線施工請小心",
+     "text": "施工維護 4 - 8K外2 線施工請小心",
+     "type": "7",
      "board": {
       "road": "2",
       "dir": "E",
-      "km": 9.0,
+      "km": 2.9,
       "elevated": false
      },
-     "classify": "incident",
+     "classify": "work",
      "interpret": {
       "road": "2",
       "road_label": "國2",
       "level": null,
       "dir": "E",
-      "km_from": 11.0,
-      "km_to": 11.0,
+      "km_from": 4.0,
+      "km_to": 8.0,
       "place": null
      }
     },
     {
-     "id": "TDX:CMS-N3-S-29.5-M:0",
-     "raw": "國3南向32K事故 外側車道封閉",
-     "text": "國3南向32K事故 外側車道封閉",
-     "type": "0",
+     "id": "TDX:CMS-N2-E-7.450-M:0",
+     "raw": "施工維護 7 - 8K外2 線施工 小心",
+     "text": "施工維護 7 - 8K外2 線施工 小心",
+     "type": "7",
      "board": {
-      "road": "3",
-      "dir": "S",
-      "km": 29.5,
+      "road": "2",
+      "dir": "E",
+      "km": 7.45,
       "elevated": false
      },
-     "classify": "incident",
+     "classify": "work",
+     "interpret": {
+      "road": "2",
+      "road_label": "國2",
+      "level": null,
+      "dir": "E",
+      "km_from": 7.0,
+      "km_to": 8.0,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N2-E-10.360-M:0",
+     "raw": "14日23-6時封閉 (國3)南向中和至土城",
+     "text": "14日23-6時封閉 (國3)南向中和至土城",
+     "type": "7",
+     "board": {
+      "road": "2",
+      "dir": "E",
+      "km": 10.36,
+      "elevated": false
+     },
+     "classify": "work",
      "interpret": {
       "road": "3",
       "road_label": "國3",
       "level": null,
       "dir": "S",
-      "km_from": 32.0,
-      "km_to": 32.0,
+      "km_from": null,
+      "km_to": null,
       "place": null
      }
     },
     {
-     "id": "TDX:CMS-N3-S-29.5-M:1",
-     "raw": "注意車距 減速慢行",
-     "text": "注意車距 減速慢行",
-     "type": "0",
+     "id": "TDX:CMS-N3-S-0.620-M:0",
+     "raw": "14日23-6時封閉 (國3)南向中和至土城",
+     "text": "14日23-6時封閉 (國3)南向中和至土城",
+     "type": "7",
      "board": {
       "road": "3",
       "dir": "S",
-      "km": 29.5,
+      "km": 0.62,
+      "elevated": false
+     },
+     "classify": "work",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": "S",
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N3-S-1.410-M:0",
+     "raw": "上車請繫帶行車勿超速",
+     "text": "上車請繫帶行車勿超速",
+     "type": "6",
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 1.41,
       "elevated": false
      },
      "classify": "advisory",
@@ -1348,154 +1391,131 @@
      }
     },
     {
-     "id": "TDX:CMS-N3-S-31.0-M:0",
-     "raw": "前方32K事故 請減速",
-     "text": "前方32K事故 請減速",
-     "type": "0",
+     "id": "TDX:CMS-N3-S-4.320-M:0",
+     "raw": "生命無價 拒絕酒駕",
+     "text": "生命無價 拒絕酒駕",
+     "type": "6",
      "board": {
       "road": "3",
       "dir": "S",
-      "km": 31.0,
+      "km": 4.32,
       "elevated": false
      },
-     "classify": "incident",
+     "classify": "advisory",
      "interpret": {
       "road": "3",
       "road_label": "國3",
       "level": null,
-      "dir": "S",
-      "km_from": 32.0,
-      "km_to": 32.0,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
       "place": null
      }
     },
     {
-     "id": "TDX:CMS-N5-S-14.2-M:0",
-     "raw": "國5南向18.4K事故 佔用外側車道",
-     "text": "國5南向18.4K事故 佔用外側車道",
-     "type": "0",
+     "id": "TDX:CMS-N5-S-0.185-M:0",
+     "raw": "石碇南入匝道施工小心右側匯入來車",
+     "text": "石碇南入匝道施工小心右側匯入來車",
+     "type": "6",
      "board": {
       "road": "5",
       "dir": "S",
-      "km": 14.2,
+      "km": 0.185,
       "elevated": false
      },
-     "classify": "incident",
+     "classify": "work",
      "interpret": {
       "road": "5",
       "road_label": "國5",
       "level": null,
       "dir": "S",
-      "km_from": 18.4,
-      "km_to": 18.4,
+      "km_from": 4.0,
+      "km_to": 4.0,
+      "place": "石碇"
+     }
+    },
+    {
+     "id": "TDX:CMS-N5-S-1.049-M:0",
+     "raw": "加快車速",
+     "text": "加快車速",
+     "type": "6",
+     "board": {
+      "road": "5",
+      "dir": "S",
+      "km": 1.049,
+      "elevated": false
+     },
+     "classify": "advisory",
+     "interpret": {
+      "road": "5",
+      "road_label": "國5",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N5-S-1.747-M:0",
+     "raw": "保持車間距",
+     "text": "保持車間距",
+     "type": "6",
+     "board": {
+      "road": "5",
+      "dir": "S",
+      "km": 1.7469999999999999,
+      "elevated": false
+     },
+     "classify": "advisory",
+     "interpret": {
+      "road": "5",
+      "road_label": "國5",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
       "place": null
      }
     }
    ],
    "build_events": [
     {
-     "category": "incident",
-     "road": "1",
-     "level": "高架",
-     "dir": "S",
-     "km_from": 30.5,
-     "km_to": 30.5,
-     "place": null,
-     "text": "汐五高架南向30.5K事故 佔用外側車道",
-     "boards": 1
-    },
-    {
-     "category": "incident",
-     "road": "2",
-     "level": null,
-     "dir": "E",
-     "km_from": 11.0,
-     "km_to": 11.0,
-     "place": null,
-     "text": "國2東向11K 故障車 佔用路肩",
-     "boards": 1
-    },
-    {
-     "category": "incident",
-     "road": "3",
-     "level": null,
-     "dir": "S",
-     "km_from": 32.0,
-     "km_to": 32.0,
-     "place": null,
-     "text": "國3南向32K事故 外側車道封閉",
-     "boards": 2
-    },
-    {
-     "category": "incident",
+     "category": "work",
      "road": "5",
      "level": null,
      "dir": "S",
-     "km_from": 18.4,
-     "km_to": 18.4,
-     "place": null,
-     "text": "國5南向18.4K事故 佔用外側車道",
+     "km_from": 4.0,
+     "km_to": 4.0,
+     "place": "石碇",
+     "text": "石碇南入匝道施工小心右側匯入來車",
      "boards": 1
     },
     {
-     "category": "congestion",
-     "road": "1",
+     "category": "work",
+     "road": "2",
      "level": null,
-     "dir": "N",
-     "km_from": 106.0,
-     "km_to": 100.0,
+     "dir": "E",
+     "km_from": 4.0,
+     "km_to": 8.0,
      "place": null,
-     "text": "國1北向106-100K壅塞 車速30以下",
-     "boards": 1
-    },
-    {
-     "category": "congestion",
-     "road": "1",
-     "level": null,
-     "dir": "S",
-     "km_from": 23.0,
-     "km_to": 27.0,
-     "place": null,
-     "text": "國1南向23-27K壅塞 車速20以下",
-     "boards": 1
+     "text": "施工維護 4 - 8K外2 線施工請小心",
+     "boards": 2,
+     "merged": 2
     }
    ],
    "near_places": [
     {
-     "road": "1",
-     "km_from": 30.5,
-     "km_to": 30.5,
-     "result": "台北"
+     "road": "5",
+     "km_from": 4.0,
+     "km_to": 4.0,
+     "result": "石碇"
     },
     {
      "road": "2",
-     "km_from": 11.0,
-     "km_to": 11.0,
-     "result": "南桃園"
-    },
-    {
-     "road": "3",
-     "km_from": 32.0,
-     "km_to": 32.0,
-     "result": "安坑"
-    },
-    {
-     "road": "5",
-     "km_from": 18.4,
-     "km_to": 18.4,
-     "result": "坪林"
-    },
-    {
-     "road": "1",
-     "km_from": 106.0,
-     "km_to": 100.0,
-     "result": "新竹系統"
-    },
-    {
-     "road": "1",
-     "km_from": 23.0,
-     "km_to": 27.0,
-     "result": "圓山–台北"
+     "km_from": 4.0,
+     "km_to": 8.0,
+     "result": "大竹–機場系統"
     }
    ]
   },

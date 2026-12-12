@@ -76,11 +76,9 @@
         "reviewed": true,
         "committed": true,
         "open_tasks": [
-          "T001",
-          "T118",
-          "T123"
+          "T118"
         ],
-        "open_reason": "需使用者 TDX 金鑰（T001、T123）；webkit 本機環境受阻（T118）"
+        "open_reason": "webkit／iphone14 本機 Playwright WebKit 受阻（T118）"
       }
     }
   },

@@ -80,7 +80,7 @@ APP_ENV=development TDX_CLIENT_ID=... TDX_CLIENT_SECRET=... uv run uvicorn app.m
 curl -s localhost:8080/api/v1/highways | jq '.highways[] | {id, n: (.interchanges|length), maxKm}'
 curl -s localhost:8080/api/v1/highways/1/status | jq '{dataTime, events: (.events|length)}'
 ```
-預期：四條國道交流道數 > 0、國 5 `maxKm` ≈ 54.2、`dataTime` 與現在差 ≤ 2 分鐘（SC-001）；log 無 token。交流道里程與 fixture 不符時登記偏離，不改資料（research R-11）。
+預期：四條國道交流道數 > 0、國 5 `maxKm` ≈ 54.2、`dataTime` 等於 TDX 當下根層 `UpdateTime` 或至多落後一個發布步進（SC-001，D-13；TDX 上游本身延遲約 4–6 分鐘）；log 無 token。交流道里程與 fixture 不符時登記偏離，不改資料（research R-11、D-14）；交流道清單不含服務區、休息站、高公局、轉接道、「高架…端」（D-14）。
 
 ## 8. 部署（Cloud Run）
 

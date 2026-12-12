@@ -16,7 +16,7 @@ SAMPLES = Path(__file__).resolve().parents[1] / "fixtures" / "tdx_samples"
 
 
 def _sample_dir() -> Path:
-    return SAMPLES if (SAMPLES / "section.json").is_file() else SAMPLES / "provisional"
+    return SAMPLES
 
 
 def _records(name: str) -> list[dict]:
@@ -60,9 +60,12 @@ def test_load_places_from_tdx_sample():
     ]
     places = load_places(rows)
     assert set(places) == {"1", "2", "3", "5"}
-    assert places["1"]["圓山"] == pytest.approx(23.4)
-    assert "五股轉接道" not in places["1"]  # 高架 Section
-    assert "港西端" not in places["2"]  # 聯絡道
+    # T001 真實樣本（Section 起訖名稱不帶「交流道」字尾；同名取第一個出現的里程）
+    assert places["1"]["基隆端"] == pytest.approx(0.0)
+    assert places["1"]["八堵"] == pytest.approx(2.6)
+    assert places["2"]["機場系統"] == pytest.approx(8.6)
+    assert places["3"]["汐止系統"] == pytest.approx(10.9)
+    assert places["5"]["頭城"] == pytest.approx(30.3)
 
 
 # ---------- near_places ----------

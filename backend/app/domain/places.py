@@ -9,6 +9,15 @@ from app.domain.mileage import parse_mile, road_of
 from app.domain.models import HIGHWAYS, SectionRecord
 
 _RE_NOT_INTERCHANGE = re.compile(r"轉接道|高架")
+# 起迄選單排除的非出入口點（spec 偏離 D-14）：服務區、休息站、轉接道／轉接一二…、高公局、「高架…端」。
+# 保留「XX系統」、國道端點（基隆端、高雄端、大鵬灣端…）與「坪林交控」。只作用於選單輸出；看板判讀與
+# near_places 仍用全量 places（SC-005）。
+_RE_NOT_MENU_STOP = re.compile(r"服務區|休息站|轉接|高公局|^高架.*端$")
+
+
+def is_menu_interchange(name: str) -> bool:
+    """交流道名稱是否列入起迄選單（D-14）。"""
+    return not _RE_NOT_MENU_STOP.search(name.strip())
 
 
 def load_places(sections: Iterable[SectionRecord]) -> dict[str, dict[str, float]]:
