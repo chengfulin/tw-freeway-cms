@@ -1,0 +1,17 @@
+{
+  "repo": "chengfulin/sdd-baseline",
+  "head_commit": "fb34a5a2b57836fc19e77bedd1a836baf195cb67",
+  "constitution_version": "5.7.0",
+  "tech_standards_version": "1.4.0",
+  "fetched_at": "2026-11-17T10:22:58Z",
+  "files": {
+    "README.md": "371df4686546d406bb6bd7b947a6d054a776c4f9",
+    "constitution-api.md": "4cd6b64141386d521f4a473ee08346a488a477a8",
+    "constitution-deployment.md": "f4e90a34354ef0ab83aa86fc9e188763edb7929c",
+    "constitution-frontend.md": "294d99d22189adc28f935be4ea31e1989c7be81c",
+    "constitution-microservice.md": "ef5f31f3d3af2c5573e08e84c8f255c6c332ff63",
+    "constitution-shell.md": "d8ffdfbcfad67c659c838d2de4c6239f284cdf56",
+    "constitution.md": "34d521f1ace7f3b4837dd81f261e3c90da2f4716",
+    "tech-standards.md": "b886e7544d3745ac666a4479195b19415b81b32c"
+  }
+}

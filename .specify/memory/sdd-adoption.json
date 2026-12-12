@@ -1,0 +1,10 @@
+{
+  "baseline_repo": "chengfulin/sdd-baseline",
+  "baseline_version": "5.7.0",
+  "baseline_commit": "fb34a5a2b57836fc19e77bedd1a836baf195cb67",
+  "adoption_phase": 1,
+  "app_type": "frontend-web+api",
+  "risk_tier": "Standard",
+  "loaded_docs": ["constitution.md", "constitution-frontend.md", "constitution-api.md", "constitution-deployment.md"],
+  "adopted_at": "2026-12-12T00:00:00Z"
+}
