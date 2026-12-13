@@ -38,3 +38,6 @@
 | 6 | 已知小項（審查延後）：request log `data_age_sec` 以系統時鐘計算未用注入 Clock；geometry 304 未帶 `Vary: Accept-Encoding`、gzip／非 gzip 共用強 ETag | 已知、可延後 |
 | 7 | AC-P19 spec 例值 32.2→32.4→32.6K，fixture 起點 31.2K 實測 31.4→31.6→31.8K（步進一致） | 文字例值差異，建議 SA 校正 |
 | 8 | health 回應 upstream 含 `lastError` 欄位，openapi 未列（允許額外屬性） | 建議補契約 |
+| 9 | 事件 id 含里程範圍（code review 2026-12-13）：`event_id = sha1(…|lo|hi)`（data-model 定義，backend/app/domain/events.py:90-94）。持續中的事件只要範圍變動（如壅塞 31–34K 延長為 31–35K）就換 id，前端判為新事件：卡片閃底色（FR-017）、自動播報唸為新狀況（FR-048）、已展開的卡被收合（FR-040）。實作符合 data-model 但違背上述 FR 的意圖，需決定 id 規則（例如去掉 lo／hi、改以類別＋方向＋起點交流道判定延續） | 待 SA 決策 |
+| 10 | 單點事件不併入重疊的同類範圍事件（code review 2026-12-13）：如「32K 事故」與「31–34K 事故」列為兩張卡（backend/app/domain/events.py:146-147）。照搬舊工具行為（FR-004 以舊工具為基準），與 FR-005「里程範圍重疊的同類事件 MUST 合併成一筆」字面衝突，需決定以哪條為準 | 待 SA 決策 |
+| 11 | code review 2026-12-13 已修正三項（未改 spec）：(1) 後端回 `staleFromCache=true`（TDX 取數失敗、沿用舊快取）時前端未顯示「更新失敗」標示——改為視同更新失敗（FR-015），初次載入時顯示快取資料並標示；(2) 前端取數無逾時，行動網路半開連線時結果頁永遠停在更新中——加 20 秒逾時，逾時視同取得失敗（FR-055）；(3) 限流無條件信任 `X-Forwarded-For`（§DEP-7）——改由 `TRUSTED_PROXY_HOPS` 外部化，Cloud Run 部署須設 1。建議回寫 spec：FR-055 補「取數逾時（20 秒）視同取得失敗」或新增 G 項；`TRUSTED_PROXY_HOPS` 屬部署設定，記於 quickstart／research | 已修正；須重新部署才生效；spec 待回寫 |
