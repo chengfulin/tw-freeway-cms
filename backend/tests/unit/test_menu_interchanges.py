@@ -68,7 +68,7 @@ def test_interpretation_still_matches_full_place_names():
 
 
 def test_near_places_uses_menu_interchanges_only():
-    """D-16：事件位置的最近交流道只取選單交流道（服務區、高公局等不取）。"""
+    """002 CR-02：事件位置的最近交流道只取選單交流道（服務區、高公局等不取）。"""
     assert near_places(HW1, 55.0, 34.5) == ("內壢", "五股")
     # 33–35K 都屬五股路段：只標「五股」（使用者實機回報 2026-12-13）
     assert near_places(HW1, 33.0, 35.0) == ("五股", None)

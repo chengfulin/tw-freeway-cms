@@ -57,7 +57,8 @@ KNOWN_DEVIATIONS: dict[str, tuple[str, str]] = {
     "event.level_surface": (
         "D-5 j", "國 1 看板訊息未寫層別、事件里程與高架段重疊者判為平面（舊檔層別為 None）；不看看板是否高架"),
     "event.segment_merge": (
-        "D-17", "同類型、同國道、同方向、同層別且涵蓋同一交流道區間者合併（含單點事件）；舊檔只併範圍重疊、單點不併"),
+        "002 CR-03", "同類型、同國道、同方向、同層別且涵蓋同一交流道區間者合併（含單點事件）；"
+                     "舊檔只併範圍重疊、單點不併"),
     "event.travel_order": (
         "D-5 k", "事件 km_from／km_to 依行進方向排序（北／西向遞減，南／東向與雙向遞增）；舊檔保留首筆原文順序"),
 }
@@ -275,7 +276,12 @@ def test_build_events_matches_legacy_except_known_deviations(group):
     by_member = {c.member: c for c in cands}
     stops = {hw: menu_stops(t) for hw, t in places.items()}
     new_groups = merge_candidates(cands, stops)
-    if len(new_groups) != len(merge_candidates(cands)):  # 舊合併（stops=None）為基準
+    old_groups = merge_candidates(cands)  # 舊合併（stops=None）為基準
+    # 002 CR-03 只增不減：每個舊群整群落在同一個新群內，此已知差異不得掩蓋其他分組變化
+    group_of = {m: i for i, g in enumerate(new_groups) for m in g.members}
+    for g in old_groups:
+        assert len({group_of[m] for m in g.members}) == 1, g.members
+    if len(new_groups) != len(old_groups):
         used["event.segment_merge"] += 1
     want = []
     for g in new_groups:  # merge_candidates 已依行進方向排序（D-5 k）
@@ -330,7 +336,7 @@ def test_known_deviations_cover_boundary_cases():
     (g,) = merge_candidates([Candidate("congestion", "1", None, "N", 100.0, 106.0, None, "t", 0)])
     assert (g.km_from, g.km_to) == (106.0, 100.0)
     hit.add("event.travel_order")
-    # D-17：同交流道區間的單點事件併入範圍事件（舊規則為兩筆）
+    # 002 CR-03：同交流道區間的單點事件併入範圍事件（舊規則為兩筆）
     pair = [Candidate("accident", "1", None, "S", 31.0, 34.0, None, "31-34K 事故", 0),
             Candidate("accident", "1", None, "S", 32.0, 32.0, None, "32K 事故", 1)]
     assert len(merge_candidates(pair)) == 2

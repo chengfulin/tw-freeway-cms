@@ -789,7 +789,7 @@ export const SCREENS: ScreenDef[] = [
       await page.getByLabel('終點里程').fill('15')
       await page.locator('[data-region="km-form"]').getByRole('button', { name: '查詢', exact: true }).click()
       await result(page)
-      await expect(page.locator('[data-region="events"] article .ev-cat')).toHaveText(['事故', '壅塞']) // D-17：E14＋E15 合併
+      await expect(page.locator('[data-region="events"] article .ev-cat')).toHaveText(['事故', '壅塞']) // 002 CR-03：E14＋E15 合併
     },
     regions: S3,
     texts: ['國 5 南向 15–30K'],

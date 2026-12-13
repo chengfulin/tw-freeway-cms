@@ -287,7 +287,7 @@ describe('routeView 國 5 南向 15–30K (S3-21)', () => {
     expect([z.direction, z.lo, z.hi, z.inc, z.startKm, z.endKm]).toEqual(['S', 15, 30, true, 15, 30])
     expect(z.span).toEqual({ kind: 'km', lo: 15, hi: 30 })
   })
-  it('事故 1、壅塞 1 (AC-P28；D-17 E14＋E15 同屬坪林~頭城區間合併)', () => {
+  it('事故 1、壅塞 1 (AC-P28；002 CR-03 E14＋E15 同屬坪林~頭城區間合併)', () => {
     expect(v.counts).toEqual({ accident: 1, obstacle: 0, congestion: 1, work: 0, weather: 0 })
     expect(v.zones[0]!.visible.map((e) => e.category)).toEqual(['accident', 'congestion'])
   })

@@ -8,7 +8,7 @@
 - D-5 j：國 1 看板訊息未寫層別（判讀 level 為 None）、事件里程區間與高架段（elevatedRanges）重疊者判為平面。
   不看看板本身是否高架：同一則「國1…」訊息在平面與高架看板上判讀結果相同，不因合併鍵含 level 而拆成兩筆。
 - D-5 k：事件 km_from／km_to 依行進方向排序（北／西向遞減，南／東向與方向不明（雙向）遞增；data-model）。
-- D-17：同類型、同國道、同方向、同層別且涵蓋同一交流道區間（places.sections_of）的訊息合併為一筆，
+- 002 CR-03：同類型、同國道、同方向、同層別且涵蓋同一交流道區間（places.sections_of）的訊息合併為一筆，
   單點事件也參與（舊檔單點不併入範圍事件）；範圍重疊（舊檔規則）仍合併。事件 id 以下游端交流道區間為錨點，
   不含里程，範圍伸縮不換 id。未給交流道表時（stops=None）合併行為與舊檔相同。
 """
@@ -90,7 +90,7 @@ def is_event_candidate(msg: BoardMessage) -> bool:
 
 
 def event_id(category: str, highway: str, direction: str | None, level: Level, anchor: str) -> str:
-    """sha1(category|highway|direction|level|anchor) 前 12 碼（D-17）。anchor 為下游端交流道區間
+    """sha1(category|highway|direction|level|anchor) 前 12 碼（002 CR-03）。anchor 為下游端交流道區間
     （section_label，如「五股~林口」）；國道無交流道表時為「lo|hi」（取到 0.1 km）。"""
     key = f"{category}|{highway}|{direction or ''}|{level or ''}|{anchor}"
     return hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
@@ -130,7 +130,7 @@ class MergedGroup:
     text: str
     members: list[Any] = field(default_factory=list)
     merged: int = 1  # 併入的同鍵訊息組數（含自己）；未併為 1
-    sections: frozenset[int] = frozenset()  # 涵蓋的交流道區間（D-17；未給交流道表時為空）
+    sections: frozenset[int] = frozenset()  # 涵蓋的交流道區間（002 CR-03；未給交流道表時為空）
 
 
 def merge_candidates(cands: Iterable[Candidate],
@@ -139,7 +139,7 @@ def merge_candidates(cands: Iterable[Candidate],
 
     stops 為 None（舊檔規則）：同 (category, highway, level, direction) 的範圍事件依 lo 排序，lo ≤ 前一筆 hi 者
     再併，原文取範圍最長者；單點事件不參與範圍合併。
-    stops 給定（D-17）：同 (category, highway, level, direction) 者，涵蓋交流道區間有交集或範圍重疊即併（遞移），
+    stops 給定（002 CR-03）：同 (category, highway, level, direction) 者，涵蓋交流道區間有交集或範圍重疊即併（遞移），
     單點也參與；該國道無交流道表時只用範圍重疊。里程取聯集，原文取範圍最長者（同長取先出現者）。
     輸出的 km_from／km_to 依行進方向排序（D-5 k；舊檔保留首筆原文順序）。"""
     by_key: dict[tuple, MergedGroup] = {}

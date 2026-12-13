@@ -5,7 +5,7 @@ summary 須與 fixtures/prototype-v3/events.json 相同。已裁決的差異：
 - D-8：E10 依原文「國3南向39-41K」判為 39.0–41.0（Prototype 假資料 39.2 不採）。
 - D-5 j：E4、E6、E8 為平面（國 1 高架段內、原文未寫層別）。
 - D-5 k：kmFrom／kmTo 依行進方向排序（北／西向遞減）。
-- D-17：E14（國5南向15-17.5K）與 E15（26-29.5K）同屬坪林~頭城交流道區間，合併為一筆 15–29.5K（坪林–頭城），
+- 002 CR-03：E14（國5南向15-17.5K）與 E15（26-29.5K）同屬坪林~頭城交流道區間，合併為一筆 15–29.5K（坪林–頭城），
   2 面看板，摘要取範圍較長的 E15。
 N1（late，新出現事件）預設不出 fixture；本檔以 include_late=True 的 transport 驗證其判讀。
 """
@@ -29,7 +29,7 @@ EV_RAW = json.loads((FIX / "events.json").read_text(encoding="utf-8"))["data"]
 
 
 def _merge_d17(evs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """D-17：E14＋E15 → 一筆（其餘不變）。"""
+    """002 CR-03：E14＋E15 → 一筆（其餘不變）。"""
     by_id = {e["id"]: e for e in evs}
     e14, e15 = by_id["E14"], by_id["E15"]
     merged = {**e15, "id": "E14+E15", "m": [e14["m"][0], e15["m"][-1]], "loc": [e14["loc"][0], e15["loc"][0]],
