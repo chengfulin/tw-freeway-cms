@@ -65,5 +65,10 @@ def test_interpretation_still_matches_full_place_names():
     b = Board(id="b", highway="1", elevated=False, direction="S", km=30.0, mainline=True, lat=0.0, lon=0.0)
     w = interpret("五股轉接道至中壢服務區 壅塞", b, {"1": HW1})
     assert (w.km_from, w.km_to) == (32.1, 55.1)
-    # 「最近交流道」仍以全量表計算（舊工具規則：不取轉接道／高架；服務區、高公局照取）
-    assert near_places(HW1, 55.0, 34.5) == ("中壢服務區", "高公局")
+
+
+def test_near_places_uses_menu_interchanges_only():
+    """D-16：事件位置的最近交流道只取選單交流道（服務區、高公局等不取）。"""
+    assert near_places(HW1, 55.0, 34.5) == ("內壢", "五股")
+    # 33–35K 都屬五股路段：只標「五股」（使用者實機回報 2026-12-13）
+    assert near_places(HW1, 33.0, 35.0) == ("五股", None)
