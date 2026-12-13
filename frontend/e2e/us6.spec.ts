@@ -19,7 +19,7 @@ const COMMUTE = `/route?hw=3&from=${enc('木柵')}&to=${enc('安坑')}`
 
 /** AC-P24 新增的主範圍壅塞（N1，同 tests/fixtures/api-snapshots/status-3-late.json）。 */
 const N1: ApiEvent = {
-  id: 'cec9237b2069',
+  id: '3eff3a570e39',
   category: 'congestion',
   highway: '3',
   direction: 'S',

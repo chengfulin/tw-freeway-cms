@@ -105,20 +105,54 @@ def test_southbound_travel_order():
     assert (ev.km_from, ev.km_to) == (23.0, 27.0)
 
 
-def test_disjoint_ranges_do_not_merge():
+def test_ranges_in_different_sections_do_not_merge():
+    """D-17：不重疊、也不共享交流道區間（15–16K 屬汐止系統~東湖／東湖~內湖，24–25K 屬圓山~台北）→ 兩筆。"""
     evs = build_events(msgs(
-        (board("1", "S", 10.0), "國1南向15-18K壅塞"),
-        (board("1", "S", 12.0), "國1南向20-24K壅塞"),
+        (board("1", "S", 10.0), "國1南向15-16K壅塞"),
+        (board("1", "S", 12.0), "國1南向24-25K壅塞"),
     ), PLACES)
     assert len(evs) == 2
 
 
-def test_point_event_does_not_join_range_merge():
-    evs = build_events(msgs(
+def test_disjoint_ranges_in_same_section_merge():
+    """D-17：不重疊但同屬一個交流道區間（內湖 17~圓山 23.4）→ 一筆，里程取聯集。"""
+    (ev,) = build_events(msgs(
+        (board("1", "S", 10.0), "國1南向18-19K壅塞"),
+        (board("1", "S", 12.0), "國1南向21-22K壅塞"),
+    ), PLACES)
+    assert (ev.km_from, ev.km_to) == (18.0, 22.0)
+    assert len(ev.sources) == 2
+
+
+def test_point_event_joins_range_in_same_section():
+    """D-17（handback #10）：單點事件與涵蓋同一交流道區間的範圍事件合併（舊檔不併）。"""
+    (ev,) = build_events(msgs(
         (board("1", "N", 108.5), "國1北向106-100K壅塞"),
         (board("1", "N", 104.0), "國1北向103K壅塞"),
     ), PLACES)
-    assert sorted((e.km_from, e.km_to) for e in evs) == [(103.0, 103.0), (106.0, 100.0)]
+    assert (ev.km_from, ev.km_to) == (106.0, 100.0)
+    assert len(ev.sources) == 2
+    assert ev.text == "國1北向106-100K壅塞"  # 原文取範圍最長者
+
+
+def test_range_ending_on_interchange_does_not_reach_next_section():
+    """D-17：範圍端點恰在交流道上不跨到另一側。頭份–新竹系統與新竹–竹北 之間隔著新竹系統~新竹 一整段，
+    若端點算進兩側就會經由該段相連而合併；只算有正長度重疊的區間 → 兩筆。"""
+    evs = build_events(msgs(
+        (board("1", "N", 112.0), "國1北向110.4-99.6K壅塞"),
+        (board("1", "N", 97.0), "國1北向95.6-91.2K壅塞"),
+    ), PLACES)
+    assert len(evs) == 2
+
+
+def test_point_on_interchange_belongs_to_both_sections():
+    """D-17：單點恰在交流道（新竹系統 99.6K）上時同屬兩側區間，與兩側的範圍事件都可合併。"""
+    (ev,) = build_events(msgs(
+        (board("1", "N", 112.0), "國1北向105-100K事故"),
+        (board("1", "N", 101.0), "國1北向99.6K事故"),
+        (board("1", "N", 99.0), "國1北向99-97K事故"),
+    ), PLACES)
+    assert (ev.km_from, ev.km_to) == (105.0, 97.0)
 
 
 def test_different_category_level_or_direction_do_not_merge():
@@ -209,15 +243,40 @@ def test_same_text_on_surface_and_elevated_boards_not_split():
 # ---------- id ----------
 
 def test_event_id_formula():
-    expected = hashlib.sha1(b"accident|1|N||96.0|96.0").hexdigest()[:12]
-    assert event_id("accident", "1", "N", None, 96.0, 96.0) == expected
+    expected = hashlib.sha1("accident|1|N||新竹~新竹系統".encode()).hexdigest()[:12]
+    assert event_id("accident", "1", "N", None, "新竹~新竹系統") == expected
     expected = hashlib.sha1(b"work|1|S|elevated|38.0|40.0").hexdigest()[:12]
-    assert event_id("work", "1", "S", "elevated", 40.0, 38.0) == expected  # lo／hi 與行進順序無關
+    assert event_id("work", "1", "S", "elevated", "38.0|40.0") == expected
 
 
-def test_event_id_rounds_to_100m():
-    assert event_id("congestion", "3", "S", None, 39.04, 41.0) == event_id("congestion", "3", "S", None, 39.0, 41.0)
-    assert event_id("congestion", "3", "S", None, 39.2, 41.0) != event_id("congestion", "3", "S", None, 39.0, 41.0)
+def _id(*rows):
+    (ev,) = build_events(msgs(*rows), PLACES)
+    return ev.id
+
+
+def test_event_id_anchored_at_downstream_section():
+    """D-17：id 錨點為行進方向下游端的交流道區間；北向取里程小的一端。"""
+    assert _id((board("1", "N", 108.5), "國1北向106-100K壅塞")) == event_id(
+        "congestion", "1", "N", None, "新竹系統~頭份")
+    assert _id((board("1", "S", 20.0), "國1南向23-27K壅塞")) == event_id(
+        "congestion", "1", "S", None, "台北~三重")
+
+
+def test_event_id_stable_when_queue_grows_upstream():
+    """D-17（handback #9）：壅塞往上游延伸（31–34K → 28–34K），下游端區間不變 → id 不變。"""
+    a = _id((board("3", "S", 25.0), "國3南向32-34K壅塞"))
+    b = _id((board("3", "S", 25.0), "國3南向28-34K壅塞"))
+    assert a == b
+
+
+def test_event_id_changes_when_downstream_end_moves_to_another_section():
+    a = _id((board("3", "S", 25.0), "國3南向32-34K壅塞"))  # 安坑~中和
+    b = _id((board("3", "S", 25.0), "國3南向32-37K壅塞"))  # 中和~土城
+    assert a != b
+
+
+def test_event_id_point_on_interchange_takes_downstream_side():
+    assert _id((board("1", "N", 101.0), "國1北向99.6K事故")) == event_id("accident", "1", "N", None, "新竹~新竹系統")
 
 
 def test_e10_mileage_follows_text():
@@ -230,7 +289,7 @@ def test_event_id_stable_across_builds():
     rows = ((board("1", "N", 98.6), "國1北向96K事故 佔用內側車道"),)
     (a,) = build_events(msgs(*rows), PLACES)
     (b,) = build_events(msgs(*rows), PLACES)
-    assert a.id == b.id == event_id("accident", "1", "N", None, 96.0, 96.0)
+    assert a.id == b.id == event_id("accident", "1", "N", None, "新竹~新竹系統")
     assert len(a.id) == 12
 
 

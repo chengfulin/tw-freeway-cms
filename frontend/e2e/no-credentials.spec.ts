@@ -86,7 +86,7 @@ test('US1 / US4 route queries: same-origin, no Authorization, no credentials in 
   await page.getByLabel('終點里程').fill('15')
   await km.getByRole('button', { name: '查詢', exact: true }).click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('國 5 南向 15–30K')
-  await expect(page.locator('[data-region="events"] article')).toHaveCount(3)
+  await expect(page.locator('[data-region="events"] article')).toHaveCount(2) // D-17：E14＋E15 合併
   expect(rec.requests.some((r) => r.url.includes('/api/v1/highways/1/status'))).toBe(true)
   expect(rec.requests.some((r) => r.url.includes('/api/v1/highways/5/status'))).toBe(true)
   await assertClean(rec, baseURL ?? '')

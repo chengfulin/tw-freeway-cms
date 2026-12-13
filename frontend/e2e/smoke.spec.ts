@@ -54,7 +54,7 @@ test.describe('cross-browser smoke @smoke', () => {
     const ms = await timeToResult(page, () => form.getByRole('button', { name: '查詢', exact: true }).click())
     expect(ms, 'SC-002 query → result (ms)').toBeLessThanOrEqual(LIMIT_MS)
     await expect(page.getByRole('heading', { level: 2 })).toHaveText('國 5 南向 15–30K')
-    await expect(page.locator('[data-region="events"] article .ev-cat')).toHaveText(['事故', '壅塞', '壅塞'])
+    await expect(page.locator('[data-region="events"] article .ev-cat')).toHaveText(['事故', '壅塞']) // D-17：E14＋E15 合併
   })
 
   test('US2 情境 A locate to ahead result', async ({ page, request }) => {

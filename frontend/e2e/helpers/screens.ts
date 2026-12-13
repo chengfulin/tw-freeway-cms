@@ -53,7 +53,7 @@ const ROUTE_XL = `/route?hw=1&from=${enc('汐止')}&to=${enc('林口')}`
 const ROUTE_2 = `/route?hw=2&from=${enc('機場端')}&to=${enc('大竹')}`
 const COMMUTE = `/route?hw=3&from=${enc('木柵')}&to=${enc('安坑')}`
 const ROUTE_KM = '/route?hw=5&dir=S&a=30&b=15'
-const ACC_1N = '55a039b87da2'
+const ACC_1N = '35786f6da116'
 const at = (hhmmss: string) => `2026-12-12T${hhmmss}+08:00`
 
 /** 預設收藏 1 筆（通勤）、語音支援（Prototype 展示控制預設）。 */
@@ -208,7 +208,7 @@ async function s1Second(page: Page): Promise<void> {
 
 /** AC-P24 主範圍新增壅塞（N1）。 */
 const N1: ApiEvent = {
-  id: 'cec9237b2069',
+  id: '3eff3a570e39',
   category: 'congestion',
   highway: '3',
   direction: 'S',
@@ -789,7 +789,7 @@ export const SCREENS: ScreenDef[] = [
       await page.getByLabel('終點里程').fill('15')
       await page.locator('[data-region="km-form"]').getByRole('button', { name: '查詢', exact: true }).click()
       await result(page)
-      await expect(page.locator('[data-region="events"] article .ev-cat')).toHaveText(['事故', '壅塞', '壅塞'])
+      await expect(page.locator('[data-region="events"] article .ev-cat')).toHaveText(['事故', '壅塞']) // D-17：E14＋E15 合併
     },
     regions: S3,
     texts: ['國 5 南向 15–30K'],
@@ -799,7 +799,7 @@ export const SCREENS: ScreenDef[] = [
     file: 'S3-22-自動更新事故解除.png',
     route: ROUTE_1N,
     fixture: FAV1,
-    data: '載入後 status 回應移除事故（55a039b87da2）',
+    data: '載入後 status 回應移除事故（35786f6da116）',
     steps: ['開啟國 1 頭份→新竹結果頁', '改寫回應移除事故', '推進 60 s 自動更新'],
     run: async ({ page, api }) => {
       await result(page, ROUTE_1N)

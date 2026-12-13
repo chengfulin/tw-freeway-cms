@@ -23,9 +23,9 @@ function snap(highway: HighwayId, scenario?: 'D'): Snapshot {
 const ic = (h: HighwayId, from: string, to: string, both = false): RouteQuery => ({ mode: 'ic', highway: h, from, to, both })
 const route = (q: RouteQuery, selected: Set<Category> = new Set(ALL)) => routeView(snap(q.highway), q, selected, hw(q.highway))
 
-const E8 = 'c3148c2efe28' // 情境 D 國 1 南向 39–41K 天候
-const WORK_D = '9a899b89f6e0' // 情境 D 國 1 高架南向 38–40K 施工封閉管制
-const OBS_D = 'cae5749b215a' // 情境 D 國 1 南向 35.2K 障礙
+const E8 = '963737612938' // 情境 D 國 1 南向 39–41K 天候
+const WORK_D = '805a2b8612af' // 情境 D 國 1 高架南向 38–40K 施工封閉管制
+const OBS_D = '29a82113f7cd' // 情境 D 國 1 南向 35.2K 障礙
 
 describe('filter primitives', () => {
   const evs = [

@@ -30,7 +30,7 @@ from app.domain.events import Candidate, build_events, make_message, merge_candi
 from app.domain.interpret import interpret
 from app.domain.mileage import norm_text, parse_mile
 from app.domain.models import EVENT_CATEGORIES, Board, Where
-from app.domain.places import near_places
+from app.domain.places import menu_stops, near_places
 
 EXPECTED_PATH = Path(__file__).resolve().parent / "legacy_expected.json"
 LEGACY_CATS = ("incident", "congestion", "work")  # 舊 load_live 只對這三類判讀位置
@@ -56,6 +56,8 @@ KNOWN_DEVIATIONS: dict[str, tuple[str, str]] = {
         "D-5 e", "內容講別條國道（或國道支線）的訊息不成事件（舊檔成為該國道事件）"),
     "event.level_surface": (
         "D-5 j", "國 1 看板訊息未寫層別、事件里程與高架段重疊者判為平面（舊檔層別為 None）；不看看板是否高架"),
+    "event.segment_merge": (
+        "D-17", "同類型、同國道、同方向、同層別且涵蓋同一交流道區間者合併（含單點事件）；舊檔只併範圍重疊、單點不併"),
     "event.travel_order": (
         "D-5 k", "事件 km_from／km_to 依行進方向排序（北／西向遞減，南／東向與雙向遞增）；舊檔保留首筆原文順序"),
 }
@@ -271,8 +273,12 @@ def test_build_events_matches_legacy_except_known_deviations(group):
                                km_from=w["km_from"], km_to=w["km_to"], place=w["place"], text=case["text"],
                                member=case["id"]))
     by_member = {c.member: c for c in cands}
+    stops = {hw: menu_stops(t) for hw, t in places.items()}
+    new_groups = merge_candidates(cands, stops)
+    if len(new_groups) != len(merge_candidates(cands)):  # 舊合併（stops=None）為基準
+        used["event.segment_merge"] += 1
     want = []
-    for g in merge_candidates(cands):  # merge_candidates 已依行進方向排序（D-5 k）
+    for g in new_groups:  # merge_candidates 已依行進方向排序（D-5 k）
         assert (g.km_from, g.km_to) == travel_order(g.direction, g.km_from, g.km_to)
         first = by_member[g.members[0]]
         if (first.km_from > first.km_to) != (g.km_from > g.km_to):  # 舊檔會保留首筆原文順序
@@ -324,6 +330,12 @@ def test_known_deviations_cover_boundary_cases():
     (g,) = merge_candidates([Candidate("congestion", "1", None, "N", 100.0, 106.0, None, "t", 0)])
     assert (g.km_from, g.km_to) == (106.0, 100.0)
     hit.add("event.travel_order")
+    # D-17：同交流道區間的單點事件併入範圍事件（舊規則為兩筆）
+    pair = [Candidate("accident", "1", None, "S", 31.0, 34.0, None, "31-34K 事故", 0),
+            Candidate("accident", "1", None, "S", 32.0, 32.0, None, "32K 事故", 1)]
+    assert len(merge_candidates(pair)) == 2
+    assert len(merge_candidates(pair, {"1": [("五股", 33.1), ("林口", 41.5)]})) == 1
+    hit.add("event.segment_merge")
     assert hit == set(KNOWN_DEVIATIONS)
 
 

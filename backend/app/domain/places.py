@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import math
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from app.domain.mileage import parse_mile, road_of
 from app.domain.models import HIGHWAYS, SectionRecord
@@ -35,14 +36,42 @@ def load_places(sections: Iterable[SectionRecord]) -> dict[str, dict[str, float]
     return places
 
 
+def menu_stops(table: dict[str, float]) -> list[tuple[str, float]]:
+    """事件位置用的交流道（起迄選單交流道，另排除名稱含「轉接道」「高架」者），依里程遞增（同里程依名稱）。"""
+    return sorted(((n, k) for n, k in table.items() if is_menu_interchange(n) and not _RE_NOT_INTERCHANGE.search(n)),
+                  key=lambda x: (x[1], x[0]))
+
+
 def near_places(table: dict[str, float], km_from: float, km_to: float) -> tuple[str | None, str | None]:
     """里程起迄各自最近的交流道 (nearFrom, nearTo)；兩者相同時 nearTo＝None。
 
-    只取起迄選單會列出的交流道（D-16）：服務區、休息站、高公局、轉接道、「高架…端」不取，
+    只取 menu_stops（D-16）：服務區、休息站、高公局、轉接道、「高架…端」不取，
     以免同一交流道路段被標成「五股–高公局」。
     """
-    names = {n: k for n, k in table.items() if is_menu_interchange(n) and not _RE_NOT_INTERCHANGE.search(n)}
+    names = dict(menu_stops(table))
     if not names:
         return None, None
     a, b = (min(names, key=lambda n: abs(names[n] - k)) for k in (km_from, km_to))
     return a, (None if a == b else b)
+
+
+# ---------- 交流道區間（spec 偏離 D-17）----------
+# stops 為 menu_stops 結果（k_0 < … < k_{n-1}）。區間 i（0..n）＝ (k_{i-1}, k_i)，k_{-1}＝−∞、k_n＝+∞：
+# 區間 0 與 n 為國道端點外的邊界區間。
+
+def sections_of(stops: Sequence[tuple[str, float]], lo: float, hi: float) -> frozenset[int]:
+    """里程 [lo, hi] 涵蓋的交流道區間。範圍只算與 (lo, hi) 有正長度重疊的區間（端點恰在交流道上不跨到另一側）；
+    單點（lo＝hi）恰在交流道上時同屬兩側區間。"""
+    lo, hi = sorted((lo, hi))
+    kms = [k for _, k in stops]
+    bounds = [-math.inf, *kms, math.inf]
+    if lo == hi:
+        return frozenset(i for i in range(len(kms) + 1) if bounds[i] <= lo <= bounds[i + 1])
+    return frozenset(i for i in range(len(kms) + 1) if bounds[i] < hi and bounds[i + 1] > lo)
+
+
+def section_label(stops: Sequence[tuple[str, float]], i: int) -> str:
+    """區間 i 的識別字串「前交流道~後交流道」，邊界以 ^／$ 表示；用名稱而非序號，TDX 增減交流道時不位移。"""
+    prev = stops[i - 1][0] if i > 0 else "^"
+    nxt = stops[i][0] if i < len(stops) else "$"
+    return f"{prev}~{nxt}"
