@@ -1,7 +1,9 @@
 # Cloud Run 部署：服務帳戶、權限與本機 agent 部署方式
 
-README「部署（Cloud Run）」說明一般部署步驟；本文件記錄本專案（`tw-freeway-cms`，`asia-east1`）實際採用的
+README「部署（Cloud Run）」說明一般部署步驟；本文件記錄本專案（Cloud Run 服務 `tw-freeway-cms`，`asia-east1`）實際採用的
 **三個專屬服務帳戶分工**、各自需要的權限，以及在本機以 `agent-sa` 的短期 access token 驗證與部署的方式。
+
+文中 `<你的專案 ID>` 代表 GCP 專案 ID，`tw-freeway-cms` 一律指 Cloud Run 服務名稱。
 
 ## 1. 架構總覽
 
@@ -22,9 +24,9 @@ agent-sa ──gcloud run deploy --source .──▶ 上傳原始碼 zip 至 gs:
 
 | 服務帳戶 | 用途 | 誰使用 |
 |---|---|---|
-| `agent-sa@tw-freeway-cms.iam.gserviceaccount.com` | 部署者：上傳原始碼、觸發建置、建立 revision | 本機 gcloud（人或 AI agent），以短期 token 授權 |
-| `build-sa@tw-freeway-cms.iam.gserviceaccount.com` | Cloud Build 執行建置、推映像 | Cloud Build（部署時以 `--build-service-account` 指定） |
-| `runtime-sa@tw-freeway-cms.iam.gserviceaccount.com` | 容器執行身分，讀取 TDX 金鑰 | Cloud Run 服務（`--service-account`） |
+| `agent-sa@<你的專案 ID>.iam.gserviceaccount.com` | 部署者：上傳原始碼、觸發建置、建立 revision | 本機 gcloud（人或 AI agent），以短期 token 授權 |
+| `build-sa@<你的專案 ID>.iam.gserviceaccount.com` | Cloud Build 執行建置、推映像 | Cloud Build（部署時以 `--build-service-account` 指定） |
+| `runtime-sa@<你的專案 ID>.iam.gserviceaccount.com` | 容器執行身分，讀取 TDX 金鑰 | Cloud Run 服務（`--service-account`） |
 
 不使用 Compute Engine 預設服務帳戶（`<專案編號>-compute@…`）：預設帳戶權限過大，且建置與執行身分混在一起。
 
@@ -80,7 +82,7 @@ agent-sa **刻意沒有**的權限（最小權限；需要時由專案擁有者�
 ### 2.6 設定指令參考（專案擁有者以個人帳號執行）
 
 ```bash
-PROJECT=tw-freeway-cms
+PROJECT='<你的專案 ID>'
 AGENT=agent-sa@$PROJECT.iam.gserviceaccount.com
 BUILD=build-sa@$PROJECT.iam.gserviceaccount.com
 RUNTIME=runtime-sa@$PROJECT.iam.gserviceaccount.com
@@ -121,9 +123,9 @@ gcloud 會把 `CLOUDSDK_` 開頭的環境變數當成設定值。使用者在啟
 
 | 變數 | 內容 | 本專案值 |
 |---|---|---|
-| `CLOUDSDK_CONFIG` | gcloud 設定目錄，與個人 `~/.config/gcloud` 隔離 | 專案專用目錄（例如 `~/.gcloud-agents/tw-freeway-cms`） |
+| `CLOUDSDK_CONFIG` | gcloud 設定目錄，與個人 `~/.config/gcloud` 隔離 | 專案專用目錄（例如 `~/.gcloud-agents/<專案目錄>`） |
 | `CLOUDSDK_AUTH_ACCESS_TOKEN_FILE` | 存放 agent-sa access token 的文字檔（有效 1 小時） | `$CLOUDSDK_CONFIG/token.txt` |
-| `CLOUDSDK_CORE_PROJECT` | 專案 ID | `tw-freeway-cms` |
+| `CLOUDSDK_CORE_PROJECT` | 專案 ID | `<你的專案 ID>` |
 | `CLOUDSDK_RUN_REGION` | Cloud Run region | `asia-east1` |
 
 隔離的 `CLOUDSDK_CONFIG` 確保 agent 的 gcloud 指令永遠以 agent-sa 身分執行，不會用到個人帳號的憑證。
@@ -138,9 +140,9 @@ token 只有 1 小時效期；過期後 gcloud 會回 401，重新產生即可�
 ```bash
 # 用個人的 gcloud 設定（不要帶 agent 的 CLOUDSDK_CONFIG）
 CLOUDSDK_CONFIG= gcloud auth print-access-token \
-  --impersonate-service-account=agent-sa@tw-freeway-cms.iam.gserviceaccount.com \
-  > "$HOME/.gcloud-agents/tw-freeway-cms/token.txt"
-chmod 600 "$HOME/.gcloud-agents/tw-freeway-cms/token.txt"
+  --impersonate-service-account=agent-sa@<你的專案 ID>.iam.gserviceaccount.com \
+  > "$HOME/.gcloud-agents/<專案目錄>/token.txt"
+chmod 600 "$HOME/.gcloud-agents/<專案目錄>/token.txt"
 ```
 
 ### 3.3 確認授權有效
@@ -162,8 +164,8 @@ Cloud Build 會改用 Buildpacks（輸出會顯示「Building using Buildpacks�
 ```bash
 cd "$(git rev-parse --show-toplevel)"
 gcloud run deploy tw-freeway-cms --source . --quiet \
-  --service-account runtime-sa@tw-freeway-cms.iam.gserviceaccount.com \
-  --build-service-account projects/tw-freeway-cms/serviceAccounts/build-sa@tw-freeway-cms.iam.gserviceaccount.com \
+  --service-account runtime-sa@<你的專案 ID>.iam.gserviceaccount.com \
+  --build-service-account projects/<你的專案 ID>/serviceAccounts/build-sa@<你的專案 ID>.iam.gserviceaccount.com \
   --min-instances 0 --max-instances 1 --concurrency 80 \
   --set-env-vars APP_ENV=production,TDX_MODE=live,TRUSTED_PROXY_HOPS=1 \
   --set-secrets TDX_CLIENT_ID=tdx-client-id:latest,TDX_CLIENT_SECRET=tdx-client-secret:latest
