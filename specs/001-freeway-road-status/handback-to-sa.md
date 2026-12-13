@@ -31,10 +31,10 @@
 | # | 項目 | 狀態 |
 |---|---|---|
 | 1 | TDX 真實樣本：T001 已取得（2026-12-12，四端點 200），暫定樣本已刪、T028／T007 已重跑；T123 live 冒煙完成（交流道 74／7／74／7、國 5 maxKm 54.3；SC-001 依 D-13）。research R-2 待回寫：紀錄陣列鍵 CMSs／CMSLives／Sections／VDs；Live 每筆無 UpdateTime（有 DataCollectTime），資料時間取根層 UpdateTime；高架以 RoadID 00001A 判定（CMSID 無「-高架」）；聯絡道共用 RoadID 000030；Section 起訖名不帶「交流道」；VD 方向在 DetectionLinks[].RoadDirection；一般會員有速率限制（429） | 已完成；R-2 待回寫 |
-| 2 | T118 跨瀏覽器冒煙：chromium、pixel7 通過；webkit／iphone14 因本機 Playwright 1.66 WebKit 於 macOS Darwin 25 點擊失效未能執行 | 未結（換環境重跑） |
+| 2 | T118 跨瀏覽器冒煙：2026-12-13 重跑，chromium、webkit、pixel7、iphone14 四個 project 16/16 通過（先前 WebKit 點擊失效已不再重現） | 已完成 |
 | 3 | SC-005 hypothesis 即時比對（2026-12-12 本機，1000 範例，真實樣本，兩次實跑）：593／566 條差異全屬已登記 KNOWN_DEVIATIONS（incident_split、weather_keywords、travel_time_minutes），表外 0 | 已完成 |
 | 4 | SC-006／FR-019 手機實機走查（iOS Safari、Android Chrome）依 README「部署（Cloud Run）」§5 清單，部署後由使用者執行 | 未結（需部署） |
-| 5 | production `/docs` 404、Cloud Run 實際標頭需部署後驗證；無 `.gcloudignore`（gcloud 參照 .gitignore，未實測） | 未結（需部署） |
+| 5 | 2026-12-13 已部署 Cloud Run（asia-east1）：`/api/v1/health` 200 且各 upstream `lastError` 為 null；`/docs`、`/redoc`、`/openapi.json` 皆 404；`/` 帶 `x-content-type-options: nosniff` 與 CSP；日誌無 TDX 金鑰原值、無 5xx。建置經 `.dockerignore` 排除 `.env`（無 `.gcloudignore`，gcloud 依 `.gitignore` 決定上傳內容） | 已完成 |
 | 6 | 已知小項（審查延後）：request log `data_age_sec` 以系統時鐘計算未用注入 Clock；geometry 304 未帶 `Vary: Accept-Encoding`、gzip／非 gzip 共用強 ETag | 已知、可延後 |
 | 7 | AC-P19 spec 例值 32.2→32.4→32.6K，fixture 起點 31.2K 實測 31.4→31.6→31.8K（步進一致） | 文字例值差異，建議 SA 校正 |
 | 8 | health 回應 upstream 含 `lastError` 欄位，openapi 未列（允許額外屬性） | 建議補契約 |
