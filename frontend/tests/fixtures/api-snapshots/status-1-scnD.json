@@ -1,0 +1,370 @@
+{
+  "highway": "1",
+  "dataTime": "2026-12-12T08:43:00+08:00",
+  "staleFromCache": false,
+  "events": [
+    {
+      "id": "55a039b87da2",
+      "category": "accident",
+      "highway": "1",
+      "direction": "N",
+      "level": null,
+      "kmFrom": 96.0,
+      "kmTo": 96.0,
+      "nearFrom": "新竹",
+      "nearTo": null,
+      "summary": "佔用內側車道",
+      "sources": [
+        {
+          "boardId": "CMS-N1-N-98.6-M",
+          "boardDirection": "N",
+          "boardLevel": null,
+          "boardKm": 98.6,
+          "text": "國1北向96K事故 佔用內側車道"
+        }
+      ]
+    },
+    {
+      "id": "453f41a41b70",
+      "category": "accident",
+      "highway": "1",
+      "direction": "S",
+      "level": "elevated",
+      "kmFrom": 30.5,
+      "kmTo": 30.5,
+      "nearFrom": "五股",
+      "nearTo": null,
+      "summary": "佔用外側車道",
+      "sources": [
+        {
+          "boardId": "CMS-N1H-S-28.0-M-高架",
+          "boardDirection": "S",
+          "boardLevel": "elevated",
+          "boardKm": 28.0,
+          "text": "汐五高架南向30.5K事故 佔用外側車道"
+        },
+        {
+          "boardId": "CMS-N1H-S-32.0-M-高架",
+          "boardDirection": "S",
+          "boardLevel": "elevated",
+          "boardKm": 32.0,
+          "text": "汐五高架南向30.5K事故 佔用外側車道"
+        }
+      ]
+    },
+    {
+      "id": "cae5749b215a",
+      "category": "obstacle",
+      "highway": "1",
+      "direction": "S",
+      "level": "surface",
+      "kmFrom": 35.2,
+      "kmTo": 35.2,
+      "nearFrom": "五股",
+      "nearTo": null,
+      "summary": "散落物",
+      "sources": [
+        {
+          "boardId": "CMS-N1-S-33.9-M",
+          "boardDirection": "S",
+          "boardLevel": null,
+          "boardKm": 33.9,
+          "text": "國1南向35.2K 散落物 注意"
+        }
+      ]
+    },
+    {
+      "id": "b2182c402691",
+      "category": "congestion",
+      "highway": "1",
+      "direction": "N",
+      "level": null,
+      "kmFrom": 106.0,
+      "kmTo": 100.0,
+      "nearFrom": "頭份",
+      "nearTo": "新竹系統",
+      "summary": "車速 30 以下",
+      "sources": [
+        {
+          "boardId": "CMS-N1-N-108.5-M",
+          "boardDirection": "N",
+          "boardLevel": null,
+          "boardKm": 108.5,
+          "text": "國1北向106-100K壅塞 車速30以下"
+        },
+        {
+          "boardId": "CMS-N1-N-106.8-M",
+          "boardDirection": "N",
+          "boardLevel": null,
+          "boardKm": 106.8,
+          "text": "國1北向104-100K壅塞"
+        },
+        {
+          "boardId": "CMS-N1-N-104.9-M",
+          "boardDirection": "N",
+          "boardLevel": null,
+          "boardKm": 104.9,
+          "text": "北向103-100K 車多壅塞"
+        }
+      ]
+    },
+    {
+      "id": "5ba7a074b4ff",
+      "category": "work",
+      "highway": "1",
+      "direction": "N",
+      "level": null,
+      "kmFrom": 108.0,
+      "kmTo": 107.0,
+      "nearFrom": "頭份",
+      "nearTo": null,
+      "summary": "外側車道封閉",
+      "sources": [
+        {
+          "boardId": "CMS-N1-N-111.2-M",
+          "boardDirection": "N",
+          "boardLevel": null,
+          "boardKm": 111.2,
+          "text": "國1北向108-107K 外側車道施工封閉"
+        }
+      ]
+    },
+    {
+      "id": "46a2430eb8a0",
+      "category": "congestion",
+      "highway": "1",
+      "direction": "S",
+      "level": "surface",
+      "kmFrom": 23.0,
+      "kmTo": 27.0,
+      "nearFrom": "圓山",
+      "nearTo": "三重",
+      "summary": "車速 20 以下",
+      "sources": [
+        {
+          "boardId": "CMS-N1-S-20.6-M",
+          "boardDirection": "S",
+          "boardLevel": null,
+          "boardKm": 20.6,
+          "text": "國1南向23-27K壅塞 車速20以下"
+        },
+        {
+          "boardId": "CMS-N1-S-22.1-M",
+          "boardDirection": "S",
+          "boardLevel": null,
+          "boardKm": 22.1,
+          "text": "南向24-27K車多"
+        }
+      ]
+    },
+    {
+      "id": "9a899b89f6e0",
+      "category": "work",
+      "highway": "1",
+      "direction": "S",
+      "level": "elevated",
+      "kmFrom": 38.0,
+      "kmTo": 40.0,
+      "nearFrom": "林口",
+      "nearTo": null,
+      "summary": "內側車道封閉",
+      "sources": [
+        {
+          "boardId": "CMS-N1H-S-36.4-M-高架",
+          "boardDirection": "S",
+          "boardLevel": "elevated",
+          "boardKm": 36.4,
+          "text": "五楊高架南向38-40K 內側車道施工封閉"
+        }
+      ]
+    },
+    {
+      "id": "c3148c2efe28",
+      "category": "weather",
+      "highway": "1",
+      "direction": "S",
+      "level": "surface",
+      "kmFrom": 39.0,
+      "kmTo": 41.0,
+      "nearFrom": "林口",
+      "nearTo": null,
+      "summary": "強風",
+      "sources": [
+        {
+          "boardId": "CMS-N1-S-37.5-M",
+          "boardDirection": "S",
+          "boardLevel": null,
+          "boardKm": 37.5,
+          "text": "國1南向39-41K 強風 減速慢行"
+        }
+      ]
+    },
+    {
+      "id": "fe74ca628b20",
+      "category": "congestion",
+      "highway": "1",
+      "direction": "S",
+      "level": null,
+      "kmFrom": 99.0,
+      "kmTo": 102.0,
+      "nearFrom": "新竹系統",
+      "nearTo": null,
+      "summary": "車多",
+      "sources": [
+        {
+          "boardId": "CMS-N1-S-97.0-M",
+          "boardDirection": "S",
+          "boardLevel": null,
+          "boardKm": 97.0,
+          "text": "國1南向99-102K 車多壅塞"
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "boardId": "CMS-N1-N-108.5-M",
+      "direction": "N",
+      "level": null,
+      "km": 108.5,
+      "text": "國1北向106-100K壅塞 車速30以下",
+      "category": "congestion",
+      "eventId": "b2182c402691"
+    },
+    {
+      "boardId": "CMS-N1-N-106.8-M",
+      "direction": "N",
+      "level": null,
+      "km": 106.8,
+      "text": "國1北向104-100K壅塞",
+      "category": "congestion",
+      "eventId": "b2182c402691"
+    },
+    {
+      "boardId": "CMS-N1-N-104.9-M",
+      "direction": "N",
+      "level": null,
+      "km": 104.9,
+      "text": "北向103-100K 車多壅塞",
+      "category": "congestion",
+      "eventId": "b2182c402691"
+    },
+    {
+      "boardId": "CMS-N1-N-98.6-M",
+      "direction": "N",
+      "level": null,
+      "km": 98.6,
+      "text": "國1北向96K事故 佔用內側車道",
+      "category": "accident",
+      "eventId": "55a039b87da2"
+    },
+    {
+      "boardId": "CMS-N1-N-111.2-M",
+      "direction": "N",
+      "level": null,
+      "km": 111.2,
+      "text": "國1北向108-107K 外側車道施工封閉",
+      "category": "work",
+      "eventId": "5ba7a074b4ff"
+    },
+    {
+      "boardId": "CMS-N1-S-20.6-M",
+      "direction": "S",
+      "level": null,
+      "km": 20.6,
+      "text": "國1南向23-27K壅塞 車速20以下",
+      "category": "congestion",
+      "eventId": "46a2430eb8a0"
+    },
+    {
+      "boardId": "CMS-N1-S-22.1-M",
+      "direction": "S",
+      "level": null,
+      "km": 22.1,
+      "text": "南向24-27K車多",
+      "category": "congestion",
+      "eventId": "46a2430eb8a0"
+    },
+    {
+      "boardId": "CMS-N1H-S-28.0-M-高架",
+      "direction": "S",
+      "level": "elevated",
+      "km": 28.0,
+      "text": "汐五高架南向30.5K事故 佔用外側車道",
+      "category": "accident",
+      "eventId": "453f41a41b70"
+    },
+    {
+      "boardId": "CMS-N1-S-33.9-M",
+      "direction": "S",
+      "level": null,
+      "km": 33.9,
+      "text": "國1南向35.2K 散落物 注意",
+      "category": "obstacle",
+      "eventId": "cae5749b215a"
+    },
+    {
+      "boardId": "CMS-N1H-S-36.4-M-高架",
+      "direction": "S",
+      "level": "elevated",
+      "km": 36.4,
+      "text": "五楊高架南向38-40K 內側車道施工封閉",
+      "category": "work",
+      "eventId": "9a899b89f6e0"
+    },
+    {
+      "boardId": "CMS-N1-S-37.5-M",
+      "direction": "S",
+      "level": null,
+      "km": 37.5,
+      "text": "國1南向39-41K 強風 減速慢行",
+      "category": "weather",
+      "eventId": "c3148c2efe28"
+    },
+    {
+      "boardId": "CMS-N1-S-97.0-M",
+      "direction": "S",
+      "level": null,
+      "km": 97.0,
+      "text": "國1南向99-102K 車多壅塞",
+      "category": "congestion",
+      "eventId": "fe74ca628b20"
+    },
+    {
+      "boardId": "CMS-N1-N-101.3-M",
+      "direction": "N",
+      "level": null,
+      "km": 101.3,
+      "text": "新竹出口車多 請提早變換車道",
+      "category": "congestion",
+      "eventId": null
+    },
+    {
+      "boardId": "CMS-N1-N-105.0-M",
+      "direction": "N",
+      "level": null,
+      "km": 105.0,
+      "text": "天雨路滑 減速慢行",
+      "category": "weather",
+      "eventId": null
+    },
+    {
+      "boardId": "CMS-N1-S-40.2-M",
+      "direction": "S",
+      "level": null,
+      "km": 40.2,
+      "text": "林口出口 車多",
+      "category": "congestion",
+      "eventId": null
+    },
+    {
+      "boardId": "CMS-N1H-S-32.0-M-高架",
+      "direction": "S",
+      "level": "elevated",
+      "km": 32.0,
+      "text": "汐五高架南向30.5K事故 佔用外側車道",
+      "category": "accident",
+      "eventId": "453f41a41b70"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+"""判讀摘要（spec 偏離 D-5 i；research R-3）：新寫函式，舊工具無此功能。
+
+去掉國道、層別、方向、里程、類別詞與行車提醒後的剩餘描述，數字與中文之間補空白
+（「國1北向106-100K壅塞 車速30以下」→「車速 30 以下」）。剩餘為空時回空字串（前端不顯示）。
+只保證 Prototype fixture 與 EV[].sum 逐字相符；真實訊息只保證不含上述詞。
+"""
+
+from __future__ import annotations
+
+import re
+
+# 類別詞（FR-004 類別名稱）；「封閉」保留為描述（「外側車道封閉」）
+CATEGORY_WORDS: tuple[str, ...] = ("事故", "障礙", "壅塞", "施工", "管制", "天候")
+
+_CJK = r"一-鿿"
+_NUM = r"\d+(?:\.\d+)?"
+_REMOVE = re.compile(
+    "|".join([
+        r"國\s*\d+\s*[甲乙]?",  # 國道
+        r"(?:汐五|五楊)?高架|平面",  # 層別
+        r"[南北東西][向上下]|雙向",  # 方向
+        rf"{_NUM}\s*(?:[-~至]\s*{_NUM}\s*)?[Kk](?![Mm])",  # 里程（單點／範圍）
+        rf"{_NUM}\s*[-~至]\s*{_NUM}(?=\s*(?:多處)?壅塞)",  # 範圍無 K、接壅塞
+        *CATEGORY_WORDS,
+        r"注意|減速慢行|請減速|前方",  # 行車提醒與位置贅詞
+    ])
+)
+# 只寫「車道施工」者，摘要為「車道封閉」（Prototype E11）
+_LANE_WORK = re.compile(r"車道施工(?!封閉)")
+_SPACE_NEAR_CJK = re.compile(rf"\s+(?=[{_CJK}])|(?<=[{_CJK}])\s+")
+_SPACES = re.compile(r"\s+")
+_DIGIT_CJK = re.compile(rf"(?<=\d)(?=[{_CJK}])|(?<=[{_CJK}])(?=\d)")
+
+
+def summarize(text: str) -> str:
+    s = _LANE_WORK.sub("車道封閉", text)
+    while True:  # 去除後可能拼出新的詞（如「事國1故」），反覆到不再變動
+        prev = s
+        s = _REMOVE.sub(" ", s)
+        s = _SPACE_NEAR_CJK.sub("", s)
+        s = _SPACES.sub(" ", s).strip()
+        if s == prev:
+            break
+    return _DIGIT_CJK.sub(" ", s)

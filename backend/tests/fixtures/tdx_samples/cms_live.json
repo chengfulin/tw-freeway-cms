@@ -1,0 +1,183 @@
+{
+  "_sample": {
+    "dataset": "cms_live",
+    "endpoint": "/v2/Road/Traffic/Live/CMS/Freeway?$format=JSON",
+    "fetched_at": "2026-12-12T14:05:08+00:00",
+    "note": "真實 TDX 回應截取（tools/tdx_smoke.py）；僅保留國 1／2／3／5 小樣本，不含 token 與憑證"
+  },
+  "UpdateTime": "2026-12-12T22:02:44+08:00",
+  "UpdateInterval": 60,
+  "SrcUpdateTime": "2026-12-12T22:00:00+08:00",
+  "SrcUpdateInterval": 60,
+  "AuthorityCode": "NFB",
+  "CMSLives": [
+    {
+      "CMSID": "CMS-N1-S-0.000-M",
+      "SubAuthorityCode": "NFB-NR",
+      "MessageStatus": 1,
+      "Messages": [
+        {
+          "Text": "用輔助駕駛系統時仍應注意車前狀態",
+          "Type": 6,
+          "Priority": 10
+        }
+      ],
+      "Status": 0,
+      "DataCollectTime": "2026-12-12T22:02:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N1-S-0.730-M",
+      "SubAuthorityCode": "NFB-NR",
+      "MessageStatus": 1,
+      "Messages": [
+        {
+          "Text": "至  汐止  約 7分至  內湖  約11分",
+          "Type": 1,
+          "Priority": 20
+        }
+      ],
+      "Status": 0,
+      "DataCollectTime": "2026-12-12T22:02:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N1-S-7.450-M-汐止地磅站",
+      "SubAuthorityCode": "NFB-NR",
+      "MessageStatus": 1,
+      "Messages": [
+        {
+          "Text": "上車繫緊安全帶 幸福平安一路在",
+          "Type": 6,
+          "Priority": 10
+        }
+      ],
+      "Status": 0,
+      "DataCollectTime": "2026-12-12T22:02:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N2-E-2.900-M",
+      "SubAuthorityCode": "NFB-NR",
+      "MessageStatus": 1,
+      "Messages": [
+        {
+          "Text": "施工維護(圖)4 - 8K外2 線施工請小心",
+          "Type": 7,
+          "Priority": 52
+        }
+      ],
+      "Status": 0,
+      "DataCollectTime": "2026-12-12T22:02:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N2-E-7.450-M",
+      "SubAuthorityCode": "NFB-NR",
+      "MessageStatus": 1,
+      "Messages": [
+        {
+          "Text": "施工維護(圖)7 - 8K外2 線施工　小心",
+          "Type": 7,
+          "Priority": 52
+        }
+      ],
+      "Status": 0,
+      "DataCollectTime": "2026-12-12T22:02:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N2-E-10.360-M",
+      "SubAuthorityCode": "NFB-NR",
+      "MessageStatus": 1,
+      "Messages": [
+        {
+          "Text": "14日23-6時封閉 (國3)南向中和至土城",
+          "Type": 7,
+          "Priority": 32
+        }
+      ],
+      "Status": 0,
+      "DataCollectTime": "2026-12-12T22:02:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N3-S-0.620-M",
+      "SubAuthorityCode": "NFB-NR",
+      "MessageStatus": 1,
+      "Messages": [
+        {
+          "Text": "14日23-6時封閉 (國3)南向中和至土城",
+          "Type": 7,
+          "Priority": 32
+        }
+      ],
+      "Status": 0,
+      "DataCollectTime": "2026-12-12T22:02:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N3-S-1.410-M",
+      "SubAuthorityCode": "NFB-NR",
+      "MessageStatus": 1,
+      "Messages": [
+        {
+          "Text": "上車請繫帶行車勿超速",
+          "Type": 6,
+          "Priority": 10
+        }
+      ],
+      "Status": 0,
+      "DataCollectTime": "2026-12-12T22:02:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N3-S-4.320-M",
+      "SubAuthorityCode": "NFB-NR",
+      "MessageStatus": 1,
+      "Messages": [
+        {
+          "Text": "生命無價   拒絕酒駕",
+          "Type": 6,
+          "Priority": 10
+        }
+      ],
+      "Status": 0,
+      "DataCollectTime": "2026-12-12T22:02:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N5-S-0.185-M",
+      "SubAuthorityCode": "NFB-PL",
+      "MessageStatus": 1,
+      "Messages": [
+        {
+          "Text": "石碇南入匝道施工小心右側匯入來車",
+          "Type": 6,
+          "Priority": 60
+        }
+      ],
+      "Status": 0,
+      "DataCollectTime": "2026-12-12T22:02:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N5-S-1.049-M",
+      "SubAuthorityCode": "NFB-PL",
+      "MessageStatus": 1,
+      "Messages": [
+        {
+          "Text": "加快車速",
+          "Type": 6,
+          "Priority": 10
+        }
+      ],
+      "Status": 0,
+      "DataCollectTime": "2026-12-12T22:02:00+08:00"
+    },
+    {
+      "CMSID": "CMS-N5-S-1.747-M",
+      "SubAuthorityCode": "NFB-PL",
+      "MessageStatus": 1,
+      "Messages": [
+        {
+          "Text": "保持車間距",
+          "Type": 6,
+          "Priority": 10
+        }
+      ],
+      "Status": 0,
+      "DataCollectTime": "2026-12-12T22:02:00+08:00"
+    }
+  ]
+}

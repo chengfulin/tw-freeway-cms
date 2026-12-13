@@ -1,0 +1,74 @@
+"""T013：summarize 判讀摘要（spec 偏離 D-5 i；research R-3）。
+
+Prototype 的 EV[].sum 為人工撰寫；只保證 fixture 逐字相符，真實訊息只要求不含國道、方向、里程、類別詞。
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from app.domain.mileage import norm_text
+from app.domain.summarize import CATEGORY_WORDS, summarize
+
+EVENTS = json.loads(
+    (Path(__file__).resolve().parents[3] / "fixtures" / "prototype-v3" / "events.json").read_text(encoding="utf-8")
+)["data"]
+
+
+def _lead_text(ev: dict) -> str:
+    """事件摘要取範圍最長的那則（同 build_events）；fixture 中每筆的第一則即為範圍最長者。"""
+    return norm_text(ev["src"][0][1])
+
+
+@pytest.mark.parametrize("ev", EVENTS, ids=[e["id"] for e in EVENTS])
+def test_fixture_summary_matches_prototype(ev):
+    assert summarize(_lead_text(ev)) == ev["sum"]
+
+
+def test_fixture_has_all_prototype_events():
+    ids = [e["id"] for e in EVENTS]
+    assert [i for i in ids if i.startswith("E")] == [f"E{n}" for n in range(1, 18)]  # E1–E17
+    assert "N1" in ids
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("車速30以下", "車速 30 以下"),
+        ("國1北向96K事故", ""),  # 去掉國道、方向、里程、類別詞後無剩餘 → 空字串（不顯示）
+        ("國1南向39-41K 強風 減速慢行", "強風"),
+        ("", ""),
+    ],
+)
+def test_summarize_examples(text, expected):
+    assert summarize(text) == expected
+
+
+# ---------- 性質 ----------
+
+RE_HIGHWAY = re.compile(r"國\s*\d")
+RE_DIRECTION = re.compile(r"[南北東西][向上下]")
+RE_MILEAGE = re.compile(r"\d\s*[Kk](?![Mm])")
+
+TOKENS = st.sampled_from([
+    "國1", "國3", "國5", "國2", "國", "1", "北向", "南向", "東", "向", "北上", "汐五高架", "五楊高架", "高架", "平面",
+    "96K", "39-41K", "15至24K", "106-100K", "30.5K", "K", "3km", "事故", "事", "故", "壅塞", "施工", "天候", "障礙",
+    "車多", "散落物", "強風", "封閉", "車速30以下", "外側車道", "注意", "減速慢行", " ", "  ", "-", "至",
+])
+
+
+@given(st.one_of(st.lists(TOKENS, max_size=10).map("".join), st.text(max_size=30)))
+def test_summary_has_no_highway_direction_mileage_or_category_words(raw):
+    out = summarize(norm_text(raw))
+    assert not RE_HIGHWAY.search(out)
+    assert not RE_DIRECTION.search(out)
+    assert not RE_MILEAGE.search(out)
+    for word in CATEGORY_WORDS:
+        assert word not in out
+    assert out == out.strip()

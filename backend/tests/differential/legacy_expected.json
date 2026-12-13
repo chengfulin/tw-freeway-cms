@@ -1,0 +1,2895 @@
+{
+ "_inputs": {
+  "legacy": {
+   "file": "freeway_cms.py",
+   "sha256": "018118d64caff121bf3600bbfc5e0bafd3d3a03366aa7c7562d667dbde973d15",
+   "path_env": "LEGACY_FREEWAY_CMS_PATH"
+  },
+  "fixture": {
+   "dir": "fixtures/prototype-v3",
+   "files": {
+    "hw": "afbae55126f6ebbd451fc5e23e8c1a1199534a26ef42ce08cd3d58ee4ee665b6",
+    "events": "bd0bbeeb2dd421f419838d3f2f9261938c38c8024e6c4094c85dc710fe104f21",
+    "boards": "b9e3d2bd190cb2d0cafdd5a55a5c1c6041fe1a167efbc9af79851380da5d104b",
+    "scenario_boards": "182becc0fa92eb5a3e85184d60c3baa3fbaecc24bf64597418f32238ba31a961"
+   }
+  },
+  "tdx_samples": {
+   "dir": "backend/tests/fixtures/tdx_samples",
+   "files": {
+    "cms_static": "b658aad4f0e3c5a69dc7ba1aed7854e699bbb2c0e4d1448e96bc26c94f4ad66a",
+    "cms_live": "8d2b236930ae8a1b697fe4c2ad8460e09acb04a6095048dbd5a94f61704e3f6b",
+    "section": "a211c412b44582b092e11febf6d0ce5159c691cc27296d5225cad7fb39192bed"
+   }
+  },
+  "regenerate": "tdx_samples（T001 真實樣本）或 prototype-v3 fixture 變更後須重跑本產生器並提交",
+  "generator": "backend/tests/differential/gen_legacy_expected.py"
+ },
+ "parse_mile": [
+  {
+   "input": "110K+400",
+   "result": 110.4
+  },
+  {
+   "input": "0K+000",
+   "result": 0.0
+  },
+  {
+   "input": "374K+300",
+   "result": 374.3
+  },
+  {
+   "input": "31K+200",
+   "result": 31.2
+  },
+  {
+   "input": " 12K+5",
+   "result": 12.005
+  },
+  {
+   "input": "12K+050",
+   "result": 12.05
+  },
+  {
+   "input": "31.2K",
+   "result": null
+  },
+  {
+   "input": "110K",
+   "result": null
+  },
+  {
+   "input": "K+400",
+   "result": null
+  },
+  {
+   "input": "",
+   "result": null
+  },
+  {
+   "input": null,
+   "result": null
+  },
+  {
+   "input": "54K+200",
+   "result": 54.2
+  },
+  {
+   "input": "1K+999",
+   "result": 1.999
+  }
+ ],
+ "groups": {
+  "fixture": {
+   "places_source": "fixtures/prototype-v3/hw.json",
+   "cases": [
+    {
+     "id": "EV:E1:0",
+     "raw": "國1北向106-100K壅塞 車速30以下",
+     "text": "國1北向106-100K壅塞 車速30以下",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 108.5,
+      "elevated": false
+     },
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 106.0,
+      "km_to": 100.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E1:1",
+     "raw": "國1北向104-100K壅塞",
+     "text": "國1北向104-100K壅塞",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 106.8,
+      "elevated": false
+     },
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 104.0,
+      "km_to": 100.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E1:2",
+     "raw": "北向103-100K 車多壅塞",
+     "text": "北向103-100K 車多壅塞",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 104.9,
+      "elevated": false
+     },
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 103.0,
+      "km_to": 100.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E2:0",
+     "raw": "國1北向96K事故 佔用內側車道",
+     "text": "國1北向96K事故 佔用內側車道",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.6,
+      "elevated": false
+     },
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 96.0,
+      "km_to": 96.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E3:0",
+     "raw": "國1北向108-107K 外側車道施工封閉",
+     "text": "國1北向108-107K 外側車道施工封閉",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 111.2,
+      "elevated": false
+     },
+     "classify": "work",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 108.0,
+      "km_to": 107.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E4:0",
+     "raw": "國1南向23-27K壅塞 車速20以下",
+     "text": "國1南向23-27K壅塞 車速20以下",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 20.6,
+      "elevated": false
+     },
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "S",
+      "km_from": 23.0,
+      "km_to": 27.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E4:1",
+     "raw": "南向24-27K車多",
+     "text": "南向24-27K車多",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 22.1,
+      "elevated": false
+     },
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "S",
+      "km_from": 24.0,
+      "km_to": 27.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E5:0",
+     "raw": "汐五高架南向30.5K事故 佔用外側車道",
+     "text": "汐五高架南向30.5K事故 佔用外側車道",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 28.0,
+      "elevated": true
+     },
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": "高架",
+      "dir": "S",
+      "km_from": 30.5,
+      "km_to": 30.5,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E6:0",
+     "raw": "國1南向35.2K 散落物 注意",
+     "text": "國1南向35.2K 散落物 注意",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 33.9,
+      "elevated": false
+     },
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "S",
+      "km_from": 35.2,
+      "km_to": 35.2,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E7:0",
+     "raw": "五楊高架南向38-40K 內側車道施工封閉",
+     "text": "五楊高架南向38-40K 內側車道施工封閉",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 36.4,
+      "elevated": true
+     },
+     "classify": "work",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": "高架",
+      "dir": "S",
+      "km_from": 38.0,
+      "km_to": 40.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E8:0",
+     "raw": "國1南向39-41K 強風 減速慢行",
+     "text": "國1南向39-41K 強風 減速慢行",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 37.5,
+      "elevated": false
+     },
+     "classify": "weather",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "S",
+      "km_from": 39.0,
+      "km_to": 41.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E9:0",
+     "raw": "國3南向32K事故 外側車道封閉",
+     "text": "國3南向32K事故 外側車道封閉",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 29.5,
+      "elevated": false
+     },
+     "classify": "incident",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": "S",
+      "km_from": 32.0,
+      "km_to": 32.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E9:1",
+     "raw": "前方32K事故 請減速",
+     "text": "前方32K事故 請減速",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 31.0,
+      "elevated": false
+     },
+     "classify": "incident",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": "S",
+      "km_from": 32.0,
+      "km_to": 32.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E10:0",
+     "raw": "國3南向39-41K壅塞 車速40以下",
+     "text": "國3南向39-41K壅塞 車速40以下",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 37.0,
+      "elevated": false
+     },
+     "classify": "congestion",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": "S",
+      "km_from": 39.0,
+      "km_to": 41.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E11:0",
+     "raw": "國3南向20-22K 內側車道施工",
+     "text": "國3南向20-22K 內側車道施工",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 18.2,
+      "elevated": false
+     },
+     "classify": "work",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": "S",
+      "km_from": 20.0,
+      "km_to": 22.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E12:0",
+     "raw": "國3南向25.4K 故障車 佔用路肩",
+     "text": "國3南向25.4K 故障車 佔用路肩",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 23.8,
+      "elevated": false
+     },
+     "classify": "incident",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": "S",
+      "km_from": 25.4,
+      "km_to": 25.4,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E13:0",
+     "raw": "國5南向18.4K事故 佔用外側車道",
+     "text": "國5南向18.4K事故 佔用外側車道",
+     "type": null,
+     "board": {
+      "road": "5",
+      "dir": "S",
+      "km": 14.2,
+      "elevated": false
+     },
+     "classify": "incident",
+     "interpret": {
+      "road": "5",
+      "road_label": "國5",
+      "level": null,
+      "dir": "S",
+      "km_from": 18.4,
+      "km_to": 18.4,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E14:0",
+     "raw": "國5南向15-17.5K壅塞 車速20以下",
+     "text": "國5南向15-17.5K壅塞 車速20以下",
+     "type": null,
+     "board": {
+      "road": "5",
+      "dir": "S",
+      "km": 12.8,
+      "elevated": false
+     },
+     "classify": "congestion",
+     "interpret": {
+      "road": "5",
+      "road_label": "國5",
+      "level": null,
+      "dir": "S",
+      "km_from": 15.0,
+      "km_to": 17.5,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E15:0",
+     "raw": "國5南向26-29.5K車多壅塞",
+     "text": "國5南向26-29.5K車多壅塞",
+     "type": null,
+     "board": {
+      "road": "5",
+      "dir": "S",
+      "km": 24.0,
+      "elevated": false
+     },
+     "classify": "congestion",
+     "interpret": {
+      "road": "5",
+      "road_label": "國5",
+      "level": null,
+      "dir": "S",
+      "km_from": 26.0,
+      "km_to": 29.5,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E16:0",
+     "raw": "國2東向11K 故障車 佔用路肩",
+     "text": "國2東向11K 故障車 佔用路肩",
+     "type": null,
+     "board": {
+      "road": "2",
+      "dir": "E",
+      "km": 9.0,
+      "elevated": false
+     },
+     "classify": "incident",
+     "interpret": {
+      "road": "2",
+      "road_label": "國2",
+      "level": null,
+      "dir": "E",
+      "km_from": 11.0,
+      "km_to": 11.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:E17:0",
+     "raw": "國1南向99-102K 車多壅塞",
+     "text": "國1南向99-102K 車多壅塞",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 97.0,
+      "elevated": false
+     },
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "S",
+      "km_from": 99.0,
+      "km_to": 102.0,
+      "place": null
+     }
+    },
+    {
+     "id": "EV:N1:0",
+     "raw": "國3南向32.3-33.6K壅塞 車速20以下",
+     "text": "國3南向32.3-33.6K壅塞 車速20以下",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 30.9,
+      "elevated": false
+     },
+     "classify": "congestion",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": "S",
+      "km_from": 32.3,
+      "km_to": 33.6,
+      "place": null
+     }
+    },
+    {
+     "id": "BOARDS:0",
+     "raw": "新竹出口車多 請提早變換車道",
+     "text": "新竹出口車多 請提早變換車道",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 101.3,
+      "elevated": false
+     },
+     "kind": "other",
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 95.6,
+      "km_to": 95.6,
+      "place": "新竹"
+     }
+    },
+    {
+     "id": "BOARDS:1",
+     "raw": "天雨路滑 減速慢行",
+     "text": "天雨路滑 減速慢行",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 105.0,
+      "elevated": false
+     },
+     "kind": "other",
+     "classify": "weather",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "BOARDS:2",
+     "raw": "林口出口 車多",
+     "text": "林口出口 車多",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 40.2,
+      "elevated": false
+     },
+     "kind": "other",
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "S",
+      "km_from": 41.6,
+      "km_to": 41.6,
+      "place": "林口"
+     }
+    },
+    {
+     "id": "BOARDS:3",
+     "raw": "中和出口 車多",
+     "text": "中和出口 車多",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 32.0,
+      "elevated": false
+     },
+     "kind": "other",
+     "classify": "congestion",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": "S",
+      "km_from": 35.8,
+      "km_to": 35.8,
+      "place": "中和"
+     }
+    },
+    {
+     "id": "BOARDS:4",
+     "raw": "今晚 23 時起 南向外側車道封閉預告",
+     "text": "今晚 23 時起 南向外側車道封閉預告",
+     "type": null,
+     "board": {
+      "road": "5",
+      "dir": "S",
+      "km": 20.5,
+      "elevated": false
+     },
+     "kind": "other",
+     "classify": "work",
+     "interpret": {
+      "road": "5",
+      "road_label": "國5",
+      "level": null,
+      "dir": "S",
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "BOARDS:5",
+     "raw": "國3南向31-34K壅塞 車速20以下",
+     "text": "國3南向31-34K壅塞 車速20以下",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 103.0,
+      "elevated": false
+     },
+     "kind": "xhw",
+     "classify": "congestion",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": "S",
+      "km_from": 31.0,
+      "km_to": 34.0,
+      "place": null
+     }
+    },
+    {
+     "id": "BOARDS:6",
+     "raw": "往新竹 8分鐘",
+     "text": "往新竹 8分鐘",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 109.0,
+      "elevated": false
+     },
+     "kind": "travel",
+     "classify": "advisory",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "BOARDS:7",
+     "raw": "請勿疲勞駕駛",
+     "text": "請勿疲勞駕駛",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.0,
+      "elevated": false
+     },
+     "kind": "promo",
+     "classify": "advisory",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "BOARDS:8",
+     "raw": "安坑-中和 4分鐘",
+     "text": "安坑-中和 4分鐘",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 30.0,
+      "elevated": false
+     },
+     "kind": "travel",
+     "classify": "advisory",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "SCN:A:0",
+     "raw": "注意側風 減速慢行",
+     "text": "注意側風 減速慢行",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 30.6,
+      "elevated": false
+     },
+     "classify": "weather",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "SCN:B:0",
+     "raw": "注意車距 減速慢行",
+     "text": "注意車距 減速慢行",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 29.5,
+      "elevated": false
+     },
+     "classify": "advisory",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "SCN:B:1",
+     "raw": "注意側風 減速慢行",
+     "text": "注意側風 減速慢行",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 30.6,
+      "elevated": false
+     },
+     "classify": "weather",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "SCN:D:0",
+     "raw": "汐五高架南向30.5K事故 佔用外側車道",
+     "text": "汐五高架南向30.5K事故 佔用外側車道",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 32.0,
+      "elevated": true
+     },
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": "高架",
+      "dir": "S",
+      "km_from": 30.5,
+      "km_to": 30.5,
+      "place": null
+     }
+    }
+   ],
+   "build_events": [
+    {
+     "category": "incident",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 96.0,
+     "km_to": 96.0,
+     "place": null,
+     "text": "國1北向96K事故 佔用內側車道",
+     "boards": 1
+    },
+    {
+     "category": "incident",
+     "road": "1",
+     "level": "高架",
+     "dir": "S",
+     "km_from": 30.5,
+     "km_to": 30.5,
+     "place": null,
+     "text": "汐五高架南向30.5K事故 佔用外側車道",
+     "boards": 2
+    },
+    {
+     "category": "incident",
+     "road": "1",
+     "level": null,
+     "dir": "S",
+     "km_from": 35.2,
+     "km_to": 35.2,
+     "place": null,
+     "text": "國1南向35.2K 散落物 注意",
+     "boards": 1
+    },
+    {
+     "category": "incident",
+     "road": "3",
+     "level": null,
+     "dir": "S",
+     "km_from": 32.0,
+     "km_to": 32.0,
+     "place": null,
+     "text": "國3南向32K事故 外側車道封閉",
+     "boards": 2
+    },
+    {
+     "category": "incident",
+     "road": "3",
+     "level": null,
+     "dir": "S",
+     "km_from": 25.4,
+     "km_to": 25.4,
+     "place": null,
+     "text": "國3南向25.4K 故障車 佔用路肩",
+     "boards": 1
+    },
+    {
+     "category": "incident",
+     "road": "5",
+     "level": null,
+     "dir": "S",
+     "km_from": 18.4,
+     "km_to": 18.4,
+     "place": null,
+     "text": "國5南向18.4K事故 佔用外側車道",
+     "boards": 1
+    },
+    {
+     "category": "incident",
+     "road": "2",
+     "level": null,
+     "dir": "E",
+     "km_from": 11.0,
+     "km_to": 11.0,
+     "place": null,
+     "text": "國2東向11K 故障車 佔用路肩",
+     "boards": 1
+    },
+    {
+     "category": "congestion",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 95.6,
+     "km_to": 95.6,
+     "place": "新竹",
+     "text": "新竹出口車多 請提早變換車道",
+     "boards": 1
+    },
+    {
+     "category": "congestion",
+     "road": "1",
+     "level": null,
+     "dir": "S",
+     "km_from": 41.6,
+     "km_to": 41.6,
+     "place": "林口",
+     "text": "林口出口 車多",
+     "boards": 1
+    },
+    {
+     "category": "congestion",
+     "road": "3",
+     "level": null,
+     "dir": "S",
+     "km_from": 35.8,
+     "km_to": 35.8,
+     "place": "中和",
+     "text": "中和出口 車多",
+     "boards": 1
+    },
+    {
+     "category": "congestion",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 106.0,
+     "km_to": 100.0,
+     "place": null,
+     "text": "國1北向106-100K壅塞 車速30以下",
+     "boards": 3,
+     "merged": 3
+    },
+    {
+     "category": "work",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 108.0,
+     "km_to": 107.0,
+     "place": null,
+     "text": "國1北向108-107K 外側車道施工封閉",
+     "boards": 1
+    },
+    {
+     "category": "congestion",
+     "road": "1",
+     "level": null,
+     "dir": "S",
+     "km_from": 23.0,
+     "km_to": 27.0,
+     "place": null,
+     "text": "國1南向23-27K壅塞 車速20以下",
+     "boards": 2,
+     "merged": 2
+    },
+    {
+     "category": "congestion",
+     "road": "1",
+     "level": null,
+     "dir": "S",
+     "km_from": 99.0,
+     "km_to": 102.0,
+     "place": null,
+     "text": "國1南向99-102K 車多壅塞",
+     "boards": 1
+    },
+    {
+     "category": "work",
+     "road": "1",
+     "level": "高架",
+     "dir": "S",
+     "km_from": 38.0,
+     "km_to": 40.0,
+     "place": null,
+     "text": "五楊高架南向38-40K 內側車道施工封閉",
+     "boards": 1
+    },
+    {
+     "category": "congestion",
+     "road": "3",
+     "level": null,
+     "dir": "S",
+     "km_from": 31.0,
+     "km_to": 34.0,
+     "place": null,
+     "text": "國3南向31-34K壅塞 車速20以下",
+     "boards": 2,
+     "merged": 2
+    },
+    {
+     "category": "congestion",
+     "road": "3",
+     "level": null,
+     "dir": "S",
+     "km_from": 39.0,
+     "km_to": 41.0,
+     "place": null,
+     "text": "國3南向39-41K壅塞 車速40以下",
+     "boards": 1
+    },
+    {
+     "category": "work",
+     "road": "3",
+     "level": null,
+     "dir": "S",
+     "km_from": 20.0,
+     "km_to": 22.0,
+     "place": null,
+     "text": "國3南向20-22K 內側車道施工",
+     "boards": 1
+    },
+    {
+     "category": "congestion",
+     "road": "5",
+     "level": null,
+     "dir": "S",
+     "km_from": 15.0,
+     "km_to": 17.5,
+     "place": null,
+     "text": "國5南向15-17.5K壅塞 車速20以下",
+     "boards": 1
+    },
+    {
+     "category": "congestion",
+     "road": "5",
+     "level": null,
+     "dir": "S",
+     "km_from": 26.0,
+     "km_to": 29.5,
+     "place": null,
+     "text": "國5南向26-29.5K車多壅塞",
+     "boards": 1
+    }
+   ],
+   "near_places": [
+    {
+     "road": "1",
+     "km_from": 96.0,
+     "km_to": 96.0,
+     "result": "新竹"
+    },
+    {
+     "road": "1",
+     "km_from": 30.5,
+     "km_to": 30.5,
+     "result": "五股"
+    },
+    {
+     "road": "1",
+     "km_from": 35.2,
+     "km_to": 35.2,
+     "result": "五股"
+    },
+    {
+     "road": "3",
+     "km_from": 32.0,
+     "km_to": 32.0,
+     "result": "安坑"
+    },
+    {
+     "road": "3",
+     "km_from": 25.4,
+     "km_to": 25.4,
+     "result": "新店"
+    },
+    {
+     "road": "5",
+     "km_from": 18.4,
+     "km_to": 18.4,
+     "result": "坪林"
+    },
+    {
+     "road": "2",
+     "km_from": 11.0,
+     "km_to": 11.0,
+     "result": "南桃園"
+    },
+    {
+     "road": "1",
+     "km_from": 95.6,
+     "km_to": 95.6,
+     "result": "新竹"
+    },
+    {
+     "road": "1",
+     "km_from": 41.6,
+     "km_to": 41.6,
+     "result": "林口"
+    },
+    {
+     "road": "3",
+     "km_from": 35.8,
+     "km_to": 35.8,
+     "result": "中和"
+    },
+    {
+     "road": "1",
+     "km_from": 106.0,
+     "km_to": 100.0,
+     "result": "頭份–新竹系統"
+    },
+    {
+     "road": "1",
+     "km_from": 108.0,
+     "km_to": 107.0,
+     "result": "頭份"
+    },
+    {
+     "road": "1",
+     "km_from": 23.0,
+     "km_to": 27.0,
+     "result": "圓山–三重"
+    },
+    {
+     "road": "1",
+     "km_from": 99.0,
+     "km_to": 102.0,
+     "result": "新竹系統"
+    },
+    {
+     "road": "1",
+     "km_from": 38.0,
+     "km_to": 40.0,
+     "result": "林口"
+    },
+    {
+     "road": "3",
+     "km_from": 31.0,
+     "km_to": 34.0,
+     "result": "安坑–中和"
+    },
+    {
+     "road": "3",
+     "km_from": 39.0,
+     "km_to": 41.0,
+     "result": "中和–土城"
+    },
+    {
+     "road": "3",
+     "km_from": 20.0,
+     "km_to": 22.0,
+     "result": "木柵"
+    },
+    {
+     "road": "5",
+     "km_from": 15.0,
+     "km_to": 17.5,
+     "result": "坪林"
+    },
+    {
+     "road": "5",
+     "km_from": 26.0,
+     "km_to": 29.5,
+     "result": "頭城"
+    }
+   ]
+  },
+  "tdx_samples": {
+   "places_source": "backend/tests/fixtures/tdx_samples/section.json",
+   "cases": [
+    {
+     "id": "TDX:CMS-N1-S-0.000-M:0",
+     "raw": "用輔助駕駛系統時仍應注意車前狀態",
+     "text": "用輔助駕駛系統時仍應注意車前狀態",
+     "type": "6",
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 0.0,
+      "elevated": false
+     },
+     "classify": "advisory",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N1-S-0.730-M:0",
+     "raw": "至 汐止 約 7分至 內湖 約11分",
+     "text": "至 汐止 約 7分至 內湖 約11分",
+     "type": "1",
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 0.73,
+      "elevated": false
+     },
+     "classify": "travel_time",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N1-S-7.450-M-汐止地磅站:0",
+     "raw": "上車繫緊安全帶 幸福平安一路在",
+     "text": "上車繫緊安全帶 幸福平安一路在",
+     "type": "6",
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 7.45,
+      "elevated": false
+     },
+     "classify": "advisory",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N2-E-2.900-M:0",
+     "raw": "施工維護 4 - 8K外2 線施工請小心",
+     "text": "施工維護 4 - 8K外2 線施工請小心",
+     "type": "7",
+     "board": {
+      "road": "2",
+      "dir": "E",
+      "km": 2.9,
+      "elevated": false
+     },
+     "classify": "work",
+     "interpret": {
+      "road": "2",
+      "road_label": "國2",
+      "level": null,
+      "dir": "E",
+      "km_from": 4.0,
+      "km_to": 8.0,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N2-E-7.450-M:0",
+     "raw": "施工維護 7 - 8K外2 線施工 小心",
+     "text": "施工維護 7 - 8K外2 線施工 小心",
+     "type": "7",
+     "board": {
+      "road": "2",
+      "dir": "E",
+      "km": 7.45,
+      "elevated": false
+     },
+     "classify": "work",
+     "interpret": {
+      "road": "2",
+      "road_label": "國2",
+      "level": null,
+      "dir": "E",
+      "km_from": 7.0,
+      "km_to": 8.0,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N2-E-10.360-M:0",
+     "raw": "14日23-6時封閉 (國3)南向中和至土城",
+     "text": "14日23-6時封閉 (國3)南向中和至土城",
+     "type": "7",
+     "board": {
+      "road": "2",
+      "dir": "E",
+      "km": 10.36,
+      "elevated": false
+     },
+     "classify": "work",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": "S",
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N3-S-0.620-M:0",
+     "raw": "14日23-6時封閉 (國3)南向中和至土城",
+     "text": "14日23-6時封閉 (國3)南向中和至土城",
+     "type": "7",
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 0.62,
+      "elevated": false
+     },
+     "classify": "work",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": "S",
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N3-S-1.410-M:0",
+     "raw": "上車請繫帶行車勿超速",
+     "text": "上車請繫帶行車勿超速",
+     "type": "6",
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 1.41,
+      "elevated": false
+     },
+     "classify": "advisory",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N3-S-4.320-M:0",
+     "raw": "生命無價 拒絕酒駕",
+     "text": "生命無價 拒絕酒駕",
+     "type": "6",
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 4.32,
+      "elevated": false
+     },
+     "classify": "advisory",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N5-S-0.185-M:0",
+     "raw": "石碇南入匝道施工小心右側匯入來車",
+     "text": "石碇南入匝道施工小心右側匯入來車",
+     "type": "6",
+     "board": {
+      "road": "5",
+      "dir": "S",
+      "km": 0.185,
+      "elevated": false
+     },
+     "classify": "work",
+     "interpret": {
+      "road": "5",
+      "road_label": "國5",
+      "level": null,
+      "dir": "S",
+      "km_from": 4.0,
+      "km_to": 4.0,
+      "place": "石碇"
+     }
+    },
+    {
+     "id": "TDX:CMS-N5-S-1.049-M:0",
+     "raw": "加快車速",
+     "text": "加快車速",
+     "type": "6",
+     "board": {
+      "road": "5",
+      "dir": "S",
+      "km": 1.049,
+      "elevated": false
+     },
+     "classify": "advisory",
+     "interpret": {
+      "road": "5",
+      "road_label": "國5",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "TDX:CMS-N5-S-1.747-M:0",
+     "raw": "保持車間距",
+     "text": "保持車間距",
+     "type": "6",
+     "board": {
+      "road": "5",
+      "dir": "S",
+      "km": 1.7469999999999999,
+      "elevated": false
+     },
+     "classify": "advisory",
+     "interpret": {
+      "road": "5",
+      "road_label": "國5",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    }
+   ],
+   "build_events": [
+    {
+     "category": "work",
+     "road": "5",
+     "level": null,
+     "dir": "S",
+     "km_from": 4.0,
+     "km_to": 4.0,
+     "place": "石碇",
+     "text": "石碇南入匝道施工小心右側匯入來車",
+     "boards": 1
+    },
+    {
+     "category": "work",
+     "road": "2",
+     "level": null,
+     "dir": "E",
+     "km_from": 4.0,
+     "km_to": 8.0,
+     "place": null,
+     "text": "施工維護 4 - 8K外2 線施工請小心",
+     "boards": 2,
+     "merged": 2
+    }
+   ],
+   "near_places": [
+    {
+     "road": "5",
+     "km_from": 4.0,
+     "km_to": 4.0,
+     "result": "石碇"
+    },
+    {
+     "road": "2",
+     "km_from": 4.0,
+     "km_to": 8.0,
+     "result": "大竹–機場系統"
+    }
+   ]
+  },
+  "boundary": {
+   "places_source": "fixtures/prototype-v3/hw.json",
+   "cases": [
+    {
+     "id": "HAND:B01",
+     "raw": "國1南向39-41K 強風",
+     "text": "國1南向39-41K 強風",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 37.5,
+      "elevated": false
+     },
+     "note": "D-5 c 天候判讀位置",
+     "classify": "weather",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "S",
+      "km_from": 39.0,
+      "km_to": 41.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B02",
+     "raw": "新竹出口車多",
+     "text": "新竹出口車多",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 101.3,
+      "elevated": false
+     },
+     "note": "D-5 d 只命中單一出口",
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 95.6,
+      "km_to": 95.6,
+      "place": "新竹"
+     }
+    },
+    {
+     "id": "HAND:B03",
+     "raw": "新竹出口 車多壅塞",
+     "text": "新竹出口 車多壅塞",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 101.3,
+      "elevated": false
+     },
+     "note": "D-5 d",
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 95.6,
+      "km_to": 95.6,
+      "place": "新竹"
+     }
+    },
+    {
+     "id": "HAND:B04",
+     "raw": "內湖至圓山 壅塞",
+     "text": "內湖至圓山 壅塞",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 20.0,
+      "elevated": false
+     },
+     "note": "甲至乙區間",
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "S",
+      "km_from": 17.0,
+      "km_to": 23.4,
+      "place": "內湖至圓山"
+     }
+    },
+    {
+     "id": "HAND:B05",
+     "raw": "國3南向31-34K壅塞 車速20以下",
+     "text": "國3南向31-34K壅塞 車速20以下",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 103.0,
+      "elevated": false
+     },
+     "note": "D-5 e 別條國道",
+     "classify": "congestion",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": "S",
+      "km_from": 31.0,
+      "km_to": 34.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B06",
+     "raw": "往新竹 8分鐘",
+     "text": "往新竹 8分鐘",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 109.0,
+      "elevated": false
+     },
+     "note": "D-5 f 旅行時間新句型",
+     "classify": "advisory",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B07",
+     "raw": "安坑-中和 4分鐘",
+     "text": "安坑-中和 4分鐘",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 30.0,
+      "elevated": false
+     },
+     "note": "D-5 f",
+     "classify": "advisory",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B08",
+     "raw": "至新竹約 8 分",
+     "text": "至新竹約 8 分",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 109.0,
+      "elevated": false
+     },
+     "note": "舊旅行時間句型",
+     "classify": "travel_time",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B09",
+     "raw": "新竹 8分",
+     "text": "新竹 8分",
+     "type": "1",
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 109.0,
+      "elevated": false
+     },
+     "note": "Type=1 旅行時間",
+     "classify": "travel_time",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B10",
+     "raw": "國1北向96K事故 1死2傷",
+     "text": "國1北向96K事故 1死2傷",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.6,
+      "elevated": false
+     },
+     "note": "排除字 死／傷",
+     "classify": "advisory",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 96.0,
+      "km_to": 96.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B11",
+     "raw": "12月10日起 夜間施工",
+     "text": "12月10日起 夜間施工",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.6,
+      "elevated": false
+     },
+     "note": "排除字 月 與施工",
+     "classify": "work",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B12",
+     "raw": "國1北向96K 散落物",
+     "text": "國1北向96K 散落物",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.6,
+      "elevated": false
+     },
+     "note": "D-5 b 障礙",
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 96.0,
+      "km_to": 96.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B13",
+     "raw": "國1北向96K 掉落物 注意",
+     "text": "國1北向96K 掉落物 注意",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.6,
+      "elevated": false
+     },
+     "note": "D-5 b 障礙",
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 96.0,
+      "km_to": 96.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B14",
+     "raw": "國1北向95.5K 火燒車",
+     "text": "國1北向95.5K 火燒車",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.6,
+      "elevated": false
+     },
+     "note": "D-5 b 事故",
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 95.5,
+      "km_to": 95.5,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B15",
+     "raw": "國1北向95K 車禍 佔用外側車道",
+     "text": "國1北向95K 車禍 佔用外側車道",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.6,
+      "elevated": false
+     },
+     "note": "D-5 b 事故",
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 95.0,
+      "km_to": 95.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B16",
+     "raw": "北向95K 故障車 佔用路肩",
+     "text": "北向95K 故障車 佔用路肩",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.6,
+      "elevated": false
+     },
+     "note": "D-5 b 障礙、無國道前綴",
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 95.0,
+      "km_to": 95.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B17",
+     "raw": "注意車距 減速慢行",
+     "text": "注意車距 減速慢行",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 29.5,
+      "elevated": false
+     },
+     "note": "D-6 宣導",
+     "classify": "advisory",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B18",
+     "raw": "注意側風 減速慢行",
+     "text": "注意側風 減速慢行",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 30.6,
+      "elevated": false
+     },
+     "note": "天候、無里程",
+     "classify": "weather",
+     "interpret": {
+      "road": "3",
+      "road_label": "國3",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B19",
+     "raw": "天雨路滑 減速慢行",
+     "text": "天雨路滑 減速慢行",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 105.0,
+      "elevated": false
+     },
+     "note": "天候、無里程",
+     "classify": "weather",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B20",
+     "raw": "國1高架南向30K 事故",
+     "text": "國1高架南向30K 事故",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 26.0,
+      "elevated": false
+     },
+     "note": "層別 高架",
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": "高架",
+      "dir": "S",
+      "km_from": 30.0,
+      "km_to": 30.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B21",
+     "raw": "國1平面南向25K 施工",
+     "text": "國1平面南向25K 施工",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 26.0,
+      "elevated": false
+     },
+     "note": "層別 平面",
+     "classify": "work",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": "平面",
+      "dir": "S",
+      "km_from": 25.0,
+      "km_to": 25.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B22",
+     "raw": "前方30.5K事故",
+     "text": "前方30.5K事故",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 26.0,
+      "elevated": true
+     },
+     "note": "高架看板無國道前綴",
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": "高架",
+      "dir": "S",
+      "km_from": 30.5,
+      "km_to": 30.5,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B23",
+     "raw": "國1西向5K 事故",
+     "text": "國1西向5K 事故",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 26.0,
+      "elevated": false
+     },
+     "note": "方向與國道不符",
+     "classify": "incident",
+     "interpret": {
+      "road": null,
+      "road_label": "其他道路",
+      "level": null,
+      "dir": "W",
+      "km_from": 5.0,
+      "km_to": 5.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B24",
+     "raw": "台62 壅塞",
+     "text": "台62 壅塞",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 50.0,
+      "elevated": false
+     },
+     "note": "非國道",
+     "classify": "congestion",
+     "interpret": {
+      "road": null,
+      "road_label": "台62",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B25",
+     "raw": "國3甲 2K 事故",
+     "text": "國3甲 2K 事故",
+     "type": null,
+     "board": {
+      "road": "3",
+      "dir": "S",
+      "km": 1.0,
+      "elevated": false
+     },
+     "note": "國3甲",
+     "classify": "incident",
+     "interpret": {
+      "road": null,
+      "road_label": "國3甲",
+      "level": null,
+      "dir": null,
+      "km_from": 2.0,
+      "km_to": 2.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B26",
+     "raw": "15-24K 多處壅塞",
+     "text": "15-24K 多處壅塞",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 10.0,
+      "elevated": false
+     },
+     "note": "範圍＋多處壅塞",
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "S",
+      "km_from": 15.0,
+      "km_to": 24.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B27",
+     "raw": "國1南向 15至24K 車多",
+     "text": "國1南向 15至24K 車多",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 10.0,
+      "elevated": false
+     },
+     "note": "範圍 至",
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "S",
+      "km_from": 15.0,
+      "km_to": 24.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B28",
+     "raw": "國1南向 15~18 壅塞",
+     "text": "國1南向 15~18 壅塞",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 10.0,
+      "elevated": false
+     },
+     "note": "範圍無 K、接壅塞",
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "S",
+      "km_from": 15.0,
+      "km_to": 18.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B29",
+     "raw": "前方 3km 壅塞",
+     "text": "前方 3km 壅塞",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 10.0,
+      "elevated": false
+     },
+     "note": "km 單位不算里程",
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B30",
+     "raw": "雙向 20K 施工 封閉",
+     "text": "雙向 20K 施工 封閉",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 30.0,
+      "elevated": false
+     },
+     "note": "雙向",
+     "classify": "work",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": 20.0,
+      "km_to": 20.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B31",
+     "raw": "北上 25K 管制",
+     "text": "北上 25K 管制",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 30.0,
+      "elevated": false
+     },
+     "note": "方向字 上",
+     "classify": "work",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 25.0,
+      "km_to": 25.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B32",
+     "raw": "國1北向24-27K壅塞",
+     "text": "國1北向24-27K壅塞",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 30.0,
+      "elevated": false
+     },
+     "note": "範圍遞增但北向",
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 24.0,
+      "km_to": 27.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B33",
+     "raw": "注意壅塞 保持車距",
+     "text": "注意壅塞 保持車距",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 30.0,
+      "elevated": false
+     },
+     "note": "注意壅塞 排除",
+     "classify": "advisory",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B34",
+     "raw": "行經施工路段 請減速",
+     "text": "行經施工路段 請減速",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 30.0,
+      "elevated": false
+     },
+     "note": "行經施工路段 排除",
+     "classify": "advisory",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B35",
+     "raw": "台北出口 回堵",
+     "text": "台北出口 回堵",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 30.0,
+      "elevated": false
+     },
+     "note": "出口 + 回堵",
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 25.4,
+      "km_to": 25.4,
+      "place": "台北"
+     }
+    },
+    {
+     "id": "HAND:B36",
+     "raw": "三重北入 車多",
+     "text": "三重北入 車多",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 30.0,
+      "elevated": false
+     },
+     "note": "地名+方向+入",
+     "classify": "congestion",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 27.5,
+      "km_to": 27.5,
+      "place": "三重"
+     }
+    },
+    {
+     "id": "HAND:B37",
+     "raw": "國5南向15-17.5K壅塞 車速20以下",
+     "text": "國5南向15-17.5K壅塞 車速20以下",
+     "type": null,
+     "board": {
+      "road": "5",
+      "dir": "S",
+      "km": 12.8,
+      "elevated": false
+     },
+     "note": "國5",
+     "classify": "congestion",
+     "interpret": {
+      "road": "5",
+      "road_label": "國5",
+      "level": null,
+      "dir": "S",
+      "km_from": 15.0,
+      "km_to": 17.5,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B38",
+     "raw": "國2東向11K 故障車 佔用路肩",
+     "text": "國2東向11K 故障車 佔用路肩",
+     "type": null,
+     "board": {
+      "road": "2",
+      "dir": "E",
+      "km": 9.0,
+      "elevated": false
+     },
+     "note": "國2",
+     "classify": "incident",
+     "interpret": {
+      "road": "2",
+      "road_label": "國2",
+      "level": null,
+      "dir": "E",
+      "km_from": 11.0,
+      "km_to": 11.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B39",
+     "raw": "國1南向39-41K 強風 減速慢行",
+     "text": "國1南向39-41K 強風 減速慢行",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "S",
+      "km": 37.5,
+      "elevated": false
+     },
+     "note": "E8 原文",
+     "classify": "weather",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "S",
+      "km_from": 39.0,
+      "km_to": 41.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B40",
+     "raw": "請勿疲勞駕駛",
+     "text": "請勿疲勞駕駛",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.0,
+      "elevated": false
+     },
+     "note": "宣導",
+     "classify": "advisory",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B41",
+     "raw": "濃霧 開啟霧燈",
+     "text": "濃霧 開啟霧燈",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.0,
+      "elevated": false
+     },
+     "note": "天候 無里程",
+     "classify": "weather",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": null,
+      "km_from": null,
+      "km_to": null,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B42",
+     "raw": "國1北向96K 演練",
+     "text": "國1北向96K 演練",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.0,
+      "elevated": false
+     },
+     "note": "演練",
+     "classify": "work",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 96.0,
+      "km_to": 96.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B43",
+     "raw": "國1北向96K 搶修",
+     "text": "國1北向96K 搶修",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.0,
+      "elevated": false
+     },
+     "note": "搶修",
+     "classify": "work",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 96.0,
+      "km_to": 96.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B44",
+     "raw": "國1北向96K(圖)事故",
+     "text": "國1北向96K 事故",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.0,
+      "elevated": false
+     },
+     "note": "(圖) 正規化",
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 96.0,
+      "km_to": 96.0,
+      "place": null
+     }
+    },
+    {
+     "id": "HAND:B45",
+     "raw": "國１北向９６Ｋ事故",
+     "text": "國1北向96K事故",
+     "type": null,
+     "board": {
+      "road": "1",
+      "dir": "N",
+      "km": 98.0,
+      "elevated": false
+     },
+     "note": "全形 NFKC",
+     "classify": "incident",
+     "interpret": {
+      "road": "1",
+      "road_label": "國1",
+      "level": null,
+      "dir": "N",
+      "km_from": 96.0,
+      "km_to": 96.0,
+      "place": null
+     }
+    }
+   ],
+   "build_events": [
+    {
+     "category": "congestion",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 95.6,
+     "km_to": 95.6,
+     "place": "新竹",
+     "text": "新竹出口 車多壅塞",
+     "boards": 2
+    },
+    {
+     "category": "incident",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 96.0,
+     "km_to": 96.0,
+     "place": null,
+     "text": "國1北向96K 掉落物 注意",
+     "boards": 4
+    },
+    {
+     "category": "incident",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 95.5,
+     "km_to": 95.5,
+     "place": null,
+     "text": "國1北向95.5K 火燒車",
+     "boards": 1
+    },
+    {
+     "category": "incident",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 95.0,
+     "km_to": 95.0,
+     "place": null,
+     "text": "國1北向95K 車禍 佔用外側車道",
+     "boards": 2
+    },
+    {
+     "category": "incident",
+     "road": "1",
+     "level": "高架",
+     "dir": "S",
+     "km_from": 30.0,
+     "km_to": 30.0,
+     "place": null,
+     "text": "國1高架南向30K 事故",
+     "boards": 1
+    },
+    {
+     "category": "work",
+     "road": "1",
+     "level": "平面",
+     "dir": "S",
+     "km_from": 25.0,
+     "km_to": 25.0,
+     "place": null,
+     "text": "國1平面南向25K 施工",
+     "boards": 1
+    },
+    {
+     "category": "incident",
+     "road": "1",
+     "level": "高架",
+     "dir": "S",
+     "km_from": 30.5,
+     "km_to": 30.5,
+     "place": null,
+     "text": "前方30.5K事故",
+     "boards": 1
+    },
+    {
+     "category": "work",
+     "road": "1",
+     "level": null,
+     "dir": null,
+     "km_from": 20.0,
+     "km_to": 20.0,
+     "place": null,
+     "text": "雙向 20K 施工 封閉",
+     "boards": 1
+    },
+    {
+     "category": "work",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 25.0,
+     "km_to": 25.0,
+     "place": null,
+     "text": "北上 25K 管制",
+     "boards": 1
+    },
+    {
+     "category": "congestion",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 25.4,
+     "km_to": 25.4,
+     "place": "台北",
+     "text": "台北出口 回堵",
+     "boards": 1
+    },
+    {
+     "category": "congestion",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 27.5,
+     "km_to": 27.5,
+     "place": "三重",
+     "text": "三重北入 車多",
+     "boards": 1
+    },
+    {
+     "category": "incident",
+     "road": "2",
+     "level": null,
+     "dir": "E",
+     "km_from": 11.0,
+     "km_to": 11.0,
+     "place": null,
+     "text": "國2東向11K 故障車 佔用路肩",
+     "boards": 1
+    },
+    {
+     "category": "work",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 96.0,
+     "km_to": 96.0,
+     "place": null,
+     "text": "國1北向96K 演練",
+     "boards": 2
+    },
+    {
+     "category": "congestion",
+     "road": "1",
+     "level": null,
+     "dir": "S",
+     "km_from": 15.0,
+     "km_to": 24.0,
+     "place": null,
+     "text": "國1南向 15至24K 車多",
+     "boards": 4,
+     "merged": 3
+    },
+    {
+     "category": "congestion",
+     "road": "3",
+     "level": null,
+     "dir": "S",
+     "km_from": 31.0,
+     "km_to": 34.0,
+     "place": null,
+     "text": "國3南向31-34K壅塞 車速20以下",
+     "boards": 1
+    },
+    {
+     "category": "congestion",
+     "road": "1",
+     "level": null,
+     "dir": "N",
+     "km_from": 24.0,
+     "km_to": 27.0,
+     "place": null,
+     "text": "國1北向24-27K壅塞",
+     "boards": 1
+    },
+    {
+     "category": "congestion",
+     "road": "5",
+     "level": null,
+     "dir": "S",
+     "km_from": 15.0,
+     "km_to": 17.5,
+     "place": null,
+     "text": "國5南向15-17.5K壅塞 車速20以下",
+     "boards": 1
+    }
+   ],
+   "near_places": [
+    {
+     "road": "1",
+     "km_from": 95.6,
+     "km_to": 95.6,
+     "result": "新竹"
+    },
+    {
+     "road": "1",
+     "km_from": 96.0,
+     "km_to": 96.0,
+     "result": "新竹"
+    },
+    {
+     "road": "1",
+     "km_from": 95.5,
+     "km_to": 95.5,
+     "result": "新竹"
+    },
+    {
+     "road": "1",
+     "km_from": 95.0,
+     "km_to": 95.0,
+     "result": "新竹"
+    },
+    {
+     "road": "1",
+     "km_from": 30.0,
+     "km_to": 30.0,
+     "result": "三重"
+    },
+    {
+     "road": "1",
+     "km_from": 25.0,
+     "km_to": 25.0,
+     "result": "台北"
+    },
+    {
+     "road": "1",
+     "km_from": 30.5,
+     "km_to": 30.5,
+     "result": "五股"
+    },
+    {
+     "road": "1",
+     "km_from": 20.0,
+     "km_to": 20.0,
+     "result": "內湖"
+    },
+    {
+     "road": "1",
+     "km_from": 25.0,
+     "km_to": 25.0,
+     "result": "台北"
+    },
+    {
+     "road": "1",
+     "km_from": 25.4,
+     "km_to": 25.4,
+     "result": "台北"
+    },
+    {
+     "road": "1",
+     "km_from": 27.5,
+     "km_to": 27.5,
+     "result": "三重"
+    },
+    {
+     "road": "2",
+     "km_from": 11.0,
+     "km_to": 11.0,
+     "result": "南桃園"
+    },
+    {
+     "road": "1",
+     "km_from": 96.0,
+     "km_to": 96.0,
+     "result": "新竹"
+    },
+    {
+     "road": "1",
+     "km_from": 15.0,
+     "km_to": 24.0,
+     "result": "東湖–圓山"
+    },
+    {
+     "road": "3",
+     "km_from": 31.0,
+     "km_to": 34.0,
+     "result": "安坑–中和"
+    },
+    {
+     "road": "1",
+     "km_from": 24.0,
+     "km_to": 27.0,
+     "result": "圓山–三重"
+    },
+    {
+     "road": "5",
+     "km_from": 15.0,
+     "km_to": 17.5,
+     "result": "坪林"
+    }
+   ]
+  }
+ },
+ "near_places_extra": [
+  {
+   "table": {
+    "五股轉接道": 33.0,
+    "汐止": 10.5,
+    "五股": 33.3,
+    "高架起點": 12.0
+   },
+   "km_from": 33.0,
+   "km_to": 33.0,
+   "result": "五股"
+  },
+  {
+   "table": {
+    "五股轉接道": 33.0,
+    "汐止": 10.5,
+    "五股": 33.3,
+    "高架起點": 12.0
+   },
+   "km_from": 12.0,
+   "km_to": 33.0,
+   "result": "汐止–五股"
+  },
+  {
+   "table": {
+    "高架A": 1.0
+   },
+   "km_from": 1.0,
+   "km_to": 2.0,
+   "result": null
+  },
+  {
+   "table": {},
+   "km_from": 1.0,
+   "km_to": 2.0,
+   "result": null
+  }
+ ]
+}

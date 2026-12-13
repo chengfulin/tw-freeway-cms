@@ -1,0 +1,21 @@
+# 本機容器驗證（quickstart §4）：與 Cloud Run 相同映像，服務於 http://localhost:8080。
+#   cp .env.example .env     # 選用：建立 .env 並填值（.env 不入版控）
+#   docker compose up --build
+#   curl -s localhost:8080/api/v1/health
+# .env 不存在也能啟動（required: false）：此時 APP_ENV／TDX_MODE 退回 development／fixture（免 TDX 金鑰）。
+# APP_ENV、TDX_MODE 的取值順序：shell 環境變數 → .env → 上述預設（compose 變數插值）。
+services:
+  app:
+    build: .
+    image: tw-freeway-cms:local
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      TDX_MODE: ${TDX_MODE:-fixture}
+      # 容器內固定使用映像中的 production build 與 8080 埠（不受 .env 的本機值影響）
+      STATIC_DIR: /app/frontend/dist
+      PORT: "8080"
+    ports:
+      - "8080:8080"

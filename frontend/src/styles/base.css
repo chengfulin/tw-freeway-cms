@@ -1,0 +1,44 @@
+/* 全域基礎樣式：只引用 tokens.css 的 token，不寫色碼。 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--ds-font-family);
+  font-size: var(--ds-fs-body);
+  line-height: var(--ds-lh-base);
+  font-weight: var(--ds-fw-regular);
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}

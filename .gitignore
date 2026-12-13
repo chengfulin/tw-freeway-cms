@@ -1,0 +1,37 @@
+# 機密（§CP-2）：.env 不入版控，只保留範本
+.env
+.env.*
+!.env.example
+
+# Python
+backend/.venv/
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+
+# Node / 前端
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/dist-test/
+dist/
+*.log
+
+# 測試產物
+test-results/
+playwright-report/
+coverage/
+
+# OS / 編輯器
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Claude Code 個人本機設定
+.claude/settings.local.json

@@ -1,0 +1,751 @@
+{
+  "_sample": {
+    "dataset": "section",
+    "endpoint": "/v2/Road/Traffic/Section/Freeway?$format=JSON",
+    "fetched_at": "2026-12-12T14:05:08+00:00",
+    "note": "真實 TDX 回應截取（tools/tdx_smoke.py）；僅保留國 1／2／3／5 小樣本，不含 token 與憑證"
+  },
+  "UpdateTime": "2026-12-12T02:11:01+08:00",
+  "UpdateInterval": 21600,
+  "SrcUpdateTime": "2026-12-12T01:59:38+08:00",
+  "SrcUpdateInterval": 86400,
+  "AuthorityCode": "NFB",
+  "LinkVersion": "25.12.1",
+  "Sections": [
+    {
+      "SectionID": "0001",
+      "LinkIDs": [
+        {
+          "LinkID": "0000100000000C"
+        },
+        {
+          "LinkID": "0000100000040C"
+        },
+        {
+          "LinkID": "0000100000080C"
+        },
+        {
+          "LinkID": "0000100000110C"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道1號(基隆端到基隆)",
+      "RoadID": "000010",
+      "RoadName": "國道1號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "基隆端",
+        "End": "基隆"
+      },
+      "SectionLength": 1.1,
+      "SectionMile": {
+        "StartKM": "0K+000",
+        "EndKM": "1K+100"
+      },
+      "SpeedLimit": 100
+    },
+    {
+      "SectionID": "0003",
+      "LinkIDs": [
+        {
+          "LinkID": "0000100000080C"
+        },
+        {
+          "LinkID": "0000100000110C"
+        },
+        {
+          "LinkID": "0000100000130C"
+        },
+        {
+          "LinkID": "0000100000200C"
+        },
+        {
+          "LinkID": "0000100000260C"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道1號(基隆到八堵)",
+      "RoadID": "000010",
+      "RoadName": "國道1號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "基隆",
+        "End": "八堵"
+      },
+      "SectionLength": 1.5,
+      "SectionMile": {
+        "StartKM": "1K+100",
+        "EndKM": "2K+600"
+      },
+      "SpeedLimit": 100
+    },
+    {
+      "SectionID": "0005",
+      "LinkIDs": [
+        {
+          "LinkID": "0000100000200C"
+        },
+        {
+          "LinkID": "0000100000260C"
+        },
+        {
+          "LinkID": "0000100000300C"
+        },
+        {
+          "LinkID": "0000100000400C"
+        },
+        {
+          "LinkID": "0000100000500C"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道1號(八堵到大華系統)",
+      "RoadID": "000010",
+      "RoadName": "國道1號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "八堵",
+        "End": "大華系統"
+      },
+      "SectionLength": 2.4,
+      "SectionMile": {
+        "StartKM": "2K+600",
+        "EndKM": "5K+000"
+      },
+      "SpeedLimit": 100
+    },
+    {
+      "SectionID": "0007",
+      "LinkIDs": [
+        {
+          "LinkID": "0000100000650C"
+        },
+        {
+          "LinkID": "0000100000680C"
+        },
+        {
+          "LinkID": "0000100000700C"
+        },
+        {
+          "LinkID": "0000100000740F"
+        },
+        {
+          "LinkID": "0000100000790C"
+        },
+        {
+          "LinkID": "0000100000800C"
+        },
+        {
+          "LinkID": "0000100000840F"
+        },
+        {
+          "LinkID": "0000100000900F"
+        },
+        {
+          "LinkID": "0000100000990F"
+        },
+        {
+          "LinkID": "0000100001000F"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道1號(五堵到汐止)",
+      "RoadID": "000010",
+      "RoadName": "國道1號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "五堵",
+        "End": "汐止"
+      },
+      "SectionLength": 3.7,
+      "SectionMile": {
+        "StartKM": "6K+800",
+        "EndKM": "10K+500"
+      },
+      "SpeedLimit": 100
+    },
+    {
+      "SectionID": "0167",
+      "LinkIDs": [
+        {
+          "LinkID": "0000200000000H"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道2號(桃園機場到大園)",
+      "RoadID": "000020",
+      "RoadName": "國道2號",
+      "RoadClass": 0,
+      "RoadDirection": "E",
+      "RoadSection": {
+        "Start": "桃園機場",
+        "End": "大園"
+      },
+      "SectionLength": 0.9,
+      "SectionMile": {
+        "StartKM": "0K+000",
+        "EndKM": "0K+900"
+      },
+      "SpeedLimit": 100
+    },
+    {
+      "SectionID": "0169",
+      "LinkIDs": [
+        {
+          "LinkID": "0000200000000H"
+        },
+        {
+          "LinkID": "0000200000100H"
+        },
+        {
+          "LinkID": "0000200000180H"
+        },
+        {
+          "LinkID": "0000200000200H"
+        },
+        {
+          "LinkID": "0000200000300H"
+        },
+        {
+          "LinkID": "0000200000400H"
+        },
+        {
+          "LinkID": "0000200000430H"
+        },
+        {
+          "LinkID": "0000200000500H"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道2號(大園到大竹)",
+      "RoadID": "000020",
+      "RoadName": "國道2號",
+      "RoadClass": 0,
+      "RoadDirection": "E",
+      "RoadSection": {
+        "Start": "大園",
+        "End": "大竹"
+      },
+      "SectionLength": 4.1,
+      "SectionMile": {
+        "StartKM": "0K+900",
+        "EndKM": "5K+000"
+      },
+      "SpeedLimit": 100
+    },
+    {
+      "SectionID": "0171",
+      "LinkIDs": [
+        {
+          "LinkID": "0000200000430H"
+        },
+        {
+          "LinkID": "0000200000500H"
+        },
+        {
+          "LinkID": "0000200000560H"
+        },
+        {
+          "LinkID": "0000200000600H"
+        },
+        {
+          "LinkID": "0000200000700H"
+        },
+        {
+          "LinkID": "0000200000800H"
+        },
+        {
+          "LinkID": "0000200000820H"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道2號(大竹到機場系統)",
+      "RoadID": "000020",
+      "RoadName": "國道2號",
+      "RoadClass": 0,
+      "RoadDirection": "E",
+      "RoadSection": {
+        "Start": "大竹",
+        "End": "機場系統"
+      },
+      "SectionLength": 3.6,
+      "SectionMile": {
+        "StartKM": "5K+000",
+        "EndKM": "8K+600"
+      },
+      "SpeedLimit": 100
+    },
+    {
+      "SectionID": "0173",
+      "LinkIDs": [
+        {
+          "LinkID": "0000200000820H"
+        },
+        {
+          "LinkID": "0000200000900H"
+        },
+        {
+          "LinkID": "0000200000970H"
+        },
+        {
+          "LinkID": "0000200001000H"
+        },
+        {
+          "LinkID": "0000200001110H"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道2號(機場系統到南桃園)",
+      "RoadID": "000020",
+      "RoadName": "國道2號",
+      "RoadClass": 0,
+      "RoadDirection": "E",
+      "RoadSection": {
+        "Start": "機場系統",
+        "End": "南桃園"
+      },
+      "SectionLength": 3,
+      "SectionMile": {
+        "StartKM": "8K+600",
+        "EndKM": "11K+600"
+      },
+      "SpeedLimit": 100
+    },
+    {
+      "SectionID": "0179",
+      "LinkIDs": [
+        {
+          "LinkID": "0000300000000C"
+        },
+        {
+          "LinkID": "0000300000070C"
+        },
+        {
+          "LinkID": "0000300000080C"
+        },
+        {
+          "LinkID": "0000300000100C"
+        },
+        {
+          "LinkID": "0000300000200C"
+        },
+        {
+          "LinkID": "0000300000220C"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道3號(基金到瑪東系統)",
+      "RoadID": "000030",
+      "RoadName": "國道3號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "基金",
+        "End": "瑪東系統"
+      },
+      "SectionLength": 2.4,
+      "SectionMile": {
+        "StartKM": "0K+000",
+        "EndKM": "2K+400"
+      },
+      "SpeedLimit": 90
+    },
+    {
+      "SectionID": "0181",
+      "LinkIDs": [
+        {
+          "LinkID": "0000300000220C"
+        },
+        {
+          "LinkID": "0000300000300C"
+        },
+        {
+          "LinkID": "0000300000350C"
+        },
+        {
+          "LinkID": "0000300000400C"
+        },
+        {
+          "LinkID": "0000300000520C"
+        },
+        {
+          "LinkID": "0000300000570C"
+        },
+        {
+          "LinkID": "0000300000600C"
+        },
+        {
+          "LinkID": "0000300000630C"
+        },
+        {
+          "LinkID": "0000300000700C"
+        },
+        {
+          "LinkID": "0000300000810C"
+        },
+        {
+          "LinkID": "0000300000830F"
+        },
+        {
+          "LinkID": "0000300000870F"
+        },
+        {
+          "LinkID": "0000300000900F"
+        },
+        {
+          "LinkID": "0000300001010F"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道3號(瑪東系統到汐止系統)",
+      "RoadID": "000030",
+      "RoadName": "國道3號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "瑪東系統",
+        "End": "汐止系統"
+      },
+      "SectionLength": 8.5,
+      "SectionMile": {
+        "StartKM": "2K+400",
+        "EndKM": "10K+900"
+      },
+      "SpeedLimit": 90
+    },
+    {
+      "SectionID": "0185",
+      "LinkIDs": [
+        {
+          "LinkID": "0000300001010F"
+        },
+        {
+          "LinkID": "0000300001100F"
+        },
+        {
+          "LinkID": "0000300001160F"
+        },
+        {
+          "LinkID": "0000300001200F"
+        },
+        {
+          "LinkID": "0000300001240F"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道3號(汐止系統到新台五路)",
+      "RoadID": "000030",
+      "RoadName": "國道3號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "汐止系統",
+        "End": "新台五路"
+      },
+      "SectionLength": 1.8,
+      "SectionMile": {
+        "StartKM": "10K+900",
+        "EndKM": "12K+700"
+      },
+      "SpeedLimit": 90
+    },
+    {
+      "SectionID": "0187",
+      "LinkIDs": [
+        {
+          "LinkID": "0000300001240F"
+        },
+        {
+          "LinkID": "0000300001300F"
+        },
+        {
+          "LinkID": "0000300001360F"
+        },
+        {
+          "LinkID": "0000300001410F"
+        },
+        {
+          "LinkID": "0000300001500F"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道3號(新台五路到南港)",
+      "RoadID": "000030",
+      "RoadName": "國道3號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "新台五路",
+        "End": "南港"
+      },
+      "SectionLength": 2.4,
+      "SectionMile": {
+        "StartKM": "12K+700",
+        "EndKM": "15K+100"
+      },
+      "SpeedLimit": 90
+    },
+    {
+      "SectionID": "0365",
+      "LinkIDs": [
+        {
+          "LinkID": "0000500000000A"
+        },
+        {
+          "LinkID": "0000500000030A"
+        },
+        {
+          "LinkID": "0000500000100A"
+        },
+        {
+          "LinkID": "0000500000200A"
+        },
+        {
+          "LinkID": "0000500000220F"
+        },
+        {
+          "LinkID": "0000500000300F"
+        },
+        {
+          "LinkID": "0000500000350F"
+        },
+        {
+          "LinkID": "0000500000380F"
+        },
+        {
+          "LinkID": "0000500000400F"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道5號(南港系統到石碇)",
+      "RoadID": "000050",
+      "RoadName": "國道5號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "南港系統",
+        "End": "石碇"
+      },
+      "SectionLength": 4,
+      "SectionMile": {
+        "StartKM": "0K+000",
+        "EndKM": "4K+000"
+      },
+      "SpeedLimit": 80
+    },
+    {
+      "SectionID": "0367",
+      "LinkIDs": [
+        {
+          "LinkID": "0000500000380F"
+        },
+        {
+          "LinkID": "0000500000400F"
+        },
+        {
+          "LinkID": "0000500000460F"
+        },
+        {
+          "LinkID": "0000500000500F"
+        },
+        {
+          "LinkID": "0000500000600F"
+        },
+        {
+          "LinkID": "0000500000700F"
+        },
+        {
+          "LinkID": "0000500000780F"
+        },
+        {
+          "LinkID": "0000500000800F"
+        },
+        {
+          "LinkID": "0000500000900F"
+        },
+        {
+          "LinkID": "0000500000950F"
+        },
+        {
+          "LinkID": "0000500001000F"
+        },
+        {
+          "LinkID": "0000500001100F"
+        },
+        {
+          "LinkID": "0000500001200F"
+        },
+        {
+          "LinkID": "0000500001300F"
+        },
+        {
+          "LinkID": "0000500001340F"
+        },
+        {
+          "LinkID": "0000500001400F"
+        },
+        {
+          "LinkID": "0000500001450F"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道5號(石碇到坪林交控)",
+      "RoadID": "000050",
+      "RoadName": "國道5號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "石碇",
+        "End": "坪林交控"
+      },
+      "SectionLength": 10.7,
+      "SectionMile": {
+        "StartKM": "4K+000",
+        "EndKM": "14K+700"
+      },
+      "SpeedLimit": 80
+    },
+    {
+      "SectionID": "0369",
+      "LinkIDs": [
+        {
+          "LinkID": "0000500001450F"
+        },
+        {
+          "LinkID": "0000500001480F"
+        },
+        {
+          "LinkID": "0000500001500F"
+        },
+        {
+          "LinkID": "0000500001530F"
+        },
+        {
+          "LinkID": "0000500001600F"
+        },
+        {
+          "LinkID": "0000500001700F"
+        },
+        {
+          "LinkID": "0000500001800F"
+        },
+        {
+          "LinkID": "0000500001900F"
+        },
+        {
+          "LinkID": "0000500002000F"
+        },
+        {
+          "LinkID": "0000500002100F"
+        },
+        {
+          "LinkID": "0000500002200F"
+        },
+        {
+          "LinkID": "0000500002300F"
+        },
+        {
+          "LinkID": "0000500002400F"
+        },
+        {
+          "LinkID": "0000500002500F"
+        },
+        {
+          "LinkID": "0000500002520G"
+        },
+        {
+          "LinkID": "0000500002600G"
+        },
+        {
+          "LinkID": "0000500002700G"
+        },
+        {
+          "LinkID": "0000500002800G"
+        },
+        {
+          "LinkID": "0000500002820G"
+        },
+        {
+          "LinkID": "0000500002900G"
+        },
+        {
+          "LinkID": "0000500002970G"
+        },
+        {
+          "LinkID": "0000500003000G"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道5號(坪林交控到頭城)",
+      "RoadID": "000050",
+      "RoadName": "國道5號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "坪林交控",
+        "End": "頭城"
+      },
+      "SectionLength": 15.6,
+      "SectionMile": {
+        "StartKM": "14K+700",
+        "EndKM": "30K+300"
+      },
+      "SpeedLimit": 90
+    },
+    {
+      "SectionID": "0373",
+      "LinkIDs": [
+        {
+          "LinkID": "0000500003000G"
+        },
+        {
+          "LinkID": "0000500003100G"
+        },
+        {
+          "LinkID": "0000500003200G"
+        },
+        {
+          "LinkID": "0000500003300G"
+        },
+        {
+          "LinkID": "0000500003400G"
+        },
+        {
+          "LinkID": "0000500003500G"
+        },
+        {
+          "LinkID": "0000500003580G"
+        },
+        {
+          "LinkID": "0000500003600G"
+        },
+        {
+          "LinkID": "0000500003700G"
+        },
+        {
+          "LinkID": "0000500003800G"
+        }
+      ],
+      "SubAuthorityCode": "NFB-NR",
+      "SectionName": "國道5號(頭城到宜蘭)",
+      "RoadID": "000050",
+      "RoadName": "國道5號",
+      "RoadClass": 0,
+      "RoadDirection": "S",
+      "RoadSection": {
+        "Start": "頭城",
+        "End": "宜蘭"
+      },
+      "SectionLength": 8.3,
+      "SectionMile": {
+        "StartKM": "30K+300",
+        "EndKM": "38K+600"
+      },
+      "SpeedLimit": 90
+    }
+  ]
+}

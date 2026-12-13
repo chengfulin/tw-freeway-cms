@@ -1,0 +1,178 @@
+/**
+ * 播報摘要組句 composeSummary（FR-045～FR-047；摘要文字＝播報文字）。逐字依 Prototype v3 `summary3`／`summary4`／`sentences`。
+ * - 第一句為結論（依播報順序 PRI 列舉篩選中類別）；之後最多三件事件，同類併一句。
+ * - 前方模式「位於此段內」（distance ≤ 0）唸「你正位於…」、排最前並計入三件（FR-047）。
+ * - 「更前方」不佔名額，另以一句「更前方，…」唸出。
+ * - 國 1 平面／高架事件把層別置於里程前；天候以看板內容（summary）稱呼。
+ * - 資料過舊時加「這是 n 分鐘前的資料。」。
+ */
+import { CATEGORY_META, PRI } from './categoryMeta'
+import { directionLabel, levelLabel, nearNames, num1 } from './format'
+import type { Category, Direction, Level } from './types'
+
+/** 摘要用事件（routeView／aheadView 事件的子集）。 */
+export interface SummaryEvent {
+  id: string
+  category: Category
+  /** 所屬區的方向（API direction 為 null 的事件由 view 填入該區方向） */
+  direction: Direction
+  level: Level
+  /** 依行進順序 */
+  kmFrom: number
+  kmTo: number
+  nearFrom: string | null
+  nearTo: string | null
+  /** 判讀摘要（天候以此稱呼，如「濃霧」） */
+  summary: string
+  /** 前方模式：距離（km，已四捨五入到 0.1）；≤ 0 為位於此段內 */
+  distance?: number
+}
+
+export type RouteSpan = { kind: 'ic'; from: string; to: string } | { kind: 'km'; lo: number; hi: number }
+
+export interface RouteSummaryZone {
+  direction: Direction
+  span: RouteSpan
+  /** 主範圍內全部事件（未篩選），依顯示順序（CATS、再依行進順序） */
+  events: SummaryEvent[]
+}
+
+export interface RouteSummaryInput {
+  mode: 'route'
+  /** 「國 1」 */
+  shortLabel: string
+  /** 單向 1 區、雙向 2 區 */
+  zones: RouteSummaryZone[]
+}
+
+export interface AheadSummaryInput {
+  mode: 'ahead'
+  aheadKm: number
+  /** 主範圍全部事件（未篩選），依顯示順序（CATS、再由近到遠） */
+  main: SummaryEvent[]
+  /** 更前方最近一件（已套用篩選，FR-043）；無則 null */
+  beyond: SummaryEvent | null
+}
+
+export type SummaryInput = RouteSummaryInput | AheadSummaryInput
+
+export interface SummaryContext {
+  selectedCats: ReadonlySet<Category>
+  ageMin: number
+  stale: boolean
+}
+
+function spokenRange(from: number, to: number): string {
+  return num1(from) === num1(to) ? `${num1(from)}K` : `${num1(from)} 到 ${num1(to)}K`
+}
+
+/** 「高架 38 到 40K 林口」「32K 安坑」 */
+function spokenPart(e: SummaryEvent): string {
+  const layer = levelLabel(e.level)
+  return `${layer ? `${layer} ` : ''}${spokenRange(e.kmFrom, e.kmTo)} ${nearNames(e).join('到')}`
+}
+
+function distPhrase(e: SummaryEvent): string {
+  const d = e.distance ?? 0
+  return d < 1 ? '前方不到 1 公里，' : `再 ${Math.round(d)} 公里，`
+}
+
+function inSegment(e: SummaryEvent): boolean {
+  return e.distance !== undefined && e.distance <= 0
+}
+
+/** 最多三件：位於此段內優先，再依播報順序，同序保留原順序。 */
+function pickEvents(list: SummaryEvent[]): SummaryEvent[] {
+  return list
+    .map((e, i) => ({ e, i }))
+    .sort(
+      (a, b) =>
+        Number(inSegment(b.e)) - Number(inSegment(a.e)) ||
+        PRI.indexOf(a.e.category) - PRI.indexOf(b.e.category) ||
+        a.i - b.i,
+    )
+    .slice(0, 3)
+    .map((x) => x.e)
+}
+
+function segSentence(e: SummaryEvent): string {
+  const call = e.category === 'weather' ? e.summary : CATEGORY_META[e.category].call
+  return `你正位於 ${spokenPart(e)}的${call}路段。`
+}
+
+function sentences(input: SummaryEvent[], opt: { dist: boolean; multiDir: boolean }): string {
+  let out = ''
+  let list = input
+  if (opt.dist) {
+    for (const c of PRI) for (const e of list) if (inSegment(e) && e.category === c) out += segSentence(e)
+    list = list.filter((e) => !inSegment(e))
+  }
+  const dp = (e: SummaryEvent) => (opt.dist ? distPhrase(e) : '')
+  for (const c of PRI) {
+    const g = list.filter((e) => e.category === c)
+    if (!g.length) continue
+    if (c === 'weather') {
+      for (const e of g) out += `${dp(e)}${spokenPart(e)}${e.summary}。`
+      continue
+    }
+    const multi = opt.multiDir && new Set(g.map((e) => e.direction)).size > 1
+    out += g.map((e) => `${multi ? `${directionLabel(e.direction)} ` : ''}${dp(e)}${spokenPart(e)}`).join('、') + `${CATEGORY_META[c].verb}。`
+  }
+  return out
+}
+
+function conclusionCats(on: SummaryEvent[]): string {
+  return PRI.filter((c) => on.some((e) => e.category === c))
+    .map((c) => CATEGORY_META[c].name)
+    .join('、')
+}
+
+function staleSuffix(ctx: SummaryContext): string {
+  return ctx.stale ? `這是 ${ctx.ageMin} 分鐘前的資料。` : ''
+}
+
+function spanHead(shortLabel: string, z: RouteSummaryZone): string {
+  const dir = directionLabel(z.direction)
+  if (z.span.kind === 'km') return `${shortLabel} ${dir} ${spokenRange(z.span.lo, z.span.hi)}`
+  return `${shortLabel} ${dir}${z.span.from}到${z.span.to}`
+}
+
+function routeSummary(v: RouteSummaryInput, ctx: SummaryContext): string {
+  let s = ''
+  const allOn: SummaryEvent[] = []
+  for (const z of v.zones) {
+    const on = z.events.filter((e) => ctx.selectedCats.has(e.category))
+    const head = spanHead(v.shortLabel, z)
+    if (!z.events.length) s += `${head}目前沒有狀況。`
+    else if (!on.length) s += `${head}，篩選的類別目前沒有狀況。`
+    else s += `${head}有${conclusionCats(on)}。`
+    allOn.push(...on)
+  }
+  s += sentences(pickEvents(allOn), { dist: false, multiDir: v.zones.length > 1 })
+  return s + staleSuffix(ctx)
+}
+
+function aheadSummary(v: AheadSummaryInput, ctx: SummaryContext): string {
+  const d = v.aheadKm
+  const on = v.main.filter((e) => ctx.selectedCats.has(e.category))
+  let s: string
+  if (!v.main.length) s = `前方 ${d} 公里內沒有狀況。`
+  else if (!on.length) s = `前方 ${d} 公里內，篩選的類別目前沒有狀況。`
+  else s = `前方 ${d} 公里有${conclusionCats(on)}。`
+  s += sentences(pickEvents(on), { dist: true, multiDir: false })
+  if (v.beyond && ctx.selectedCats.has(v.beyond.category)) s += `更前方，${sentences([v.beyond], { dist: true, multiDir: false })}`
+  return s + staleSuffix(ctx)
+}
+
+/** 摘要句（＝播報文字）。 */
+export function composeSummary(view: SummaryInput, ctx: SummaryContext): string {
+  return view.mode === 'route' ? routeSummary(view, ctx) : aheadSummary(view, ctx)
+}
+
+/**
+ * 自動播報新事件的句子（FR-048；AC-P24「新狀況，前方不到 1 公里，32.3 到 33.6K 安坑到中和塞車。」）。
+ * 事件的挑選（主範圍、篩選中類別）由 domain/autoSpeak.ts 負責。
+ */
+export function composeNewEventsSummary(events: SummaryEvent[], mode: 'route' | 'ahead'): string {
+  return `新狀況，${sentences(events, { dist: mode === 'ahead', multiDir: false })}`
+}
