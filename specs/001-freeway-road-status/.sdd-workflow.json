@@ -20,7 +20,7 @@
       "remediated": 14
     },
     "implement": {
-      "done": false,
+      "done": true,
       "stories": {
         "US1": {
           "implemented": true,
@@ -75,10 +75,7 @@
         "validated": true,
         "reviewed": true,
         "committed": true,
-        "open_tasks": [
-          "T118"
-        ],
-        "open_reason": "webkit／iphone14 本機 Playwright WebKit 受阻（T118）"
+        "t118_resolved": "2026-12-13 四個 project smoke 16/16 通過；全 feature 回歸 validator PASS（US1–US7 50/50、AC-S 10/10、E2E 187 passed）"
       }
     }
   },
