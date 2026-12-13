@@ -50,8 +50,8 @@ export function nearNames(e: { nearFrom: string | null; nearTo: string | null })
 
 type Ranged = { kmFrom: number; kmTo: number }
 
-/** 事件的各段里程（002 R-07）；無 segments 時以整體起迄為一段。 */
-export function segmentsOf<T extends Ranged>(e: Ranged & { segments?: readonly T[] }): readonly (T | Ranged)[] {
+/** 事件的各段里程（002 R-07）；無 segments 時以事件本身（整體起迄）為一段。 */
+export function segmentsOf<T extends Ranged>(e: T & { segments?: readonly T[] }): readonly T[] {
   return e.segments && e.segments.length ? e.segments : [e]
 }
 
@@ -61,7 +61,7 @@ export function segmentsOf<T extends Ranged>(e: Ranged & { segments?: readonly T
  */
 export function formatPosition(e: Ranged & { nearFrom: string | null; nearTo: string | null; segments?: readonly Ranged[] }): string {
   const names = nearNames(e)
-  const range = segmentsOf(e).map((g) => formatKmRange(g.kmFrom, g.kmTo)).join('、')
+  const range = segmentsOf<Ranged>(e).map((seg) => formatKmRange(seg.kmFrom, seg.kmTo)).join('、')
   return names.length ? `${range}（${names.join('–')}）` : range
 }
 

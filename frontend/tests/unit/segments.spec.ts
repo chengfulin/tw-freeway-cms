@@ -110,7 +110,7 @@ describe('前方模式（US3-7）', () => {
 
   it('全部段已通過為負；兩段之間為到下一段起點', () => {
     expect(eventAheadDist(JAM, 31, 1).distance).toBeLessThan(0)
-    expect(eventAheadDist(JAM, 18, 1)).toEqual({ distance: 8, inside: null })
+    expect(eventAheadDist(JAM, 18, 1)).toEqual({ distance: 8, insideSegment: null })
   })
 
   it('示意條只畫前方 N km 內的段（20K、10 公里：只有 26–29.5K）', () => {
@@ -128,11 +128,11 @@ describe('方向不明（null）的多段事件', () => {
     ],
   }
   it('距離依查看方向：南向 20K 到 26K 為 6；北向 20K 到 17.5K 為 2.5', () => {
-    expect(eventAheadDist(both, 20, 1)).toEqual({ distance: 6, inside: null })
-    expect(eventAheadDist(both, 20, -1)).toEqual({ distance: 2.5, inside: null })
+    expect(eventAheadDist(both, 20, 1)).toEqual({ distance: 6, insideSegment: null })
+    expect(eventAheadDist(both, 20, -1)).toEqual({ distance: 2.5, insideSegment: null })
   })
   it('北向 27K 位於 26–29.5K 段內', () => {
-    expect(eventAheadDist(both, 27, -1).inside).toEqual({ kmFrom: 26, kmTo: 29.5, nearFrom: '頭城', nearTo: null })
+    expect(eventAheadDist(both, 27, -1).insideSegment).toEqual({ kmFrom: 26, kmTo: 29.5, nearFrom: '頭城', nearTo: null })
   })
 })
 

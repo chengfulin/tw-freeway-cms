@@ -13,9 +13,9 @@ import { directionLabel, formatKmFixed, levelLabel, num1, round1, segmentsOf } f
 import { isOverlap } from './geometry'
 import { isIncreasing } from './direction'
 import { countByCategory, emptyKind, filterByCategory, nearestBeyond, type ZoneEmpty } from './filter'
-import type { StripSegmentModel, StripTick, ZoneEvent } from './route'
+import { stripSegments, type StripSegmentModel, type StripTick, type ZoneEvent } from './route'
 import type { AheadSummaryInput, SummaryEvent } from './summary'
-import type { ApiEvent, BoardMessage, Category, Direction, Highway, HighwayId, Snapshot } from './types'
+import type { ApiEvent, BoardMessage, Category, Direction, EventSegment, Highway, HighwayId, Snapshot } from './types'
 
 /** 更前方的搜尋範圍（km）。 */
 export const AHEAD_LOOKAHEAD_KM = 20
@@ -42,31 +42,24 @@ export function aheadDist(kmFrom: number, kmTo: number, km: number, sign: 1 | -1
   return far < 0 ? far : Math.max(near, 0)
 }
 
-/** 位於其中的那一段（「你正位於…」只念這段，002 R-07）。 */
-export interface InsideSegment {
-  kmFrom: number
-  kmTo: number
-  nearFrom: string | null
-  nearTo: string | null
-}
-
 /**
  * 多段事件的前方距離（002 R-07）：位於任一段內（含端點）為 0；否則為到前方最近一段的距離；
  * 全部段都已通過時為負（最近通過的那段）。單段事件同 aheadDist。
  */
-export function eventAheadDist(e: ApiEvent, km: number, sign: 1 | -1): { distance: number; inside: InsideSegment | null } {
+export function eventAheadDist(
+  e: ApiEvent,
+  km: number,
+  sign: 1 | -1,
+): { distance: number; insideSegment: EventSegment | null } {
   let ahead = Infinity
   let passed = -Infinity
-  const segs: readonly InsideSegment[] = e.segments?.length
-    ? e.segments
-    : [{ kmFrom: e.kmFrom, kmTo: e.kmTo, nearFrom: e.nearFrom, nearTo: e.nearTo }]
-  for (const g of segs) {
-    const d = aheadDist(g.kmFrom, g.kmTo, km, sign)
-    if (d === 0) return { distance: 0, inside: { kmFrom: g.kmFrom, kmTo: g.kmTo, nearFrom: g.nearFrom, nearTo: g.nearTo } }
+  for (const seg of segmentsOf<EventSegment>(e)) {
+    const d = aheadDist(seg.kmFrom, seg.kmTo, km, sign)
+    if (d === 0) return { distance: 0, insideSegment: seg }
     if (d > 0) ahead = Math.min(ahead, d)
     else passed = Math.max(passed, d)
   }
-  return { distance: ahead !== Infinity ? ahead : passed, inside: null }
+  return { distance: ahead !== Infinity ? ahead : passed, insideSegment: null }
 }
 
 export interface AheadEvent extends ZoneEvent {
@@ -74,7 +67,7 @@ export interface AheadEvent extends ZoneEvent {
   distance: number
   inside: boolean
   /** 位於其中的那一段（inside 時）；多段事件「你正位於…」只念這段 */
-  insideSegment: InsideSegment | null
+  insideSegment: EventSegment | null
 }
 
 export interface AheadMessage {
@@ -126,8 +119,8 @@ export function aheadView(snap: Snapshot, pos: Position, aheadKm: number, select
   const candidates = snap.events
     .filter((e) => e.highway === pos.highway && inDirection(e.direction, pos.direction))
     .map((e) => {
-      const { distance, inside } = eventAheadDist(e, km, sign)
-      const ev: AheadEvent = { ...e, zoneDirection: pos.direction, distance, inside: distance === 0, insideSegment: inside }
+      const { distance, insideSegment } = eventAheadDist(e, km, sign)
+      const ev: AheadEvent = { ...e, zoneDirection: pos.direction, distance, inside: distance === 0, insideSegment }
       return ev
     })
   const byOrder = (a: AheadEvent, b: AheadEvent) => CATS.indexOf(a.category) - CATS.indexOf(b.category) || a.distance - b.distance
@@ -147,16 +140,14 @@ export function aheadView(snap: Snapshot, pos: Position, aheadKm: number, select
     .filter((x) => x.distance > 0 && x.distance <= PASSED_KM)
     .sort((a, b) => a.distance - b.distance)
 
-  // 002 R-07：只畫各段（段間空白不畫）；只畫落在目前位置～前方 N km 內的段
-  const segments = visible.flatMap((e) =>
-    segmentsOf(e)
-      .map((g, part) => ({ g, part, d: aheadDist(g.kmFrom, g.kmTo, km, sign) }))
-      .filter((x) => x.d >= 0 && x.d <= aheadKm)
-      .map(({ g, part }) => {
-        const f1 = frac(g.kmFrom)
-        const f2 = frac(g.kmTo)
-        return { event: e, part, l: Math.min(f1, f2), r: Math.max(f1, f2) }
-      }),
+  // 002 R-07：只畫落在目前位置～前方 N km 內的各段
+  const segments = stripSegments(
+    visible,
+    (seg) => {
+      const d = aheadDist(seg.kmFrom, seg.kmTo, km, sign)
+      return d >= 0 && d <= aheadKm
+    },
+    frac,
   )
   const ticks = hw.interchanges
     .map((x) => ({ name: x.name, km: x.km, f: ((x.km - km) * sign) / aheadKm }))
