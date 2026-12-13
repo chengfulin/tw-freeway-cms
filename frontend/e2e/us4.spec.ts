@@ -59,7 +59,10 @@ test('AC-04 國 5 南向 30 與 15 → 15–30K (S3-21)', async ({ page }) => {
   const strip = page.locator('[data-region="mile-strip"]')
   await expect(strip.locator('.lb')).toHaveText(['15K起', '30K迄'])
   await expect(strip.locator('.tk')).toHaveCount(2)
-  await expect(strip.getByRole('button')).toHaveCount(2) // 002 CR-03
+  await expect(strip.getByRole('button')).toHaveCount(3) // 002 R-07：事故 1＋合併壅塞卡兩段
+  await expect(page.locator('[data-region="events"] article').filter({ hasText: '壅塞' })).toContainText(
+    '15–17.5K、26–29.5K（坪林–頭城）',
+  )
 })
 
 test('km URL is validated against master data (out of range → home)', async ({ page }) => {

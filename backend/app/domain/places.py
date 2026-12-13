@@ -12,7 +12,7 @@ from app.domain.models import HIGHWAYS, SectionRecord
 _RE_NOT_INTERCHANGE = re.compile(r"轉接道|高架")
 # 起迄選單排除的非出入口點（spec 偏離 D-14）：服務區、休息站、轉接道／轉接一二…、高公局、「高架…端」。
 # 保留「XX系統」、國道端點（基隆端、高雄端、大鵬灣端…）與「坪林交控」。作用於選單輸出與 near_places
-# （事件位置標示，spec 偏離 002 CR-02）；看板判讀仍用全量 places（SC-005）。
+# （事件位置標示，002 CR-02）；看板判讀仍用全量 places（SC-005）。
 _RE_NOT_MENU_STOP = re.compile(r"服務區|休息站|轉接|高公局|^高架.*端$")
 
 
@@ -55,7 +55,7 @@ def near_places(table: dict[str, float], km_from: float, km_to: float) -> tuple[
     return a, (None if a == b else b)
 
 
-# ---------- 交流道區間（spec 偏離 002 CR-03）----------
+# ---------- 交流道區間（002 CR-03）----------
 # stops 為 menu_stops 結果（k_0 < … < k_{n-1}）。區間 i（0..n）＝ (k_{i-1}, k_i)，k_{-1}＝−∞、k_n＝+∞：
 # 區間 0 與 n 為國道端點外的邊界區間。
 

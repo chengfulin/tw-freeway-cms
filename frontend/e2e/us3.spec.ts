@@ -143,6 +143,7 @@ test.describe('route result (S3)', () => {
       kmTo: 103,
       nearFrom: '新竹系統',
       nearTo: null,
+      segments: [{ kmFrom: 103, kmTo: 103, nearFrom: '新竹系統', nearTo: null }],
       summary: '散落物',
       sources: [{ boardId: 'CMS-E2E', boardDirection: 'N', boardLevel: null, boardKm: 104.9, text: '國1北向103K 散落物' }],
     }

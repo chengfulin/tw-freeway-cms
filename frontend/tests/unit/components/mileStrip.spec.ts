@@ -39,7 +39,7 @@ const TICKS: StripTick[] = [
   { name: '頭份', km: 110.4, f: 0 },
   { name: '新竹', km: 95.1, f: 1 },
 ]
-const SEGS: StripSegmentModel[] = [{ event: EV, l: 0.5, r: 0.5 }]
+const SEGS: StripSegmentModel[] = [{ event: EV, part: 0, l: 0.5, r: 0.5 }]
 
 beforeEach(() => {
   FakeResizeObserver.instances = []

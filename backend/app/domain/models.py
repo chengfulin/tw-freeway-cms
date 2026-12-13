@@ -83,18 +83,29 @@ class Source:
 
 
 @dataclass(frozen=True, slots=True)
+class Segment:
+    """事件的一段里程（002 R-07）：組內看板範圍重疊或相接者併為一段；段間無回報路段不屬事件。"""
+
+    km_from: float  # 依行進方向排序（同 Event）
+    km_to: float
+    near_from: str | None
+    near_to: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class Event:
     id: str
     category: Category
     highway: HighwayId
     direction: Direction | None
     level: Level
-    km_from: float  # 依行進方向排序：北／西向遞減，南／東向與雙向遞增（D-5 k）
+    km_from: float  # 整體起迄，依行進方向排序：北／西向遞減，南／東向與雙向遞增（D-5 k）
     km_to: float
     near_from: str | None
     near_to: str | None
     summary: str
     sources: tuple[Source, ...]
+    segments: tuple[Segment, ...]  # 002 R-07：依行進方向；單段時與整體起迄相同
     text: str  # 代表原文（範圍最長者），summary 由此產生；不出 API
     place: str | None = None  # 「甲至乙」命中時的地名；不出 API
 

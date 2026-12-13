@@ -5,7 +5,7 @@ import type { SpeechPort } from '../ports'
 
 /**
  * 只改「念出來」的文字，畫面上的播報摘要仍顯示「90 到 83K」。
- * zh-TW 語音（iOS Safari 等）會把數字後的「K」念成怪音，所以里程的 K 改念「公里」。
+ * zh-TW 語音（iOS Safari 等）會把數字後的「K」念成怪音，所以里程的 K 改念「公里」（002 CR-01）。
  */
 export function toSpokenText(text: string): string {
   return text.replace(/(\d)\s*K(?![A-Za-z])/g, '$1公里')

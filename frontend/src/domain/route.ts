@@ -9,7 +9,7 @@
 import { CATS } from './categoryMeta'
 import { countByCategory, emptyKind, filterByCategory, type ZoneEmpty } from './filter'
 import type { RouteSpan, RouteSummaryInput, SummaryEvent } from './summary'
-import { directionLabel, num1, round1 } from './format'
+import { directionLabel, num1, round1, segmentsOf } from './format'
 import type { ApiEvent, BoardMessage, Category, Direction, Highway, HighwayId, Snapshot } from './types'
 import { HIGHWAY_IDS } from './types'
 
@@ -144,6 +144,8 @@ export interface StripTick {
 /** 示意條色段：l ≤ r 為依行進方向的左右位置（0–1）。 */
 export interface StripSegmentModel {
   event: ZoneEvent
+  /** 第幾段（002 R-07；單段為 0） */
+  part: number
   l: number
   r: number
 }
@@ -211,6 +213,9 @@ function zoneSpecs(hw: Highway, q: RouteQuery): ZoneSpec[] {
 
 const evLo = (e: ApiEvent) => Math.min(e.kmFrom, e.kmTo)
 const evHi = (e: ApiEvent) => Math.max(e.kmFrom, e.kmTo)
+/** 一段里程與查詢範圍相交（含端點；002 R-07 任一段相交即列入） */
+const intersects = (g: { kmFrom: number; kmTo: number }, lo: number, hi: number) =>
+  Math.min(g.kmFrom, g.kmTo) <= hi && Math.max(g.kmFrom, g.kmTo) >= lo
 
 function inDirection(d: Direction | null, zoneDir: Direction): boolean {
   return d === null || d === zoneDir
@@ -227,16 +232,22 @@ function buildZone(hw: Highway, snap: Snapshot, spec: ZoneSpec, selected: Readon
   const ord = (e: ApiEvent) => (inc ? evLo(e) - lo : hi - evHi(e))
 
   const events: ZoneEvent[] = snap.events
-    .filter((e) => e.highway === hw.id && inDirection(e.direction, direction) && evLo(e) <= hi && evHi(e) >= lo)
+    .filter((e) => e.highway === hw.id && inDirection(e.direction, direction) && segmentsOf(e).some((g) => intersects(g, lo, hi)))
     .map((e) => ({ ...e, zoneDirection: direction }))
     .sort((a, b) => CATS.indexOf(a.category) - CATS.indexOf(b.category) || ord(a) - ord(b))
 
   const visible = filterByCategory(events, selected)
-  const segments = visible.map((e) => {
-    const f1 = frac(e.kmFrom)
-    const f2 = frac(e.kmTo)
-    return { event: e, l: Math.min(f1, f2), r: Math.max(f1, f2) }
-  })
+  // 002 R-07：只畫與查詢範圍相交的各段（段間空白不畫）
+  const segments = visible.flatMap((e) =>
+    segmentsOf(e)
+      .map((g, part) => ({ g, part }))
+      .filter(({ g }) => intersects(g, lo, hi))
+      .map(({ g, part }) => {
+        const f1 = frac(g.kmFrom)
+        const f2 = frac(g.kmTo)
+        return { event: e, part, l: Math.min(f1, f2), r: Math.max(f1, f2) }
+      }),
+  )
   /** 里程查詢：兩端點刻度「15K／起」「30K／迄」與範圍內交流道並存（S3-21） */
   const ends: StripTick[] =
     spec.span.kind === 'km'
@@ -282,6 +293,7 @@ function toSummaryEvent(e: ZoneEvent): SummaryEvent {
     kmTo: e.kmTo,
     nearFrom: e.nearFrom,
     nearTo: e.nearTo,
+    segments: e.segments,
     summary: e.summary,
   }
 }

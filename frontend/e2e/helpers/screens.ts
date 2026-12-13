@@ -217,6 +217,7 @@ const N1: ApiEvent = {
   kmTo: 33.6,
   nearFrom: '安坑',
   nearTo: '中和',
+  segments: [{ kmFrom: 32.3, kmTo: 33.6, nearFrom: '安坑', nearTo: '中和' }],
   summary: '車速 20 以下',
   sources: [{ boardId: 'CMS-N3-S-30.9-M', boardDirection: 'S', boardLevel: null, boardKm: 30.9, text: '國3南向32.3-33.6K壅塞 車速20以下' }],
 }

@@ -13,6 +13,14 @@
       "kmTo": 11.0,
       "nearFrom": "南桃園",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 11.0,
+          "kmTo": 11.0,
+          "nearFrom": "南桃園",
+          "nearTo": null
+        }
+      ],
       "summary": "故障車佔用路肩",
       "sources": [
         {

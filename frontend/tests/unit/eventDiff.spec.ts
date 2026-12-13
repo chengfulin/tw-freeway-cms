@@ -17,6 +17,7 @@ function ev(id: string, category: Category = 'congestion'): ApiEvent {
     kmTo: 100,
     nearFrom: '頭份',
     nearTo: '新竹系統',
+    segments: [{ kmFrom: 106, kmTo: 100, nearFrom: '頭份', nearTo: '新竹系統' }],
     summary: '車速 30 以下',
     sources: [{ boardId: 'b', boardDirection: 'N', boardLevel: null, boardKm: 108.5, text: 't' }],
   }

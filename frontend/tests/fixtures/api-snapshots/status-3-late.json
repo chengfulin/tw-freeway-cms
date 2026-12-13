@@ -13,6 +13,14 @@
       "kmTo": 32.0,
       "nearFrom": "安坑",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 32.0,
+          "kmTo": 32.0,
+          "nearFrom": "安坑",
+          "nearTo": null
+        }
+      ],
       "summary": "外側車道封閉",
       "sources": [
         {
@@ -41,6 +49,14 @@
       "kmTo": 33.6,
       "nearFrom": "安坑",
       "nearTo": "中和",
+      "segments": [
+        {
+          "kmFrom": 32.3,
+          "kmTo": 33.6,
+          "nearFrom": "安坑",
+          "nearTo": "中和"
+        }
+      ],
       "summary": "車速 20 以下",
       "sources": [
         {
@@ -62,6 +78,14 @@
       "kmTo": 41.0,
       "nearFrom": "中和",
       "nearTo": "土城",
+      "segments": [
+        {
+          "kmFrom": 39.0,
+          "kmTo": 41.0,
+          "nearFrom": "中和",
+          "nearTo": "土城"
+        }
+      ],
       "summary": "車速 40 以下",
       "sources": [
         {
@@ -83,6 +107,14 @@
       "kmTo": 22.0,
       "nearFrom": "木柵",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 20.0,
+          "kmTo": 22.0,
+          "nearFrom": "木柵",
+          "nearTo": null
+        }
+      ],
       "summary": "內側車道封閉",
       "sources": [
         {
@@ -104,6 +136,14 @@
       "kmTo": 25.4,
       "nearFrom": "新店",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 25.4,
+          "kmTo": 25.4,
+          "nearFrom": "新店",
+          "nearTo": null
+        }
+      ],
       "summary": "故障車佔用路肩",
       "sources": [
         {

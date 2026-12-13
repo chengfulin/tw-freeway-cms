@@ -13,6 +13,14 @@
       "kmTo": 18.4,
       "nearFrom": "坪林",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 18.4,
+          "kmTo": 18.4,
+          "nearFrom": "坪林",
+          "nearTo": null
+        }
+      ],
       "summary": "佔用外側車道",
       "sources": [
         {
@@ -34,6 +42,20 @@
       "kmTo": 29.5,
       "nearFrom": "坪林",
       "nearTo": "頭城",
+      "segments": [
+        {
+          "kmFrom": 15.0,
+          "kmTo": 17.5,
+          "nearFrom": "坪林",
+          "nearTo": null
+        },
+        {
+          "kmFrom": 26.0,
+          "kmTo": 29.5,
+          "nearFrom": "頭城",
+          "nearTo": null
+        }
+      ],
       "summary": "車多",
       "sources": [
         {

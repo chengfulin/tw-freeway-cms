@@ -86,6 +86,13 @@ class SourceOut(ApiModel):
     text: str
 
 
+class EventSegmentOut(ApiModel):
+    km_from: float
+    km_to: float
+    near_from: str | None
+    near_to: str | None
+
+
 class EventOut(ApiModel):
     id: str
     category: Category
@@ -96,6 +103,7 @@ class EventOut(ApiModel):
     km_to: float
     near_from: str | None
     near_to: str | None
+    segments: list[EventSegmentOut] = Field(min_length=1)
     summary: str
     sources: list[SourceOut] = Field(min_length=1)
 
@@ -103,7 +111,10 @@ class EventOut(ApiModel):
     def of(cls, e: Event) -> EventOut:
         return cls(
             id=e.id, category=e.category, highway=e.highway, direction=e.direction, level=e.level,
-            km_from=e.km_from, km_to=e.km_to, near_from=e.near_from, near_to=e.near_to, summary=e.summary,
+            km_from=e.km_from, km_to=e.km_to, near_from=e.near_from, near_to=e.near_to,
+            segments=[EventSegmentOut(km_from=sg.km_from, km_to=sg.km_to, near_from=sg.near_from, near_to=sg.near_to)
+                      for sg in e.segments],
+            summary=e.summary,
             sources=[SourceOut(board_id=s.board_id, board_direction=s.board_direction, board_level=s.board_level,
                                board_km=s.board_km, text=s.text) for s in e.sources],
         )

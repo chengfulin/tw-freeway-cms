@@ -87,6 +87,13 @@ def test_event_matches_prototype(statuses, ev: dict[str, Any]) -> None:
     assert e["summary"] == ev["sum"]
 
 
+def test_e14_e15_segments(statuses) -> None:
+    """002 R-07：E14＋E15 合併卡保留兩段，段間 17.5–26K 不屬事件。"""
+    (e,) = [x for x in statuses["5"]["events"] if x["category"] == "congestion" and x["direction"] == "S"]
+    got = [(g["kmFrom"], g["kmTo"], g["nearFrom"]) for g in e["segments"]]
+    assert got == [(15.0, 17.5, "坪林"), (26.0, 29.5, "頭城")]
+
+
 def test_no_extra_events(statuses) -> None:
     for h in ("1", "2", "3", "5"):
         assert len(statuses[h]["events"]) == sum(1 for ev in EV if str(ev["hw"]) == h)

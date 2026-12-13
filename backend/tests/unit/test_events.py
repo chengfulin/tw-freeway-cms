@@ -286,6 +286,76 @@ def test_single_message_with_multiple_incidents_not_split():
     assert sorted((e.category, len(e.sources)) for e in evs) == [("accident", 1), ("congestion", 1)]
 
 
+# ---------- 各段里程（002 R-07）----------
+
+def _segs(ev):
+    return [(sg.km_from, sg.km_to, sg.near_from, sg.near_to) for sg in ev.segments]
+
+
+def test_segments_keep_unreported_gap_out():
+    """US3-2：18–19K 與 21–22K 合併為一張卡，但保留兩段（段間不屬事件）。"""
+    (ev,) = build_events(msgs(
+        (board("1", "S", 10.0), "國1南向18-19K壅塞"),
+        (board("1", "S", 12.0), "國1南向21-22K壅塞"),
+    ), PLACES)
+    assert (ev.km_from, ev.km_to) == (18.0, 22.0)
+    assert [(a, b) for a, b, *_ in _segs(ev)] == [(18.0, 19.0), (21.0, 22.0)]
+
+
+def test_segments_e14_e15_have_own_interchanges():
+    """US3-6、US3-7：國 5 南向 15–17.5K、26–29.5K；各段自帶最近交流道。"""
+    (ev,) = build_events(msgs(
+        (board("5", "S", 12.0), "國5南向15-17.5K壅塞 車速20以下"),
+        (board("5", "S", 24.0), "國5南向26-29.5K車多壅塞"),
+    ), PLACES)
+    assert _segs(ev) == [(15.0, 17.5, "坪林", None), (26.0, 29.5, "頭城", None)]
+    assert (ev.near_from, ev.near_to) == ("坪林", "頭城")
+
+
+def test_segments_follow_travel_direction_northbound():
+    """US3-8a：北向各段依行進方向遞減排列。"""
+    (ev,) = build_events(msgs(
+        (board("5", "N", 32.0), "國5北向29.5-26K壅塞"),
+        (board("5", "N", 20.0), "國5北向17.5-15K壅塞"),
+    ), PLACES)
+    assert [(a, b) for a, b, *_ in _segs(ev)] == [(29.5, 26.0), (17.5, 15.0)]
+
+
+def test_segments_ascending_when_direction_unknown():
+    """002 Edge Case：方向不明（雙向）的各段依里程遞增排列。"""
+    (ev,) = build_events(msgs(
+        (board("1", "S", 15.0), "國1雙向21-22K 施工"),
+        (board("1", "S", 15.0), "國1雙向19-18K 施工"),
+    ), PLACES)
+    assert ev.direction is None
+    assert [(a, b) for a, b, *_ in _segs(ev)] == [(18.0, 19.0), (21.0, 22.0)]
+
+
+def test_point_inside_range_joins_segment_outside_becomes_own():
+    """US3-8b：落在範圍內的單點併入該段；範圍外的單點自成一段。"""
+    (ev,) = build_events(msgs(
+        (board("3", "S", 30.0), "國3南向32-33K事故"),
+        (board("3", "S", 30.0), "國3南向35K事故"),
+    ), PLACES)
+    assert [(a, b) for a, b, *_ in _segs(ev)] == [(32.0, 33.0), (35.0, 35.0)]
+    (ev,) = build_events(msgs(
+        (board("3", "S", 30.0), "國3南向32-33K事故"),
+        (board("3", "S", 30.0), "國3南向32.5K事故"),
+    ), PLACES)
+    assert [(a, b) for a, b, *_ in _segs(ev)] == [(32.0, 33.0)]
+
+
+def test_touching_and_overlapping_ranges_form_one_segment():
+    """US3-4、US3-9：端點相接或重疊的範圍為同一段；單則看板報整段就是整段。"""
+    (ev,) = build_events(msgs(
+        (board("1", "N", 101.0), "國1北向99.6-95.6K壅塞"),
+        (board("1", "N", 97.0), "國1北向95.6-91.2K壅塞"),
+    ), PLACES)
+    assert [(a, b) for a, b, *_ in _segs(ev)] == [(99.6, 91.2)]
+    (ev,) = build_events(msgs((board("5", "S", 12.0), "國5南向15-29.5K壅塞"),), PLACES)
+    assert _segs(ev) == [(15.0, 29.5, "坪林", "頭城")]
+
+
 # ---------- id ----------
 
 def test_event_id_formula():
@@ -410,6 +480,11 @@ def test_build_events_properties(rows):
                 assert not (sections_of(stops, a.km_from, a.km_to) & sections_of(stops, b.km_from, b.km_to))
     for e in events:
         assert e.sources
+        # 002 R-07：各段依行進方向、互不重疊相接，首尾即整體起迄
+        assert e.segments and (e.segments[0].km_from, e.segments[-1].km_to) == (e.km_from, e.km_to)
+        los = sorted(min(sg.km_from, sg.km_to) for sg in e.segments)
+        his = sorted(max(sg.km_from, sg.km_to) for sg in e.segments)
+        assert all(his[i] < los[i + 1] for i in range(len(los) - 1))
         lo, hi = sorted((e.km_from, e.km_to))
         # 同 (category, highway, level, direction) 的範圍事件彼此不重疊
         for o in events:

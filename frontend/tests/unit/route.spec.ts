@@ -98,7 +98,10 @@ describe('routeView 國 1 頭份→新竹 (S3-02)', () => {
 describe('routeView same-category ordering (near to far)', () => {
   it('southbound increasing km; northbound decreasing km', () => {
     const base = loadSnapshot<StatusResponse>('status-1')
-    const mk = (id: string, a: number, b: number) => ({ ...base.events[0]!, id, category: 'congestion' as const, direction: null, kmFrom: a, kmTo: b })
+    const mk = (id: string, a: number, b: number) => ({
+      ...base.events[0]!, id, category: 'congestion' as const, direction: null, kmFrom: a, kmTo: b,
+      segments: [{ kmFrom: a, kmTo: b, nearFrom: null, nearTo: null }],
+    })
     const s = snapshotFromStatus({ ...base, events: [mk('far', 104, 105), mk('near', 97, 98), mk('mid', 100, 101)], messages: [] })
     const south = routeView(s, ic('1', '新竹', '頭份'), new Set(ALL), hw('1')).zones[0]!
     const north = routeView(s, ic('1', '頭份', '新竹'), new Set(ALL), hw('1')).zones[0]!
@@ -107,14 +110,20 @@ describe('routeView same-category ordering (near to far)', () => {
   })
   it('range filter includes endpoints', () => {
     const base = loadSnapshot<StatusResponse>('status-1')
-    const mk = (id: string, a: number, b: number) => ({ ...base.events[0]!, id, direction: 'N' as const, kmFrom: a, kmTo: b })
+    const mk = (id: string, a: number, b: number) => ({
+      ...base.events[0]!, id, direction: 'N' as const, kmFrom: a, kmTo: b,
+      segments: [{ kmFrom: a, kmTo: b, nearFrom: null, nearTo: null }],
+    })
     const s = snapshotFromStatus({ ...base, events: [mk('edge-hi', 110.4, 110.4), mk('edge-lo', 95.6, 95.6), mk('out', 94, 95.5), mk('cross', 112, 109)], messages: [] })
     const z = routeView(s, ic('1', '頭份', '新竹'), new Set(ALL), hw('1')).zones[0]!
     expect(z.events.map((e) => e.id).sort()).toEqual(['cross', 'edge-hi', 'edge-lo'])
   })
   it('direction=null events are listed in both zones', () => {
     const base = loadSnapshot<StatusResponse>('status-1')
-    const e = { ...base.events.find((x) => x.category === 'accident')!, id: 'nodir', direction: null, kmFrom: 100, kmTo: 100 }
+    const e = {
+      ...base.events.find((x) => x.category === 'accident')!, id: 'nodir', direction: null, kmFrom: 100, kmTo: 100,
+      segments: [{ kmFrom: 100, kmTo: 100, nearFrom: null, nearTo: null }],
+    }
     const s = snapshotFromStatus({ ...base, events: [e], messages: [] })
     const v = routeView(s, ic('1', '頭份', '新竹', true), new Set(ALL), hw('1'))
     expect(v.zones.map((z) => z.events.map((x) => `${x.id}/${x.zoneDirection}`))).toEqual([['nodir/N'], ['nodir/S']])

@@ -32,6 +32,7 @@ from app.domain.models import (
     Event,
     Level,
     OtherMessage,
+    Segment,
     Source,
     Where,
 )
@@ -94,6 +95,18 @@ def event_id(category: str, highway: str, direction: str | None, level: Level, a
     （section_label，如「五股~林口」）；國道無交流道表時為「lo|hi」（取到 0.1 km）。"""
     key = f"{category}|{highway}|{direction or ''}|{level or ''}|{anchor}"
     return hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
+
+
+def merge_spans(direction: str | None, spans: Iterable[tuple[float, float]]) -> list[tuple[float, float]]:
+    """002 R-07：各則里程範圍中重疊或端點相接（含單點落在範圍內）者併為一段；回傳依行進方向排序的 (km_from, km_to)。"""
+    out: list[list[float]] = []
+    for lo, hi in sorted(tuple(sorted(sp)) for sp in spans):
+        if out and lo <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], hi)
+        else:
+            out.append([lo, hi])
+    ordered = [travel_order(direction, lo, hi) for lo, hi in out]
+    return ordered if direction not in DEC_DIR.values() else ordered[::-1]
 
 
 def downstream_section(direction: str | None, sections: Iterable[int]) -> int:
@@ -237,6 +250,7 @@ def build_status(msgs: Sequence[BoardMessage],
         for i, m in enumerate(msgs)
         if is_event_candidate(m) and m.where is not None  # where 檢查只為型別收斂
     ]
+    cands_by_member = {c.member: c for c in cands}
     events: list[Event] = []
     event_of: dict[int, str] = {}
     stops = {hw: menu_stops(table) for hw, table in places.items()}
@@ -249,6 +263,10 @@ def build_status(msgs: Sequence[BoardMessage],
             anchor = f"{round(lo, 1):.1f}|{round(hi, 1):.1f}"
         eid = event_id(g.category, g.highway, g.direction, g.level, anchor)  # type: ignore[arg-type]
         near_from, near_to = near_places(places.get(g.highway, {}), g.km_from, g.km_to)
+        table = places.get(g.highway, {})
+        segments = tuple(Segment(a, b, *near_places(table, a, b))
+                         for a, b in merge_spans(g.direction, ((cands_by_member[i].km_from, cands_by_member[i].km_to)
+                                                                for i in g.members)))
         sources = []
         for i in g.members:
             b = msgs[i].board
@@ -258,7 +276,7 @@ def build_status(msgs: Sequence[BoardMessage],
         events.append(Event(
             id=eid, category=g.category, highway=g.highway, direction=g.direction, level=g.level,  # type: ignore[arg-type]
             km_from=g.km_from, km_to=g.km_to, near_from=near_from, near_to=near_to, summary=summarize(g.text),
-            sources=tuple(sources), text=g.text, place=g.place,
+            sources=tuple(sources), segments=segments, text=g.text, place=g.place,
         ))
 
     messages = [

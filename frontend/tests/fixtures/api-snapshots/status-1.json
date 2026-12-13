@@ -13,6 +13,14 @@
       "kmTo": 100.0,
       "nearFrom": "頭份",
       "nearTo": "新竹系統",
+      "segments": [
+        {
+          "kmFrom": 106.0,
+          "kmTo": 100.0,
+          "nearFrom": "頭份",
+          "nearTo": "新竹系統"
+        }
+      ],
       "summary": "車速 30 以下",
       "sources": [
         {
@@ -48,6 +56,14 @@
       "kmTo": 96.0,
       "nearFrom": "新竹",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 96.0,
+          "kmTo": 96.0,
+          "nearFrom": "新竹",
+          "nearTo": null
+        }
+      ],
       "summary": "佔用內側車道",
       "sources": [
         {
@@ -69,6 +85,14 @@
       "kmTo": 107.0,
       "nearFrom": "頭份",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 108.0,
+          "kmTo": 107.0,
+          "nearFrom": "頭份",
+          "nearTo": null
+        }
+      ],
       "summary": "外側車道封閉",
       "sources": [
         {
@@ -90,6 +114,14 @@
       "kmTo": 27.0,
       "nearFrom": "圓山",
       "nearTo": "三重",
+      "segments": [
+        {
+          "kmFrom": 23.0,
+          "kmTo": 27.0,
+          "nearFrom": "圓山",
+          "nearTo": "三重"
+        }
+      ],
       "summary": "車速 20 以下",
       "sources": [
         {
@@ -118,6 +150,14 @@
       "kmTo": 30.5,
       "nearFrom": "五股",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 30.5,
+          "kmTo": 30.5,
+          "nearFrom": "五股",
+          "nearTo": null
+        }
+      ],
       "summary": "佔用外側車道",
       "sources": [
         {
@@ -139,6 +179,14 @@
       "kmTo": 35.2,
       "nearFrom": "五股",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 35.2,
+          "kmTo": 35.2,
+          "nearFrom": "五股",
+          "nearTo": null
+        }
+      ],
       "summary": "散落物",
       "sources": [
         {
@@ -160,6 +208,14 @@
       "kmTo": 40.0,
       "nearFrom": "林口",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 38.0,
+          "kmTo": 40.0,
+          "nearFrom": "林口",
+          "nearTo": null
+        }
+      ],
       "summary": "內側車道封閉",
       "sources": [
         {
@@ -181,6 +237,14 @@
       "kmTo": 41.0,
       "nearFrom": "林口",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 39.0,
+          "kmTo": 41.0,
+          "nearFrom": "林口",
+          "nearTo": null
+        }
+      ],
       "summary": "強風",
       "sources": [
         {
@@ -202,6 +266,14 @@
       "kmTo": 102.0,
       "nearFrom": "新竹系統",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 99.0,
+          "kmTo": 102.0,
+          "nearFrom": "新竹系統",
+          "nearTo": null
+        }
+      ],
       "summary": "車多",
       "sources": [
         {
