@@ -101,6 +101,16 @@ def test_merge_takes_summary_from_longest_range():
     assert ev.summary == "車速 20 以下"
 
 
+def test_merge_summary_tie_takes_first_received():
+    """002 R-03：範圍同長時，摘要取先出現的那則（不是里程較小者）。"""
+    (ev,) = build_events(msgs(
+        (board("1", "S", 10.0, bid="a"), "國1南向20-23K壅塞 車多"),
+        (board("1", "S", 12.0, bid="b"), "國1南向17-20K壅塞 車速20以下"),
+    ), PLACES)
+    assert (ev.km_from, ev.km_to) == (17.0, 23.0)
+    assert ev.summary == "車多"
+
+
 def test_southbound_travel_order():
     (ev,) = build_events(msgs((board("1", "S", 20.6), "國1南向23-27K壅塞 車速20以下")), PLACES)
     assert (ev.km_from, ev.km_to) == (23.0, 27.0)
@@ -268,13 +278,14 @@ def test_boundary_sections_outside_first_and_last_interchange():
 
 
 def test_highway_without_interchanges_falls_back_to_overlap_rule():
-    """002 CR-03：國道無交流道表時不以區間合併（單點不併），id 退回含里程 lo|hi。"""
+    """002 CR-03：國道無交流道表時只依範圍重疊合併（單點落在範圍內亦併，R-03／決策 #4），id 退回含里程 lo|hi。"""
     places = {"1": {}, "2": {}, "3": {}, "5": {}}
     evs = _events(places,
-                  (board("1", "S", 10.0), "國1南向31-34K事故"), (board("1", "S", 10.0), "國1南向32K事故"))
-    assert sorted((e.km_from, e.km_to) for e in evs) == [(31.0, 34.0), (32.0, 32.0)]
+                  (board("1", "S", 10.0), "國1南向31-34K事故"), (board("1", "S", 10.0), "國1南向32K事故"),
+                  (board("1", "S", 10.0), "國1南向40K事故"))
+    assert sorted((e.km_from, e.km_to) for e in evs) == [(31.0, 34.0), (40.0, 40.0)]
     assert {e.id for e in evs} == {event_id("accident", "1", "S", None, "31.0|34.0"),
-                                   event_id("accident", "1", "S", None, "32.0|32.0")}
+                                   event_id("accident", "1", "S", None, "40.0|40.0")}
 
 
 def test_single_message_with_multiple_incidents_not_split():

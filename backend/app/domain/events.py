@@ -10,7 +10,7 @@
 - D-5 k：事件 km_from／km_to 依行進方向排序（北／西向遞減，南／東向與方向不明（雙向）遞增；data-model）。
 - 002 CR-03：同類型、同國道、同方向、同層別且涵蓋同一交流道區間（places.sections_of）的訊息合併為一筆，
   單點事件也參與（舊檔單點不併入範圍事件）；範圍重疊（舊檔規則）仍合併。事件 id 以下游端交流道區間為錨點，
-  不含里程，範圍伸縮不換 id。未給交流道表時（stops=None）合併行為與舊檔相同。
+  不含里程，範圍伸縮不換 id。stops=None 走舊檔規則（_merge_legacy），只供舊工具差異比對測試使用。
 """
 
 from __future__ import annotations
@@ -153,7 +153,7 @@ def merge_candidates(cands: Iterable[Candidate],
     stops 為 None（舊檔規則）：同 (category, highway, level, direction) 的範圍事件依 lo 排序，lo ≤ 前一筆 hi 者
     再併，原文取範圍最長者；單點事件不參與範圍合併。
     stops 給定（002 CR-03）：同 (category, highway, level, direction) 者，涵蓋交流道區間有交集或範圍重疊即併（遞移），
-    單點也參與；該國道無交流道表時只用範圍重疊。里程取聯集，原文取範圍最長者（同長取先出現者）。
+    單點也參與；該國道無交流道表時只用範圍重疊（單點落在範圍內或相接亦併）。里程取聯集，原文取範圍最長者（同長取先出現者）。
     輸出的 km_from／km_to 依行進方向排序（D-5 k；舊檔保留首筆原文順序）。"""
     by_key: dict[tuple, MergedGroup] = {}
     for c in cands:
@@ -199,7 +199,8 @@ def _merge_legacy(groups_in: list[MergedGroup]) -> list[MergedGroup]:
     return merged
 
 
-def _find(parent: list[int], i: int) -> int:
+def _root(parent: list[int], i: int) -> int:
+    """union-find：回傳 i 所在連通組的代表（路徑壓縮）。"""
     while parent[i] != i:
         parent[i] = parent[parent[i]]
         i = parent[i]
@@ -211,30 +212,33 @@ def _merge_by_section(groups_in: list[MergedGroup], stops: dict[str, list[tuple[
     for g in groups_in:
         by_key.setdefault((g.category, g.highway, g.level, g.direction), []).append(g)
     out: list[MergedGroup] = []
-    for groups in by_key.values():
+    for groups in by_key.values():  # groups 依訊息先出現順序
         hw_stops = stops.get(groups[0].highway) or []
         spans = [tuple(sorted((g.km_from, g.km_to))) for g in groups]
-        secs = [sections_of(hw_stops, lo, hi) if hw_stops else frozenset() for lo, hi in spans]
+        sections = [sections_of(hw_stops, lo, hi) if hw_stops else frozenset() for lo, hi in spans]
         parent = list(range(len(groups)))
         for i in range(len(groups)):
             for j in range(i + 1, len(groups)):
                 (a_lo, a_hi), (b_lo, b_hi) = spans[i], spans[j]
-                ranges_overlap = a_lo < a_hi and b_lo < b_hi and a_lo <= b_hi and b_lo <= a_hi
-                if ranges_overlap or secs[i] & secs[j]:
-                    parent[_find(parent, i)] = _find(parent, j)
-        comps: dict[int, list[int]] = {}
+                # 範圍重疊或端點相接（單點落在範圍內亦算，R-03／決策 #4）
+                ranges_overlap = a_lo <= b_hi and b_lo <= a_hi
+                if ranges_overlap or sections[i] & sections[j]:
+                    parent[_root(parent, i)] = _root(parent, j)
+        components: dict[int, list[int]] = {}
         for i in range(len(groups)):
-            comps.setdefault(_find(parent, i), []).append(i)
-        for idx in sorted(comps.values(), key=lambda ix: min(spans[i][0] for i in ix)):
-            idx.sort(key=lambda i: spans[i][0])
-            first = groups[idx[0]]
-            lo, hi = min(spans[i][0] for i in idx), max(spans[i][1] for i in idx)
-            best = max(idx, key=lambda i: (spans[i][1] - spans[i][0], -idx.index(i)))
+            components.setdefault(_root(parent, i), []).append(i)
+        for member_ix in sorted(components.values(), key=lambda ix: min(spans[i][0] for i in ix)):
+            member_ix.sort(key=lambda i: spans[i][0])
+            first = groups[member_ix[0]]
+            lo, hi = min(spans[i][0] for i in member_ix), max(spans[i][1] for i in member_ix)
+            # 原文取範圍最長者；同長取先出現者（groups 的索引即出現順序）
+            longest = max(member_ix, key=lambda i: (spans[i][1] - spans[i][0], -i))
+            km_from, km_to = travel_order(first.direction, lo, hi)
             out.append(MergedGroup(
-                first.category, first.highway, first.level, first.direction,
-                *travel_order(first.direction, lo, hi), first.place, groups[best].text,
-                [m for i in idx for m in groups[i].members], len(idx),
-                frozenset().union(*(secs[i] for i in idx)),
+                category=first.category, highway=first.highway, level=first.level, direction=first.direction,
+                km_from=km_from, km_to=km_to, place=first.place, text=groups[longest].text,
+                members=[m for i in member_ix for m in groups[i].members], merged=len(member_ix),
+                sections=frozenset().union(*(sections[i] for i in member_ix)),
             ))
     return out
 
