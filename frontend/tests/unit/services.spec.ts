@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { createApiClient } from '@/services/apiClient'
+import { describe, expect, it, vi } from 'vitest'
+import { API_TIMEOUT_MS, createApiClient } from '@/services/apiClient'
 import { FetchFailed, GeoError, hasUsableHeading } from '@/services/ports'
 import { browserGeolocation } from '@/services/adapters/geolocation'
 import { FakeClock } from '@/services/fakes/fakeClock'
@@ -32,6 +32,55 @@ describe('apiClient (FR-055)', () => {
     await expect(createApiClient(() => Promise.resolve(new Response('<html>', { status: 200 }))).getHighways()).rejects.toMatchObject({
       kind: 'parse',
     })
+  })
+})
+
+describe('apiClient timeout (FR-055)', () => {
+  it('aborts a hung request after the timeout (real time) and rejects with FetchFailed', async () => {
+    let signal: AbortSignal | undefined
+    const hang = (_u: string, init?: RequestInit) =>
+      new Promise<Response>((_res, rej) => {
+        signal = init?.signal ?? undefined
+        signal?.addEventListener('abort', () => rej(signal?.reason))
+      })
+    const started = Date.now()
+    await expect(createApiClient(hang, '/api/v1', { timeoutMs: 50 }).getStatus('1')).rejects.toMatchObject({
+      name: 'FetchFailed',
+      kind: 'network',
+      message: 'timeout',
+    })
+    expect(signal?.aborted).toBe(true)
+    expect(Date.now() - started).toBeGreaterThanOrEqual(40)
+  })
+  it('timeout is not triggered by fake timers jumping ahead (E2E clock fast-forward)', async () => {
+    vi.useFakeTimers()
+    try {
+      let resolve!: (r: Response) => void
+      const slow = () => new Promise<Response>((r) => (resolve = r))
+      const p = createApiClient(slow, '/api/v1', { timeoutMs: 1000 }).getHighways()
+      await vi.advanceTimersByTimeAsync(60_000)
+      resolve(new Response('{"highways":[]}', { status: 200 }))
+      await expect(p).resolves.toEqual({ highways: [] })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('timeout while reading the body is a network timeout, not a parse error', async () => {
+    const stalledBody = (_u: string, init?: RequestInit) => {
+      const body = new ReadableStream({
+        start(c) {
+          init?.signal?.addEventListener('abort', () => c.error(init.signal?.reason))
+        },
+      })
+      return Promise.resolve(new Response(body, { status: 200 }))
+    }
+    await expect(createApiClient(stalledBody, '/api/v1', { timeoutMs: 50 }).getHighways()).rejects.toMatchObject({
+      kind: 'network',
+      message: 'timeout',
+    })
+  })
+  it('has a default timeout of API_TIMEOUT_MS', () => {
+    expect(API_TIMEOUT_MS).toBe(20_000)
   })
 })
 

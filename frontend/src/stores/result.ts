@@ -56,8 +56,9 @@ export const useResultStore = defineStore('result', () => {
       if (!hw) throw new Error('no highway')
       const res = await api.getStatus(hw)
       if (gen !== generation) return null
-      t = dispatch({ type: 'succeeded', data: snapshotFromStatus(res) })
-      ok = true
+      // staleFromCache：後端本次向 TDX 取數失敗、回舊快取 → 對使用者而言是一次更新失敗（FR-015）
+      t = dispatch({ type: 'succeeded', data: snapshotFromStatus(res), staleAt: res.staleFromCache ? clock.now() : null })
+      ok = !res.staleFromCache
     } catch {
       if (gen !== generation) return null
       t = dispatch({ type: 'failed', at: clock.now() })

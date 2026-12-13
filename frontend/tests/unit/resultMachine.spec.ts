@@ -112,6 +112,24 @@ describe('update outcomes', () => {
     const t2 = transition(s2, { type: 'failed', at: min(4) })
     expect(t2.state).toMatchObject({ failedSince: min(3) })
   })
+  it('update served from stale backend cache counts as failure: banner set, kept once, no new ids (FR-015)', () => {
+    const s = ready({ updating: true })
+    const t1 = transition(s, { type: 'succeeded', data: snap(['a']), staleAt: min(3) })
+    expect(t1.state).toMatchObject({ kind: 'ready', updating: false, failedSince: min(3) })
+    expect((t1.state as Extract<ResultState, { kind: 'ready' }>).data.dataTime).toEqual(DT)
+    expect(t1.effects).toContainEqual({ type: 'restartTimer' })
+    const s2 = transition(t1.state, { type: 'trigger', source: 'auto' }).state
+    const t2 = transition(s2, { type: 'succeeded', data: snap(['a']), staleAt: min(4) })
+    expect(t2.state).toMatchObject({ failedSince: min(3) })
+    // 先前網路失敗的標示也不被 stale 回應清掉
+    const s3 = ready({ updating: true, failedSince: min(1) })
+    expect(transition(s3, { type: 'succeeded', data: snap(), staleAt: min(2) }).state).toMatchObject({ failedSince: min(1) })
+  })
+  it('first load served from stale backend cache shows data with fail banner', () => {
+    const t = transition({ kind: 'loading' }, { type: 'succeeded', data: snap(), staleAt: min(5) })
+    expect(t.state).toMatchObject({ kind: 'ready', failedSince: min(5) })
+    expect(failBanner(t.state, min(5))).toBe(5)
+  })
   it('ignores late results when not awaiting one', () => {
     const s = ready()
     expect(transition(s, { type: 'succeeded', data: snap(['z']) }).state).toBe(s)

@@ -23,8 +23,11 @@ export type ResultEvent =
   | { type: 'retry' }
   /** 自動或手動更新觸發 */
   | { type: 'trigger'; source: TriggerSource }
-  /** 取數成功（含 staleFromCache） */
-  | { type: 'succeeded'; data: Snapshot }
+  /**
+   * 取數成功。後端回 200 但 staleFromCache=true（本次 TDX 取數失敗、沿用舊快取）時帶 staleAt＝收到的時間：
+   * 視同更新失敗（FR-015：沿用上次資料、資料時間不前進、標示更新失敗）；初次載入則顯示快取資料並標示。
+   */
+  | { type: 'succeeded'; data: Snapshot; staleAt?: Date | null }
   /** 取數失敗（429、503、網路，FR-055） */
   | { type: 'failed'; at: Date }
 
@@ -72,7 +75,15 @@ export function transition(state: ResultState, event: ResultEvent): Transition {
     case 'succeeded':
       if (state.kind === 'loading') {
         return {
-          state: { kind: 'ready', data: event.data, updating: false, failedSince: null },
+          state: { kind: 'ready', data: event.data, updating: false, failedSince: event.staleAt ?? null },
+          effects: [{ type: 'restartTimer' }],
+          attempted: false,
+          newEventIds: [],
+        }
+      }
+      if (state.kind === 'ready' && state.updating && event.staleAt) {
+        return {
+          state: { ...state, updating: false, failedSince: state.failedSince ?? event.staleAt },
           effects: [{ type: 'restartTimer' }],
           attempted: false,
           newEventIds: [],

@@ -76,6 +76,23 @@ describe('60 s auto update (FR-012)', () => {
   })
 })
 
+describe('stale backend cache (FR-015, staleFromCache)', () => {
+  it('200 with staleFromCache shows update-failed banner and reports ok=false; fresh data clears it', async () => {
+    const { cycle, store, results } = setup()
+    await cycle.start()
+    api.transformStatus((r) => ({ ...r, staleFromCache: true }))
+    await tick(60_000)
+    expect(store.state.kind).toBe('ready')
+    expect(failBanner(store.state, clock.now())).not.toBeNull()
+    expect(results.at(-1)).toMatchObject({ source: 'auto', ok: false })
+    api.transformStatus((r) => ({ ...r, staleFromCache: false }))
+    await tick(60_000)
+    expect(failBanner(store.state, clock.now())).toBeNull()
+    expect(results.at(-1)).toMatchObject({ ok: true })
+    cycle.stop()
+  })
+})
+
 describe('guards (FR-013, FR-014)', () => {
   it('ignores auto and manual triggers while updating; API calls unchanged; screen kept', async () => {
     const { cycle, store } = setup()
