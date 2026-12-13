@@ -58,7 +58,7 @@
 ### Event（事件）— `build_events()`
 | 欄位 | 型別 | 規則 |
 |---|---|---|
-| id | str | `sha1(category|highway|direction|level|lo|hi)` 前 12 碼；lo／hi 取到 0.1 km。供前端判斷「新出現」（FR-017、FR-048） |
+| id | str | `sha1(category|highway|direction|level|anchor)` 前 12 碼；anchor＝行進方向下游端的交流道區間「前交流道~後交流道」（邊界以 ^／$；北／西向取里程小端、南／東向與雙向取大端；單點恰在交流道上取下游側），該國道無交流道表時為「lo|hi」（取到 0.1 km）。範圍往上游伸縮不換 id（D-17）。供前端判斷「新出現」（FR-017、FR-048） |
 | category | Category | |
 | highway | HighwayId | |
 | direction | Direction \| None | None＝雙向或判不出方向；前端兩個方向都列入 |
@@ -69,7 +69,7 @@
 | sources | list[Source] | 每則原文＋看板；`len(sources)` 即「n 面看板」（FR-005、FR-040） |
 
 **成為事件的條件**：category ∈ 五類 ∧ where.highway＝看板所在國道 ∧ km_from 非 None ∧ ¬place_only ∧ ¬other_highway。
-**合併**：同 (category, highway, level, direction, km_from, km_to) 併為一筆；同 (category, highway, level, direction) 且里程範圍重疊（`lo ≤ 前一筆 hi`）者再併；摘要取範圍最長的那則（同舊檔）。單點事件不參與範圍合併（同舊檔）。
+**合併**（D-17）：同 (category, highway, level, direction, km_from, km_to) 併為一筆；同 (category, highway, level, direction) 者，涵蓋的交流道區間有交集、或里程範圍重疊（`lo ≤ 前一筆 hi`，同舊檔）即再併（遞移），單點事件也參與；里程取聯集，摘要取範圍最長的那則。交流道區間＝相鄰兩個 `menu_stops`（起迄選單交流道）之間，國道端點外各為一個邊界區間；範圍只算與 (lo, hi) 有正長度重疊的區間，單點恰在交流道上時同屬兩側。
 
 ### Source
 `boardId`、`boardDirection`（Direction \| None，看板無方向時 None）、`boardLevel`、`boardKm`、`text`。
