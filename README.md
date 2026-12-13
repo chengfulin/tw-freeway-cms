@@ -41,20 +41,24 @@ unset TDX_CLIENT_ID TDX_CLIENT_SECRET
 # 之後輪替金鑰：printf %s "$NEW" | gcloud secrets versions add tdx-client-id --data-file=-
 ```
 
-服務執行身分需能讀取這兩個 secret（未指定 `--service-account` 時為 Compute Engine 預設服務帳戶
-`<專案編號>-compute@developer.gserviceaccount.com`；若改用專屬服務帳戶，部署時加 `--service-account`）：
+服務以專屬服務帳戶執行：`runtime-sa`（執行，需讀取這兩個 secret）、`build-sa`（Cloud Build 建置）、
+`agent-sa`（部署者，actAs 前兩者）。各帳戶的角色、授權指令與本機以 agent-sa token 部署的方式見
+[docs/deploy-cloud-run.md](docs/deploy-cloud-run.md)。
 
 ```bash
-SA="$(gcloud projects describe "$(gcloud config get-value project)" --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
+RUNTIME=runtime-sa@<你的專案 ID>.iam.gserviceaccount.com
 for s in tdx-client-id tdx-client-secret; do
-  gcloud secrets add-iam-policy-binding "$s" --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor
+  gcloud secrets add-iam-policy-binding "$s" --member="serviceAccount:$RUNTIME" --role=roles/secretmanager.secretAccessor
 done
 ```
 
 ### 3. 部署
 
 ```bash
+# 務必在 repo 根目錄執行（--source . 為目前目錄；在子目錄執行會改用 Buildpacks 而失敗）
 gcloud run deploy tw-freeway-cms --source . --region asia-east1 \
+  --service-account runtime-sa@<你的專案 ID>.iam.gserviceaccount.com \
+  --build-service-account projects/<你的專案 ID>/serviceAccounts/build-sa@<你的專案 ID>.iam.gserviceaccount.com \
   --allow-unauthenticated \
   --min-instances 0 --max-instances 1 --concurrency 80 \
   --set-env-vars APP_ENV=production,TDX_MODE=live \
