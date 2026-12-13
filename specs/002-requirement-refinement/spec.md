@@ -191,6 +191,8 @@
 |---|---|---|
 | 2026-12-13 | code review（sdd-code-reviewer），CR-01～03（R-01～R-06），diff `0.1.0..HEAD` | APPROVE；3 項 SHOULD-FIX（補測試：id 唯一與同區間至多 1 張卡、邊界區間、無交流道表退回、多起事故不拆、端點相接、舊工具比對的細分關係）已補 |
 | 2026-12-13 | 驗收（sdd-feature-validator），US1～US3 的 R-01～R-06 部分 | PASS；後端 393 passed／1 skipped、前端單元 466 passed、型別與 lint 通過、e2e chromium 175 passed；S-01、S-02 正式站部分待使用者實機確認 |
+| 2026-12-13 | 部署 Cloud Run revision tw-freeway-cms-00006-xc9（CR-01～CR-03 含 R-07） | 正式站 API 國 1、3、5 共 14 筆事件：最近交流道無服務區、休息站、高公局、轉接道、高架名稱（S-02 正式站抽查通過）；事件帶 segments，可見多面看板合併 |
+| 2026-12-13 | S-01 實機（iPhone，使用者） | iOS 播報里程念「公里」正確；Android Chrome 待確認 |
 | 2026-12-13 | code review（sdd-code-reviewer），R-07 | APPROVE；4 項 SHOULD-FIX（方向不明的前方距離與各段排列測試、`eventAheadDist` 型別安全、spec 狀態）已處理 |
 | 2026-12-13 | 驗收（sdd-feature-validator），R-07：US3-2、US3-4、US3-6～US3-9（含 a～c） | PASS 12／12；後端 API 以 fixture 實測各段、畫面行為以前端單元測試與 e2e AC-P28 佐證（前方模式未以瀏覽器逐條操作）；修正後後端 404 passed／1 skipped、前端單元 484 passed、e2e chromium 175 passed |
 
