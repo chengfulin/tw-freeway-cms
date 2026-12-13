@@ -5,6 +5,8 @@ summary 須與 fixtures/prototype-v3/events.json 相同。已裁決的差異：
 - D-8：E10 依原文「國3南向39-41K」判為 39.0–41.0（Prototype 假資料 39.2 不採）。
 - D-5 j：E4、E6、E8 為平面（國 1 高架段內、原文未寫層別）。
 - D-5 k：kmFrom／kmTo 依行進方向排序（北／西向遞減）。
+- 002 CR-03：E14（國5南向15-17.5K）與 E15（26-29.5K）同屬坪林~頭城交流道區間，合併為一筆 15–29.5K（坪林–頭城），
+  2 面看板，摘要取範圍較長的 E15。
 N1（late，新出現事件）預設不出 fixture；本檔以 include_late=True 的 transport 驗證其判讀。
 """
 
@@ -23,7 +25,19 @@ from app.main import create_app
 
 REPO = Path(__file__).resolve().parents[3]
 FIX = REPO / "fixtures" / "prototype-v3"
-EV = json.loads((FIX / "events.json").read_text(encoding="utf-8"))["data"]
+EV_RAW = json.loads((FIX / "events.json").read_text(encoding="utf-8"))["data"]
+
+
+def _merge_d17(evs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """002 CR-03：E14＋E15 → 一筆（其餘不變）。"""
+    by_id = {e["id"]: e for e in evs}
+    e14, e15 = by_id["E14"], by_id["E15"]
+    merged = {**e15, "id": "E14+E15", "m": [e14["m"][0], e15["m"][-1]], "loc": [e14["loc"][0], e15["loc"][0]],
+              "src": [*e14["src"], *e15["src"]]}
+    return [merged if e["id"] == "E14" else e for e in evs if e["id"] != "E15"]
+
+
+EV = _merge_d17(EV_RAW)
 BOARDS = json.loads((FIX / "boards.json").read_text(encoding="utf-8"))["data"]
 SCN = json.loads((FIX / "scenarios.json").read_text(encoding="utf-8"))["data"]
 HW = json.loads((FIX / "hw.json").read_text(encoding="utf-8"))["data"]
@@ -71,6 +85,13 @@ def test_event_matches_prototype(statuses, ev: dict[str, Any]) -> None:
     assert len(e["sources"]) == len(ev["src"])  # 面數（FR-005）
     assert sorted(s["text"] for s in e["sources"]) == sorted(t for _, t in ev["src"])
     assert e["summary"] == ev["sum"]
+
+
+def test_e14_e15_segments(statuses) -> None:
+    """002 R-07：E14＋E15 合併卡保留兩段，段間 17.5–26K 不屬事件。"""
+    (e,) = [x for x in statuses["5"]["events"] if x["category"] == "congestion" and x["direction"] == "S"]
+    got = [(g["kmFrom"], g["kmTo"], g["nearFrom"]) for g in e["segments"]]
+    assert got == [(15.0, 17.5, "坪林"), (26.0, 29.5, "頭城")]
 
 
 def test_no_extra_events(statuses) -> None:

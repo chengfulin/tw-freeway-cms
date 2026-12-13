@@ -8,7 +8,9 @@
 - D-5 j：國 1 看板訊息未寫層別（判讀 level 為 None）、事件里程區間與高架段（elevatedRanges）重疊者判為平面。
   不看看板本身是否高架：同一則「國1…」訊息在平面與高架看板上判讀結果相同，不因合併鍵含 level 而拆成兩筆。
 - D-5 k：事件 km_from／km_to 依行進方向排序（北／西向遞減，南／東向與方向不明（雙向）遞增；data-model）。
-合併演算法本身與舊檔相同（同鍵併、同組範圍重疊再併、取範圍最長者原文、單點不參與範圍合併）。
+- 002 CR-03：同類型、同國道、同方向、同層別且涵蓋同一交流道區間（places.sections_of）的訊息合併為一筆，
+  單點事件也參與（舊檔單點不併入範圍事件）；範圍重疊（舊檔規則）仍合併。事件 id 以下游端交流道區間為錨點，
+  不含里程，範圍伸縮不換 id。stops=None 走舊檔規則（_merge_legacy），只供舊工具差異比對測試使用。
 """
 
 from __future__ import annotations
@@ -30,10 +32,11 @@ from app.domain.models import (
     Event,
     Level,
     OtherMessage,
+    Segment,
     Source,
     Where,
 )
-from app.domain.places import near_places
+from app.domain.places import menu_stops, near_places, section_label, sections_of
 from app.domain.summarize import summarize
 
 
@@ -87,11 +90,28 @@ def is_event_candidate(msg: BoardMessage) -> bool:
     )
 
 
-def event_id(category: str, highway: str, direction: str | None, level: Level, km_from: float, km_to: float) -> str:
-    """sha1(category|highway|direction|level|lo|hi) 前 12 碼；lo／hi 取到 0.1 km，與行進順序無關。"""
-    lo, hi = sorted((km_from, km_to))
-    key = f"{category}|{highway}|{direction or ''}|{level or ''}|{round(lo, 1):.1f}|{round(hi, 1):.1f}"
+def event_id(category: str, highway: str, direction: str | None, level: Level, anchor: str) -> str:
+    """sha1(category|highway|direction|level|anchor) 前 12 碼（002 CR-03）。anchor 為下游端交流道區間
+    （section_label，如「五股~林口」）；國道無交流道表時為「lo|hi」（取到 0.1 km）。"""
+    key = f"{category}|{highway}|{direction or ''}|{level or ''}|{anchor}"
     return hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
+
+
+def merge_spans(direction: str | None, spans: Iterable[tuple[float, float]]) -> list[tuple[float, float]]:
+    """002 R-07：各則里程範圍中重疊或端點相接（含單點落在範圍內）者併為一段；回傳依行進方向排序的 (km_from, km_to)。"""
+    out: list[list[float]] = []
+    for lo, hi in sorted(tuple(sorted(sp)) for sp in spans):
+        if out and lo <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], hi)
+        else:
+            out.append([lo, hi])
+    ordered = [travel_order(direction, lo, hi) for lo, hi in out]
+    return ordered if direction not in DEC_DIR.values() else ordered[::-1]
+
+
+def downstream_section(direction: str | None, sections: Iterable[int]) -> int:
+    """行進方向最下游的區間：北／西向取最小、南／東向與方向不明取最大。"""
+    return min(sections) if direction in DEC_DIR.values() else max(sections)
 
 
 # ---------- 合併（移植舊 build_events）----------
@@ -122,12 +142,18 @@ class MergedGroup:
     place: str | None
     text: str
     members: list[Any] = field(default_factory=list)
-    merged: int = 1  # 範圍重疊而併入的筆數（含自己）；未併為 1
+    merged: int = 1  # 併入的同鍵訊息組數（含自己）；未併為 1
+    sections: frozenset[int] = frozenset()  # 涵蓋的交流道區間（002 CR-03；未給交流道表時為空）
 
 
-def merge_candidates(cands: Iterable[Candidate]) -> list[MergedGroup]:
-    """同 (category, highway, level, direction, km_from, km_to) 併為一筆；同 (category, highway, level, direction)
-    的範圍事件依 lo 排序，lo ≤ 前一筆 hi 者再併，原文取範圍最長者；單點事件不參與範圍合併。
+def merge_candidates(cands: Iterable[Candidate],
+                     stops: dict[str, list[tuple[str, float]]] | None = None) -> list[MergedGroup]:
+    """同 (category, highway, level, direction, km_from, km_to) 先併為一組，再依合併規則併組。
+
+    stops 為 None（舊檔規則）：同 (category, highway, level, direction) 的範圍事件依 lo 排序，lo ≤ 前一筆 hi 者
+    再併，原文取範圍最長者；單點事件不參與範圍合併。
+    stops 給定（002 CR-03）：同 (category, highway, level, direction) 者，涵蓋交流道區間有交集或範圍重疊即併（遞移），
+    單點也參與；該國道無交流道表時只用範圍重疊（單點落在範圍內或相接亦併）。里程取聯集，原文取範圍最長者（同長取先出現者）。
     輸出的 km_from／km_to 依行進方向排序（D-5 k；舊檔保留首筆原文順序）。"""
     by_key: dict[tuple, MergedGroup] = {}
     for c in cands:
@@ -139,10 +165,15 @@ def merge_candidates(cands: Iterable[Candidate]) -> list[MergedGroup]:
         g.members.append(c.member)
         if len(c.text) > len(g.text):
             g.text = c.text
+    if stops is None:
+        return _merge_legacy(list(by_key.values()))
+    return _merge_by_section(list(by_key.values()), stops)
 
+
+def _merge_legacy(groups_in: list[MergedGroup]) -> list[MergedGroup]:
     merged: list[MergedGroup] = []
     ranges: dict[tuple, list[MergedGroup]] = {}
-    for g in by_key.values():
+    for g in groups_in:
         if g.km_from == g.km_to:
             merged.append(g)
         else:
@@ -168,6 +199,50 @@ def merge_candidates(cands: Iterable[Candidate]) -> list[MergedGroup]:
     return merged
 
 
+def _root(parent: list[int], i: int) -> int:
+    """union-find：回傳 i 所在連通組的代表（路徑壓縮）。"""
+    while parent[i] != i:
+        parent[i] = parent[parent[i]]
+        i = parent[i]
+    return i
+
+
+def _merge_by_section(groups_in: list[MergedGroup], stops: dict[str, list[tuple[str, float]]]) -> list[MergedGroup]:
+    by_key: dict[tuple, list[MergedGroup]] = {}
+    for g in groups_in:
+        by_key.setdefault((g.category, g.highway, g.level, g.direction), []).append(g)
+    out: list[MergedGroup] = []
+    for groups in by_key.values():  # groups 依訊息先出現順序
+        hw_stops = stops.get(groups[0].highway) or []
+        spans = [tuple(sorted((g.km_from, g.km_to))) for g in groups]
+        sections = [sections_of(hw_stops, lo, hi) if hw_stops else frozenset() for lo, hi in spans]
+        parent = list(range(len(groups)))
+        for i in range(len(groups)):
+            for j in range(i + 1, len(groups)):
+                (a_lo, a_hi), (b_lo, b_hi) = spans[i], spans[j]
+                # 範圍重疊或端點相接（單點落在範圍內亦算，R-03／決策 #4）
+                ranges_overlap = a_lo <= b_hi and b_lo <= a_hi
+                if ranges_overlap or sections[i] & sections[j]:
+                    parent[_root(parent, i)] = _root(parent, j)
+        components: dict[int, list[int]] = {}
+        for i in range(len(groups)):
+            components.setdefault(_root(parent, i), []).append(i)
+        for member_ix in sorted(components.values(), key=lambda ix: min(spans[i][0] for i in ix)):
+            member_ix.sort(key=lambda i: spans[i][0])
+            first = groups[member_ix[0]]
+            lo, hi = min(spans[i][0] for i in member_ix), max(spans[i][1] for i in member_ix)
+            # 原文取範圍最長者；同長取先出現者（groups 的索引即出現順序）
+            longest = max(member_ix, key=lambda i: (spans[i][1] - spans[i][0], -i))
+            km_from, km_to = travel_order(first.direction, lo, hi)
+            out.append(MergedGroup(
+                category=first.category, highway=first.highway, level=first.level, direction=first.direction,
+                km_from=km_from, km_to=km_to, place=first.place, text=groups[longest].text,
+                members=[m for i in member_ix for m in groups[i].members], merged=len(member_ix),
+                sections=frozenset().union(*(sections[i] for i in member_ix)),
+            ))
+    return out
+
+
 # ---------- 對外 ----------
 
 def build_status(msgs: Sequence[BoardMessage],
@@ -179,11 +254,23 @@ def build_status(msgs: Sequence[BoardMessage],
         for i, m in enumerate(msgs)
         if is_event_candidate(m) and m.where is not None  # where 檢查只為型別收斂
     ]
+    cands_by_member = {c.member: c for c in cands}
     events: list[Event] = []
     event_of: dict[int, str] = {}
-    for g in merge_candidates(cands):
-        eid = event_id(g.category, g.highway, g.direction, g.level, g.km_from, g.km_to)
+    stops = {hw: menu_stops(table) for hw, table in places.items()}
+    for g in merge_candidates(cands, stops):
+        hw_stops = stops.get(g.highway) or []
+        if g.sections and hw_stops:
+            anchor = section_label(hw_stops, downstream_section(g.direction, g.sections))
+        else:
+            lo, hi = sorted((g.km_from, g.km_to))
+            anchor = f"{round(lo, 1):.1f}|{round(hi, 1):.1f}"
+        eid = event_id(g.category, g.highway, g.direction, g.level, anchor)  # type: ignore[arg-type]
         near_from, near_to = near_places(places.get(g.highway, {}), g.km_from, g.km_to)
+        table = places.get(g.highway, {})
+        segments = tuple(Segment(a, b, *near_places(table, a, b))
+                         for a, b in merge_spans(g.direction, ((cands_by_member[i].km_from, cands_by_member[i].km_to)
+                                                                for i in g.members)))
         sources = []
         for i in g.members:
             b = msgs[i].board
@@ -193,7 +280,7 @@ def build_status(msgs: Sequence[BoardMessage],
         events.append(Event(
             id=eid, category=g.category, highway=g.highway, direction=g.direction, level=g.level,  # type: ignore[arg-type]
             km_from=g.km_from, km_to=g.km_to, near_from=near_from, near_to=near_to, summary=summarize(g.text),
-            sources=tuple(sources), text=g.text, place=g.place,
+            sources=tuple(sources), segments=segments, text=g.text, place=g.place,
         ))
 
     messages = [

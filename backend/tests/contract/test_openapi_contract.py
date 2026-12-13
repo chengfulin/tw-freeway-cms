@@ -1,4 +1,7 @@
-"""T033：四端點回應符合 specs/001-freeway-road-status/contracts/openapi.yaml（camelCase、統一錯誤格式）。"""
+"""T033：四端點回應符合 specs/002-requirement-refinement/contracts/openapi.yaml（camelCase、統一錯誤格式）。
+
+001 契約凍結於 0.1.0；002 起以 002 契約為準（001 契約＋Event.id 規則、Event.segments）。
+"""
 
 from __future__ import annotations
 
@@ -20,7 +23,7 @@ from app.main import create_app
 from app.transport.routers import api
 
 REPO = Path(__file__).resolve().parents[3]
-SPEC_PATH = REPO / "specs" / "001-freeway-road-status" / "contracts" / "openapi.yaml"
+SPEC_PATH = REPO / "specs" / "002-requirement-refinement" / "contracts" / "openapi.yaml"
 SPEC: dict[str, Any] = yaml.safe_load(SPEC_PATH.read_text(encoding="utf-8"))
 REGISTRY = Registry().with_resource("urn:spec", Resource.from_contents(SPEC, default_specification=DRAFT202012))
 PREFIX = "/api/v1"

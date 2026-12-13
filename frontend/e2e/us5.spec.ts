@@ -13,10 +13,10 @@ const ROUTE_1N = `/route?hw=1&from=${enc('頭份')}&to=${enc('新竹')}`
 const ROUTE_1B = `${ROUTE_1N}&both=1`
 const ROUTE_XL = `/route?hw=1&from=${enc('汐止')}&to=${enc('林口')}`
 const COMMUTE = `/route?hw=3&from=${enc('木柵')}&to=${enc('安坑')}`
-const JAM_ID = 'b2182c402691'
-const ACC_ID = '55a039b87da2'
-const E8 = 'c3148c2efe28' // 情境 D 天候 39–41K
-const WORK_D = '9a899b89f6e0' // 情境 D 高架施工封閉管制 38–40K
+const JAM_ID = '2c87c0f4f940'
+const ACC_ID = '35786f6da116'
+const E8 = '963737612938' // 情境 D 天候 39–41K
+const WORK_D = '805a2b8612af' // 情境 D 高架施工封閉管制 38–40K
 
 const tags = (page: Page) => page.getByRole('group', { name: '類別篩選' })
 const tag = (page: Page, c: Category) => tags(page).locator(`button.tag[data-cat="${c}"]`)

@@ -9,13 +9,13 @@
  * - 前方模式的顯示字串（位置、距離、看板位置）放在此檔，不改共用 format.ts。
  */
 import { CATS } from './categoryMeta'
-import { directionLabel, formatKmFixed, levelLabel, num1, round1 } from './format'
+import { directionLabel, formatKmFixed, levelLabel, num1, round1, segmentsOf } from './format'
 import { isOverlap } from './geometry'
 import { isIncreasing } from './direction'
 import { countByCategory, emptyKind, filterByCategory, nearestBeyond, type ZoneEmpty } from './filter'
-import type { StripSegmentModel, StripTick, ZoneEvent } from './route'
+import { stripSegments, type StripSegmentModel, type StripTick, type ZoneEvent } from './route'
 import type { AheadSummaryInput, SummaryEvent } from './summary'
-import type { BoardMessage, Category, Direction, Highway, HighwayId, Snapshot } from './types'
+import type { ApiEvent, BoardMessage, Category, Direction, EventSegment, Highway, HighwayId, Snapshot } from './types'
 
 /** 更前方的搜尋範圍（km）。 */
 export const AHEAD_LOOKAHEAD_KM = 20
@@ -42,10 +42,32 @@ export function aheadDist(kmFrom: number, kmTo: number, km: number, sign: 1 | -1
   return far < 0 ? far : Math.max(near, 0)
 }
 
+/**
+ * 多段事件的前方距離（002 R-07）：位於任一段內（含端點）為 0；否則為到前方最近一段的距離；
+ * 全部段都已通過時為負（最近通過的那段）。單段事件同 aheadDist。
+ */
+export function eventAheadDist(
+  e: ApiEvent,
+  km: number,
+  sign: 1 | -1,
+): { distance: number; insideSegment: EventSegment | null } {
+  let ahead = Infinity
+  let passed = -Infinity
+  for (const seg of segmentsOf<EventSegment>(e)) {
+    const d = aheadDist(seg.kmFrom, seg.kmTo, km, sign)
+    if (d === 0) return { distance: 0, insideSegment: seg }
+    if (d > 0) ahead = Math.min(ahead, d)
+    else passed = Math.max(passed, d)
+  }
+  return { distance: ahead !== Infinity ? ahead : passed, insideSegment: null }
+}
+
 export interface AheadEvent extends ZoneEvent {
   /** 前方距離（km，0.1 精度）；0＝位於此段內 */
   distance: number
   inside: boolean
+  /** 位於其中的那一段（inside 時）；多段事件「你正位於…」只念這段 */
+  insideSegment: EventSegment | null
 }
 
 export interface AheadMessage {
@@ -97,8 +119,8 @@ export function aheadView(snap: Snapshot, pos: Position, aheadKm: number, select
   const candidates = snap.events
     .filter((e) => e.highway === pos.highway && inDirection(e.direction, pos.direction))
     .map((e) => {
-      const distance = aheadDist(e.kmFrom, e.kmTo, km, sign)
-      const ev: AheadEvent = { ...e, zoneDirection: pos.direction, distance, inside: distance === 0 }
+      const { distance, insideSegment } = eventAheadDist(e, km, sign)
+      const ev: AheadEvent = { ...e, zoneDirection: pos.direction, distance, inside: distance === 0, insideSegment }
       return ev
     })
   const byOrder = (a: AheadEvent, b: AheadEvent) => CATS.indexOf(a.category) - CATS.indexOf(b.category) || a.distance - b.distance
@@ -118,11 +140,15 @@ export function aheadView(snap: Snapshot, pos: Position, aheadKm: number, select
     .filter((x) => x.distance > 0 && x.distance <= PASSED_KM)
     .sort((a, b) => a.distance - b.distance)
 
-  const segments = visible.map((e) => {
-    const f1 = frac(e.kmFrom)
-    const f2 = frac(e.kmTo)
-    return { event: e, l: Math.min(f1, f2), r: Math.max(f1, f2) }
-  })
+  // 002 R-07：只畫落在目前位置～前方 N km 內的各段
+  const segments = stripSegments(
+    visible,
+    (seg) => {
+      const d = aheadDist(seg.kmFrom, seg.kmTo, km, sign)
+      return d >= 0 && d <= aheadKm
+    },
+    frac,
+  )
   const ticks = hw.interchanges
     .map((x) => ({ name: x.name, km: x.km, f: ((x.km - km) * sign) / aheadKm }))
     .filter((t) => t.f > 0.001 && t.f <= 1.001)
@@ -155,7 +181,7 @@ export function aheadView(snap: Snapshot, pos: Position, aheadKm: number, select
 }
 
 function toSummaryEvent(e: AheadEvent): SummaryEvent {
-  return {
+  const base: SummaryEvent = {
     id: e.id,
     category: e.category,
     direction: e.zoneDirection,
@@ -164,9 +190,12 @@ function toSummaryEvent(e: AheadEvent): SummaryEvent {
     kmTo: e.kmTo,
     nearFrom: e.nearFrom,
     nearTo: e.nearTo,
+    segments: e.segments,
     summary: e.summary,
     distance: e.distance,
   }
+  // 002 R-07：位於某段內時，「你正位於…」只念該段與該段的最近交流道
+  return e.insideSegment ? { ...base, ...e.insideSegment, segments: undefined } : base
 }
 
 /** aheadView → 摘要組句輸入（summary.ts `composeSummary`；main 為主範圍全部、未篩選；beyond 已篩選）。 */

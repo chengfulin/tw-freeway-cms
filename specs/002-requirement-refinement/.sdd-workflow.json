@@ -1,0 +1,45 @@
+{
+  "feature": "002-requirement-refinement",
+  "flow": "lite",
+  "flow_note": "精簡流程（使用者 2026-12-13 決定）：spec → sdd-spec-clarifier → 使用者 review → commit；實作後 code review＋驗收；不產 plan／tasks／analyze",
+  "steps": {
+    "specify": {
+      "done": true
+    },
+    "clarify": {
+      "done": true,
+      "clarifier_rounds": 2,
+      "clarifier_findings": 15,
+      "remediated": 15
+    },
+    "implement": {
+      "done": true,
+      "changes": {
+        "CR-01": {
+          "implemented": true,
+          "validated": true,
+          "reviewed": true,
+          "committed": true
+        },
+        "CR-02": {
+          "implemented": true,
+          "validated": true,
+          "reviewed": true,
+          "committed": true
+        },
+        "CR-03 R-03..R-06": {
+          "implemented": true,
+          "validated": true,
+          "reviewed": true,
+          "committed": true
+        },
+        "CR-03 R-07": {
+          "implemented": true,
+          "validated": true,
+          "reviewed": true,
+          "committed": true
+        }
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@
   "staleFromCache": false,
   "events": [
     {
-      "id": "02bfbebafd13",
+      "id": "28e99cafcc9b",
       "category": "accident",
       "highway": "3",
       "direction": "S",
@@ -13,6 +13,14 @@
       "kmTo": 32.0,
       "nearFrom": "安坑",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 32.0,
+          "kmTo": 32.0,
+          "nearFrom": "安坑",
+          "nearTo": null
+        }
+      ],
       "summary": "外側車道封閉",
       "sources": [
         {
@@ -32,28 +40,7 @@
       ]
     },
     {
-      "id": "c7b69a0cf77e",
-      "category": "obstacle",
-      "highway": "3",
-      "direction": "S",
-      "level": null,
-      "kmFrom": 25.4,
-      "kmTo": 25.4,
-      "nearFrom": "新店",
-      "nearTo": null,
-      "summary": "故障車佔用路肩",
-      "sources": [
-        {
-          "boardId": "CMS-N3-S-23.8-M",
-          "boardDirection": "S",
-          "boardLevel": null,
-          "boardKm": 23.8,
-          "text": "國3南向25.4K 故障車 佔用路肩"
-        }
-      ]
-    },
-    {
-      "id": "cec9237b2069",
+      "id": "3eff3a570e39",
       "category": "congestion",
       "highway": "3",
       "direction": "S",
@@ -62,6 +49,14 @@
       "kmTo": 33.6,
       "nearFrom": "安坑",
       "nearTo": "中和",
+      "segments": [
+        {
+          "kmFrom": 32.3,
+          "kmTo": 33.6,
+          "nearFrom": "安坑",
+          "nearTo": "中和"
+        }
+      ],
       "summary": "車速 20 以下",
       "sources": [
         {
@@ -74,7 +69,7 @@
       ]
     },
     {
-      "id": "e06931883a48",
+      "id": "a3637171f87b",
       "category": "congestion",
       "highway": "3",
       "direction": "S",
@@ -83,6 +78,14 @@
       "kmTo": 41.0,
       "nearFrom": "中和",
       "nearTo": "土城",
+      "segments": [
+        {
+          "kmFrom": 39.0,
+          "kmTo": 41.0,
+          "nearFrom": "中和",
+          "nearTo": "土城"
+        }
+      ],
       "summary": "車速 40 以下",
       "sources": [
         {
@@ -95,7 +98,7 @@
       ]
     },
     {
-      "id": "ff9027c6b02a",
+      "id": "cd27680b5b69",
       "category": "work",
       "highway": "3",
       "direction": "S",
@@ -104,6 +107,14 @@
       "kmTo": 22.0,
       "nearFrom": "木柵",
       "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 20.0,
+          "kmTo": 22.0,
+          "nearFrom": "木柵",
+          "nearTo": null
+        }
+      ],
       "summary": "內側車道封閉",
       "sources": [
         {
@@ -112,6 +123,35 @@
           "boardLevel": null,
           "boardKm": 18.2,
           "text": "國3南向20-22K 內側車道施工"
+        }
+      ]
+    },
+    {
+      "id": "e852f47134df",
+      "category": "obstacle",
+      "highway": "3",
+      "direction": "S",
+      "level": null,
+      "kmFrom": 25.4,
+      "kmTo": 25.4,
+      "nearFrom": "新店",
+      "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 25.4,
+          "kmTo": 25.4,
+          "nearFrom": "新店",
+          "nearTo": null
+        }
+      ],
+      "summary": "故障車佔用路肩",
+      "sources": [
+        {
+          "boardId": "CMS-N3-S-23.8-M",
+          "boardDirection": "S",
+          "boardLevel": null,
+          "boardKm": 23.8,
+          "text": "國3南向25.4K 故障車 佔用路肩"
         }
       ]
     }
@@ -124,7 +164,7 @@
       "km": 29.5,
       "text": "國3南向32K事故 外側車道封閉",
       "category": "accident",
-      "eventId": "02bfbebafd13"
+      "eventId": "28e99cafcc9b"
     },
     {
       "boardId": "CMS-N3-S-31.0-M",
@@ -133,7 +173,7 @@
       "km": 31.0,
       "text": "前方32K事故 請減速",
       "category": "accident",
-      "eventId": "02bfbebafd13"
+      "eventId": "28e99cafcc9b"
     },
     {
       "boardId": "CMS-N3-S-37.0-M",
@@ -142,7 +182,7 @@
       "km": 37.0,
       "text": "國3南向39-41K壅塞 車速40以下",
       "category": "congestion",
-      "eventId": "e06931883a48"
+      "eventId": "a3637171f87b"
     },
     {
       "boardId": "CMS-N3-S-18.2-M",
@@ -151,7 +191,7 @@
       "km": 18.2,
       "text": "國3南向20-22K 內側車道施工",
       "category": "work",
-      "eventId": "ff9027c6b02a"
+      "eventId": "cd27680b5b69"
     },
     {
       "boardId": "CMS-N3-S-23.8-M",
@@ -160,7 +200,7 @@
       "km": 23.8,
       "text": "國3南向25.4K 故障車 佔用路肩",
       "category": "obstacle",
-      "eventId": "c7b69a0cf77e"
+      "eventId": "e852f47134df"
     },
     {
       "boardId": "CMS-N3-S-30.9-M",
@@ -169,7 +209,7 @@
       "km": 30.9,
       "text": "國3南向32.3-33.6K壅塞 車速20以下",
       "category": "congestion",
-      "eventId": "cec9237b2069"
+      "eventId": "3eff3a570e39"
     },
     {
       "boardId": "CMS-N3-S-32.0-M",

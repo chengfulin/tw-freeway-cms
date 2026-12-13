@@ -122,7 +122,7 @@ const labels = computed(() => {
       >
         <StripSegment
           v-for="p in layout.placed"
-          :key="p.seg.event.id"
+          :key="`${p.seg.event.id}-${p.seg.part}`"
           :event="p.seg.event"
           :left="p.seg.l"
           :width="p.seg.r - p.seg.l"

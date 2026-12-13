@@ -19,7 +19,7 @@ const COMMUTE = `/route?hw=3&from=${enc('木柵')}&to=${enc('安坑')}`
 
 /** AC-P24 新增的主範圍壅塞（N1，同 tests/fixtures/api-snapshots/status-3-late.json）。 */
 const N1: ApiEvent = {
-  id: 'cec9237b2069',
+  id: '3eff3a570e39',
   category: 'congestion',
   highway: '3',
   direction: 'S',
@@ -28,6 +28,7 @@ const N1: ApiEvent = {
   kmTo: 33.6,
   nearFrom: '安坑',
   nearTo: '中和',
+  segments: [{ kmFrom: 32.3, kmTo: 33.6, nearFrom: '安坑', nearTo: '中和' }],
   summary: '車速 20 以下',
   sources: [{ boardId: 'CMS-N3-S-30.9-M', boardDirection: 'S', boardLevel: null, boardKm: 30.9, text: '國3南向32.3-33.6K壅塞 車速20以下' }],
 }
@@ -156,11 +157,11 @@ test.describe('route result broadcast (S3)', () => {
     const api = await ApiRoute.install(page)
     await openRoute(page, COMMUTE)
     await autoSwitch(page).check()
-    api.addEvent({ ...N1, id: 'e2e-route-jam', kmFrom: 30, kmTo: 31, nearFrom: '新店', nearTo: '安坑' })
+    api.addEvent({ ...N1, id: 'e2e-route-jam', kmFrom: 30, kmTo: 31, nearFrom: '新店', nearTo: '安坑', segments: [{ kmFrom: 30, kmTo: 31, nearFrom: '新店', nearTo: '安坑' }] })
     await page.locator('[data-region="result-header"]').getByRole('button', { name: '重新整理' }).click()
     await expect(card(page, 'e2e-route-jam')).toHaveCount(1)
     expect(speaks(await speechLog(page))).toEqual([])
-    api.clearRewrites().addEvent({ ...N1, id: 'e2e-route-jam2', kmFrom: 28, kmTo: 29, nearFrom: '新店', nearTo: null })
+    api.clearRewrites().addEvent({ ...N1, id: 'e2e-route-jam2', kmFrom: 28, kmTo: 29, nearFrom: '新店', nearTo: null, segments: [{ kmFrom: 28, kmTo: 29, nearFrom: '新店', nearTo: null }] })
     await advanceClock(page, AUTO_MS)
     await expect.poll(async () => speaks(await speechLog(page))).toEqual(['新狀況，28 到 29K 新店塞車。'])
     await expect(summary(page)).toHaveText('新狀況，28 到 29K 新店塞車。')
@@ -262,7 +263,7 @@ test.describe('ahead result broadcast (S4)', () => {
     await expect(summary(page)).toHaveText(/^前方 1 公里有事故、壅塞。/)
     expect(speaks(await speechLog(page))).toEqual([N1_SPOKEN])
     // 再來一則新事件 → 新狀況；切篩選即清除
-    api.addEvent({ ...N1, id: 'e2e-jam-2', kmFrom: 32.1, kmTo: 32.2, nearFrom: '安坑', nearTo: null })
+    api.addEvent({ ...N1, id: 'e2e-jam-2', kmFrom: 32.1, kmTo: 32.2, nearFrom: '安坑', nearTo: null, segments: [{ kmFrom: 32.1, kmTo: 32.2, nearFrom: '安坑', nearTo: null }] })
     await advanceClock(page, AUTO_MS)
     await expect(summary(page)).toHaveText(/^新狀況，/)
     await tag(page, 'obstacle').click()

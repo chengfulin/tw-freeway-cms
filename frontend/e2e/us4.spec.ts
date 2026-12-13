@@ -54,12 +54,15 @@ test('AC-04 國 5 南向 30 與 15 → 15–30K (S3-21)', async ({ page }) => {
   await expect(page).toHaveURL(/\/route\?hw=5&dir=S&a=30&b=15$/)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('國 5 南向 15–30K')
   await expect(page.locator('[data-region="foot"]')).toBeVisible()
-  await expect(page.locator('[data-region="events"] article .ev-cat')).toHaveText(['事故', '壅塞', '壅塞'])
+  await expect(page.locator('[data-region="events"] article .ev-cat')).toHaveText(['事故', '壅塞']) // 002 CR-03：E14＋E15 合併
   // 示意條兩端點刻度「15K／起」「30K／迄」（S3-21；範圍內無交流道）
   const strip = page.locator('[data-region="mile-strip"]')
   await expect(strip.locator('.lb')).toHaveText(['15K起', '30K迄'])
   await expect(strip.locator('.tk')).toHaveCount(2)
-  await expect(strip.getByRole('button')).toHaveCount(3)
+  await expect(strip.getByRole('button')).toHaveCount(3) // 002 R-07：事故 1＋合併壅塞卡兩段
+  await expect(page.locator('[data-region="events"] article').filter({ hasText: '壅塞' })).toContainText(
+    '15–17.5K、26–29.5K（坪林–頭城）',
+  )
 })
 
 test('km URL is validated against master data (out of range → home)', async ({ page }) => {
@@ -118,8 +121,8 @@ test('AC-P28 direction options, sanitize, nearest IC, guidance sequence, result 
   await queryBtn(page).click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('國 5 南向 15–30K')
   const cards = page.locator('[data-region="events"] article')
-  await expect(cards).toHaveCount(3)
-  await expect(cards.locator('.ev-cat')).toHaveText(['事故', '壅塞', '壅塞'])
+  await expect(cards).toHaveCount(2) // 002 CR-03
+  await expect(cards.locator('.ev-cat')).toHaveText(['事故', '壅塞']) // 002 CR-03：E14＋E15 合併
 })
 
 test('AC-P29 修改查詢 restores km form; same km; changing highway clears (S1-05)', async ({ page }) => {

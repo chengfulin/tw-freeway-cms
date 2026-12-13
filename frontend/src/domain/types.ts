@@ -56,6 +56,15 @@ export interface Source {
   text: string
 }
 
+/** 事件的一段里程（002 R-07）：段間無回報路段不屬事件。 */
+export interface EventSegment {
+  /** 依行進順序；單點時 kmFrom＝kmTo */
+  kmFrom: number
+  kmTo: number
+  nearFrom: string | null
+  nearTo: string | null
+}
+
 export interface ApiEvent {
   id: string
   category: Category
@@ -68,6 +77,8 @@ export interface ApiEvent {
   kmTo: number
   nearFrom: string | null
   nearTo: string | null
+  /** 各段里程，依行進順序（002 R-07）；kmFrom／kmTo 為整體起迄（第一段起點～最後一段終點） */
+  segments: EventSegment[]
   summary: string
   sources: Source[]
 }

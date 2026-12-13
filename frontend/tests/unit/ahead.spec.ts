@@ -24,8 +24,8 @@ const hw = (id: HighwayId): Highway => {
   if (!h) throw new Error(`no highway ${id}`)
   return h
 }
-const E9 = '02bfbebafd13' // 國 3 南向 32K 事故
-const E10 = 'e06931883a48' // 國 3 南向 39–41K 壅塞（D-8）
+const E9 = '28e99cafcc9b' // 國 3 南向 32K 事故
+const E10 = 'a3637171f87b' // 國 3 南向 39–41K 壅塞（D-8）
 
 function scn(s: 'A' | 'B' | 'C' | 'D' | 'I', highway: HighwayId = '3', remove: string[] = []): Snapshot {
   const api = new FakeApi()
@@ -170,7 +170,7 @@ describe('beyond: nearest within 20 km after filtering (FR-031, FR-043)', () => 
     expect(AHEAD_LOOKAHEAD_KM).toBe(20)
     expect(PASSED_KM).toBe(3)
     // 18.0K：施工 20–22K 前方 2 km 最近；E10 39K 在 21 km（> 20 km）不列
-    expect(view(snap, 18.0, 1).beyond?.id).toBe('ff9027c6b02a')
+    expect(view(snap, 18.0, 1).beyond?.id).toBe('cd27680b5b69')
     expect(view(snap, 18.0, 1, 'S', new Set<Category>(['congestion'])).beyond).toBeNull()
   })
 })

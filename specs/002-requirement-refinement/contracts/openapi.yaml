@@ -1,0 +1,267 @@
+openapi: 3.1.0
+info:
+  title: tw-freeway-cms API
+  version: 1.1.0
+  description: |
+    國道即時路況查詢 Web App 的同源後端 API（spec 001-freeway-road-status；002-requirement-refinement 修改 Event：id 規則、新增 segments）。
+    - 免登入（FR-008）；共用記憶體快取（Live 60 s、靜態 24 h）；簡單速率限制（429 → 前端視同取得失敗，FR-055）。
+    - 不接收任何使用者座標（FR-007、research R-5）。TDX 憑證只在伺服器端。
+    - 時間一律 ISO 8601 含 +08:00（Asia/Taipei，FR-009）。
+    - 實作以 FastAPI 自動產生 OpenAPI，須與本檔一致（§API-2）；/docs 僅 APP_ENV=development 開啟（§API-3）。
+servers:
+  - url: /api/v1
+paths:
+  /highways:
+    get:
+      operationId: listHighways
+      summary: 交流道與里程主資料（FR-002、FR-054）
+      description: 四條國道、方向、里程範圍、交流道（依里程排序）、平面／高架分層範圍。交流道來源 TDX Section，國道與方向來源 CMS 靜態；elevatedRanges 由高架折線（VD 靜態＋主線 CMS）推得（research R-7）。快取 24 h。
+      responses:
+        '200':
+          description: OK
+          headers:
+            Cache-Control: { schema: { type: string, example: 'public, max-age=3600' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HighwaysResponse' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /geometry:
+    get:
+      operationId: getGeometry
+      summary: 折線主資料（前端座標→里程投影用，FR-030、FR-034）
+      description: 每條國道每方向（平面／高架分開）一條折線，點為 [km, lat, lon]。移植 load_polylines，快取 24 h。支援 ETag。
+      parameters:
+        - in: header
+          name: If-None-Match
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GeometryResponse' }
+        '304': { description: Not Modified }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /highways/{highway}/status:
+    get:
+      operationId: getHighwayStatus
+      summary: 某國道（兩個方向）的事件與看板訊息（FR-004～FR-006、FR-009）
+      description: |
+        回傳該國道全部已判讀事件（合併後）與「其他看板訊息／已通過候選」，前端自行依查詢範圍或目前位置篩選。
+        TDX 失敗但有舊快取時仍回 200，dataTime 為舊資料時間、staleFromCache=true；從未取得過則 503。
+      parameters:
+        - in: path
+          name: highway
+          required: true
+          schema: { $ref: '#/components/schemas/HighwayId' }
+      responses:
+        '200':
+          description: OK
+          headers:
+            Cache-Control: { schema: { type: string, example: 'no-store' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StatusResponse' }
+        '400': { $ref: '#/components/responses/InvalidArgument' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /health:
+    get:
+      operationId: health
+      summary: 健康檢查（§API-7）
+      responses:
+        '200':
+          description: 服務存活；upstream 只給各資料集是否有快取與快取年齡，不含機密
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ok] }
+                  upstream:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      properties:
+                        cached: { type: boolean }
+                        ageSec: { type: [integer, 'null'] }
+components:
+  schemas:
+    HighwayId: { type: string, enum: ['1', '2', '3', '5'] }
+    Direction: { type: string, enum: [N, S, E, W] }
+    Level: { type: [string, 'null'], enum: [surface, elevated, null] }
+    Category: { type: string, enum: [accident, obstacle, congestion, work, weather] }
+    Interchange:
+      type: object
+      required: [name, km]
+      properties:
+        name: { type: string, example: 頭份 }
+        km: { type: number, example: 110.4 }
+    Highway:
+      type: object
+      required: [id, label, shortLabel, directions, incDirection, minKm, maxKm, interchanges, elevatedRanges]
+      properties:
+        id: { $ref: '#/components/schemas/HighwayId' }
+        label: { type: string, example: 國道 1 號 }
+        shortLabel: { type: string, example: 國 1 }
+        directions:
+          type: array
+          items: { $ref: '#/components/schemas/Direction' }
+          minItems: 2
+          maxItems: 2
+          description: 國 2 為 [E, W]，其餘 [N, S]
+        incDirection: { $ref: '#/components/schemas/Direction' }
+        minKm: { type: number }
+        maxKm: { type: number, example: 54.2 }
+        interchanges:
+          type: array
+          items: { $ref: '#/components/schemas/Interchange' }
+          description: 依 km 升冪
+        elevatedRanges:
+          type: array
+          description: 平面／高架重疊里程範圍（只國 1 有，FR-003、FR-060）；後端取國 1 高架折線（elevated=true，VD 靜態＋主線 CMS）的里程範圍，不寫死（research R-7）
+          items:
+            type: object
+            required: [fromKm, toKm]
+            properties:
+              fromKm: { type: number }
+              toKm: { type: number }
+    HighwaysResponse:
+      type: object
+      required: [highways, generatedAt]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        highways:
+          type: array
+          items: { $ref: '#/components/schemas/Highway' }
+    Polyline:
+      type: object
+      required: [highway, direction, elevated, points]
+      properties:
+        highway: { $ref: '#/components/schemas/HighwayId' }
+        direction: { $ref: '#/components/schemas/Direction' }
+        elevated: { type: boolean }
+        points:
+          type: array
+          description: '[km, lat, lon]，依 km 升冪'
+          items:
+            type: array
+            prefixItems: [{ type: number }, { type: number }, { type: number }]
+            minItems: 3
+            maxItems: 3
+    GeometryResponse:
+      type: object
+      required: [lines, generatedAt]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/Polyline' }
+    Source:
+      type: object
+      required: [boardId, boardDirection, boardLevel, boardKm, text]
+      properties:
+        boardId: { type: string }
+        boardDirection:
+          oneOf:
+            - { $ref: '#/components/schemas/Direction' }
+            - { type: 'null' }
+          description: null＝來源看板無方向（CMS 靜態 RoadDirection 缺值）
+        boardLevel: { $ref: '#/components/schemas/Level' }
+        boardKm: { type: number, example: 111.2 }
+        text: { type: string, example: 國1北向108-107K 外側車道施工封閉 }
+    Event:
+      type: object
+      required: [id, category, highway, direction, level, kmFrom, kmTo, nearFrom, nearTo, segments, summary, sources]
+      properties:
+        id: { type: string, description: '穩定 id（類別、國道、方向、層別、下游端交流道區間；國道無交流道表時為里程 0.1 km）；前端以此判斷新出現（002 R-05）' }
+        category: { $ref: '#/components/schemas/Category' }
+        highway: { $ref: '#/components/schemas/HighwayId' }
+        direction:
+          oneOf:
+            - { $ref: '#/components/schemas/Direction' }
+            - { type: 'null' }
+          description: null＝雙向或判不出（兩個方向都列入）
+        level: { $ref: '#/components/schemas/Level' }
+        kmFrom: { type: number, description: 整體起迄（第一段起點～最後一段終點），依行進順序；單點事件 kmFrom＝kmTo }
+        kmTo: { type: number }
+        nearFrom: { type: [string, 'null'], example: 頭份 }
+        nearTo: { type: [string, 'null'], example: 新竹系統 }
+        segments:
+          type: array
+          minItems: 1
+          description: 各段里程（002 R-07）：組內看板範圍重疊或相接者併為一段，段間無回報路段不屬事件；依行進順序；單段事件與整體起迄相同
+          items: { $ref: '#/components/schemas/EventSegment' }
+        summary: { type: string, example: 車速 30 以下 }
+        sources:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/Source' }
+    EventSegment:
+      type: object
+      required: [kmFrom, kmTo, nearFrom, nearTo]
+      properties:
+        kmFrom: { type: number, description: 依行進順序；單點時 kmFrom＝kmTo }
+        kmTo: { type: number }
+        nearFrom: { type: [string, 'null'], description: 該段起點最近的起迄選單交流道（002 R-02） }
+        nearTo: { type: [string, 'null'], description: 該段終點最近交流道；與 nearFrom 相同時為 null }
+    BoardMessage:
+      type: object
+      description: 五類訊息（旅行時間、宣導、講別條國道者不出）；eventId 非 null 表示是某事件的來源（已通過清單會列，「其他看板訊息」不列）
+      required: [boardId, direction, level, km, text, category, eventId]
+      properties:
+        boardId: { type: string }
+        direction:
+          oneOf:
+            - { $ref: '#/components/schemas/Direction' }
+            - { type: 'null' }
+          description: null＝來源看板無方向（Board.direction 為 None）；前端兩個方向都列入（同 Event.direction）
+        level: { $ref: '#/components/schemas/Level' }
+        km: { type: number }
+        text: { type: string }
+        category: { $ref: '#/components/schemas/Category' }
+        eventId: { type: [string, 'null'] }
+    StatusResponse:
+      type: object
+      required: [highway, dataTime, staleFromCache, events, messages]
+      properties:
+        highway: { $ref: '#/components/schemas/HighwayId' }
+        dataTime: { type: string, format: date-time, description: TDX 回傳的資料更新時間（+08:00） }
+        staleFromCache: { type: boolean, description: 本次 TDX 取數失敗而沿用舊快取 }
+        events:
+          type: array
+          items: { $ref: '#/components/schemas/Event' }
+        messages:
+          type: array
+          items: { $ref: '#/components/schemas/BoardMessage' }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, enum: [INVALID_ARGUMENT, RATE_LIMITED, UPSTREAM_UNAVAILABLE, NOT_FOUND, INTERNAL] }
+        message: { type: string }
+        details: { type: object }
+  responses:
+    InvalidArgument:
+      description: 參數不合法
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: 超過速率限制（RATE_LIMIT_PER_MINUTE）
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UpstreamUnavailable:
+      description: TDX 取數失敗且無任何舊快取（從未取得過）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

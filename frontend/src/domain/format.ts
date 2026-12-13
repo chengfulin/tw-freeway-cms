@@ -48,10 +48,20 @@ export function nearNames(e: { nearFrom: string | null; nearTo: string | null })
   return out
 }
 
-/** 事件位置「里程起迄＋最近交流道」，例「31–34K（安坑–中和）」（FR-018）。 */
-export function formatPosition(e: { kmFrom: number; kmTo: number; nearFrom: string | null; nearTo: string | null }): string {
+type Ranged = { kmFrom: number; kmTo: number }
+
+/** 事件的各段里程（002 R-07）；無 segments 時以事件本身（整體起迄）為一段。 */
+export function segmentsOf<T extends Ranged>(e: T & { segments?: readonly T[] }): readonly T[] {
+  return e.segments && e.segments.length ? e.segments : [e]
+}
+
+/**
+ * 事件位置「里程起迄＋最近交流道」，例「31–34K（安坑–中和）」（FR-018）；
+ * 多段時各段以「、」相連：「15–17.5K、26–29.5K（坪林–頭城）」（002 R-07）。
+ */
+export function formatPosition(e: Ranged & { nearFrom: string | null; nearTo: string | null; segments?: readonly Ranged[] }): string {
   const names = nearNames(e)
-  const range = formatKmRange(e.kmFrom, e.kmTo)
+  const range = segmentsOf<Ranged>(e).map((seg) => formatKmRange(seg.kmFrom, seg.kmTo)).join('、')
   return names.length ? `${range}（${names.join('–')}）` : range
 }
 

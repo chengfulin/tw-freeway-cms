@@ -76,7 +76,7 @@ describe('routeView 國 1 頭份→新竹 (S3-02)', () => {
   })
   it('events sorted by category display order (CATS, not PRI)', () => {
     expect(z.events.map((e) => e.category)).toEqual(['accident', 'congestion', 'work'])
-    expect(z.events.map((e) => e.id)).toEqual(['55a039b87da2', 'b2182c402691', '5ba7a074b4ff'])
+    expect(z.events.map((e) => e.id)).toEqual(['35786f6da116', '2c87c0f4f940', 'd42342cca21b'])
   })
   it('segments follow travel direction (left = 頭份)', () => {
     const work = z.segments.find((s) => s.event.category === 'work')!
@@ -98,7 +98,10 @@ describe('routeView 國 1 頭份→新竹 (S3-02)', () => {
 describe('routeView same-category ordering (near to far)', () => {
   it('southbound increasing km; northbound decreasing km', () => {
     const base = loadSnapshot<StatusResponse>('status-1')
-    const mk = (id: string, a: number, b: number) => ({ ...base.events[0]!, id, category: 'congestion' as const, direction: null, kmFrom: a, kmTo: b })
+    const mk = (id: string, a: number, b: number) => ({
+      ...base.events[0]!, id, category: 'congestion' as const, direction: null, kmFrom: a, kmTo: b,
+      segments: [{ kmFrom: a, kmTo: b, nearFrom: null, nearTo: null }],
+    })
     const s = snapshotFromStatus({ ...base, events: [mk('far', 104, 105), mk('near', 97, 98), mk('mid', 100, 101)], messages: [] })
     const south = routeView(s, ic('1', '新竹', '頭份'), new Set(ALL), hw('1')).zones[0]!
     const north = routeView(s, ic('1', '頭份', '新竹'), new Set(ALL), hw('1')).zones[0]!
@@ -107,14 +110,20 @@ describe('routeView same-category ordering (near to far)', () => {
   })
   it('range filter includes endpoints', () => {
     const base = loadSnapshot<StatusResponse>('status-1')
-    const mk = (id: string, a: number, b: number) => ({ ...base.events[0]!, id, direction: 'N' as const, kmFrom: a, kmTo: b })
+    const mk = (id: string, a: number, b: number) => ({
+      ...base.events[0]!, id, direction: 'N' as const, kmFrom: a, kmTo: b,
+      segments: [{ kmFrom: a, kmTo: b, nearFrom: null, nearTo: null }],
+    })
     const s = snapshotFromStatus({ ...base, events: [mk('edge-hi', 110.4, 110.4), mk('edge-lo', 95.6, 95.6), mk('out', 94, 95.5), mk('cross', 112, 109)], messages: [] })
     const z = routeView(s, ic('1', '頭份', '新竹'), new Set(ALL), hw('1')).zones[0]!
     expect(z.events.map((e) => e.id).sort()).toEqual(['cross', 'edge-hi', 'edge-lo'])
   })
   it('direction=null events are listed in both zones', () => {
     const base = loadSnapshot<StatusResponse>('status-1')
-    const e = { ...base.events[0]!, id: 'nodir', direction: null, kmFrom: 100, kmTo: 100 }
+    const e = {
+      ...base.events.find((x) => x.category === 'accident')!, id: 'nodir', direction: null, kmFrom: 100, kmTo: 100,
+      segments: [{ kmFrom: 100, kmTo: 100, nearFrom: null, nearTo: null }],
+    }
     const s = snapshotFromStatus({ ...base, events: [e], messages: [] })
     const v = routeView(s, ic('1', '頭份', '新竹', true), new Set(ALL), hw('1'))
     expect(v.zones.map((z) => z.events.map((x) => `${x.id}/${x.zoneDirection}`))).toEqual([['nodir/N'], ['nodir/S']])
@@ -131,7 +140,7 @@ describe('routeView both directions (FR-021, S3-07)', () => {
       ['S', { kind: 'ic', from: '新竹', to: '頭份' }],
     ])
     expect(v.zones[0]!.events.map((e) => e.category)).toEqual(['accident', 'congestion', 'work'])
-    expect(v.zones[1]!.events.map((e) => e.id)).toEqual(['fe74ca628b20'])
+    expect(v.zones[1]!.events.map((e) => e.id)).toEqual(['1cde5ec220c0'])
     expect(v.zones[1]!.messages).toEqual([])
     expect(v.zones[1]!.ticks.map((t) => t.name)).toEqual(['新竹', '新竹系統', '頭份'])
     expect(v.counts.congestion).toBe(2)
@@ -287,9 +296,9 @@ describe('routeView 國 5 南向 15–30K (S3-21)', () => {
     expect([z.direction, z.lo, z.hi, z.inc, z.startKm, z.endKm]).toEqual(['S', 15, 30, true, 15, 30])
     expect(z.span).toEqual({ kind: 'km', lo: 15, hi: 30 })
   })
-  it('事故 1、壅塞 2 (AC-P28)', () => {
-    expect(v.counts).toEqual({ accident: 1, obstacle: 0, congestion: 2, work: 0, weather: 0 })
-    expect(v.zones[0]!.visible.map((e) => e.category)).toEqual(['accident', 'congestion', 'congestion'])
+  it('事故 1、壅塞 1 (AC-P28；002 CR-03 E14＋E15 同屬坪林~頭城區間合併)', () => {
+    expect(v.counts).toEqual({ accident: 1, obstacle: 0, congestion: 1, work: 0, weather: 0 })
+    expect(v.zones[0]!.visible.map((e) => e.category)).toEqual(['accident', 'congestion'])
   })
   it('northbound zone runs from high to low km', () => {
     const z = routeView(snap('5'), km('5', 'N', 15, 30), new Set(ALL), hw('5')).zones[0]!

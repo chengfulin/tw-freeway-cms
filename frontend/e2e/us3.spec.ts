@@ -12,8 +12,8 @@ import type { ApiEvent } from '../src/domain/types'
 const AUTO_MS = 60_000
 const ROUTE_1N = `/route?hw=1&from=${encodeURIComponent('頭份')}&to=${encodeURIComponent('新竹')}`
 const ROUTE_1B = `${ROUTE_1N}&both=1`
-const JAM_ID = 'b2182c402691'
-const WORK_ID = '5ba7a074b4ff'
+const JAM_ID = '2c87c0f4f940'
+const WORK_ID = 'd42342cca21b'
 
 const header = (page: Page) => page.locator('[data-region="result-header"]')
 const banners = (page: Page) => page.locator('[data-region="banners"]')
@@ -143,6 +143,7 @@ test.describe('route result (S3)', () => {
       kmTo: 103,
       nearFrom: '新竹系統',
       nearTo: null,
+      segments: [{ kmFrom: 103, kmTo: 103, nearFrom: '新竹系統', nearTo: null }],
       summary: '散落物',
       sources: [{ boardId: 'CMS-E2E', boardDirection: 'N', boardLevel: null, boardKm: 104.9, text: '國1北向103K 散落物' }],
     }

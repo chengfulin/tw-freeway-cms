@@ -7,7 +7,7 @@
  * - 資料過舊時加「這是 n 分鐘前的資料。」。
  */
 import { CATEGORY_META, PRI } from './categoryMeta'
-import { directionLabel, levelLabel, nearNames, num1 } from './format'
+import { directionLabel, levelLabel, nearNames, num1, segmentsOf } from './format'
 import type { Category, Direction, Level } from './types'
 
 /** 摘要用事件（routeView／aheadView 事件的子集）。 */
@@ -22,6 +22,8 @@ export interface SummaryEvent {
   kmTo: number
   nearFrom: string | null
   nearTo: string | null
+  /** 各段里程（002 R-07）；多段時念各段 */
+  segments?: readonly { kmFrom: number; kmTo: number }[]
   /** 判讀摘要（天候以此稱呼，如「濃霧」） */
   summary: string
   /** 前方模式：距離（km，已四捨五入到 0.1）；≤ 0 為位於此段內 */
@@ -66,10 +68,17 @@ function spokenRange(from: number, to: number): string {
   return num1(from) === num1(to) ? `${num1(from)}K` : `${num1(from)} 到 ${num1(to)}K`
 }
 
-/** 「高架 38 到 40K 林口」「32K 安坑」 */
+/** 各段里程，最後才加 K：「15 到 17.5、26 到 29.5K」（002 R-07）；單段同 spokenRange。 */
+function spokenRanges(e: SummaryEvent): string {
+  const segs = segmentsOf(e)
+  if (segs.length === 1) return spokenRange(segs[0]!.kmFrom, segs[0]!.kmTo)
+  return `${segs.map((g) => spokenRange(g.kmFrom, g.kmTo).replace(/K$/, '')).join('、')}K`
+}
+
+/** 「高架 38 到 40K 林口」「32K 安坑」「15 到 17.5、26 到 29.5K 坪林到頭城」 */
 function spokenPart(e: SummaryEvent): string {
   const layer = levelLabel(e.level)
-  return `${layer ? `${layer} ` : ''}${spokenRange(e.kmFrom, e.kmTo)} ${nearNames(e).join('到')}`
+  return `${layer ? `${layer} ` : ''}${spokenRanges(e)} ${nearNames(e).join('到')}`
 }
 
 function distPhrase(e: SummaryEvent): string {
