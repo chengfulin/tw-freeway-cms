@@ -113,7 +113,11 @@ gcloud run services add-iam-policy-binding tw-freeway-cms --region asia-east1 --
 
 ### 3.1 環境變數
 
-不用 `gcloud auth login`，也不下載 SA 金鑰檔；gcloud 讀以下環境變數（由使用者在啟動 Claude Code 的 shell 中設定）：
+gcloud 會把 `CLOUDSDK_` 開頭的環境變數當成設定值。使用者在啟動 Claude Code（或任何要執行 gcloud 的 shell）之前設定以下四個變數，之後在該 shell 執行的 gcloud 就會：
+
+- 以 token 檔授權為 agent-sa：不必 `gcloud auth login`，也不需要下載 SA 金鑰檔；
+- 使用專案專用的設定目錄，不會用到個人帳號；
+- 預設專案與 Cloud Run region：省略 `--project`，`gcloud run` 指令可省略 `--region`；其他指令（如 `gcloud builds`）仍須自行帶 `--region`。
 
 | 變數 | 內容 | 本專案值 |
 |---|---|---|
