@@ -38,7 +38,7 @@
 |---|---|---|---|---|
 | CR-01 | 語音播報里程「K」改念「公里」 | FR-045、FR-047、AC-P24 | 已實作、已部署（Cloud Run revision 00004）、已補審查與驗收 | c0d9c5b |
 | CR-02 | 事件位置的最近交流道只取有出入口的交流道 | FR-018、D-14、data-model Interchange／Event.nearFrom | 已實作、已部署（revision 00005）、已補審查與驗收 | 225efc9 |
-| CR-03 | 事件依交流道區間合併、事件 id 不含里程、合併卡保留各段里程 | 見「對 001 的影響」 | R-03～R-06 已實作（未部署）、已補審查與驗收；**R-07 待實作** | 0173179 |
+| CR-03 | 事件依交流道區間合併、事件 id 不含里程、合併卡保留各段里程 | 見「對 001 的影響」 | 已實作（未部署）、已審查與驗收 | 0173179（R-03～R-06）；R-07 見本 feature 後續 commit |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -123,7 +123,7 @@
 - **R-04**（CR-03）：交流道區間 MUST 定義為相鄰兩個起迄選單交流道之間，國道端點外各為一個邊界區間；範圍事件只算與其有正長度重疊的區間（端點恰在交流道上不跨到另一側），單點事件恰在交流道上時同屬兩側。`[DEC-3]`
 - **R-05**（CR-03，修改 001 data-model Event.id）：事件識別 MUST 不含里程，以行進方向下游端的交流道區間為錨點（北／西向取里程小端；南／東向與方向不明取大端；單點在交流道上取下游側），區間以兩端交流道名稱識別。除 Edge Cases 所列情形外，車陣往上游伸縮時識別不變。國道無交流道主資料時識別退回含里程。`[DEC-5]`
 - **R-06**（CR-03）：系統 MUST NOT 從單則看板原文拆分多起事件。`[REF-1]` `[DEC-7]`
-- **R-07**（CR-03，**待實作**）：合併卡 MUST 保留「各段里程」：組內各則訊息的里程範圍中重疊或端點相接者併為一段，單點落在某段內（含端點）者併入該段，其餘各自成段。各段 MUST 有自己的里程起迄與最近交流道（R-02 規則）。各段之間沒有回報的路段 MUST NOT 算入事件範圍。具體：
+- **R-07**（CR-03）：合併卡 MUST 保留「各段里程」：組內各則訊息的里程範圍中重疊或端點相接者併為一段，單點落在某段內（含端點）者併入該段，其餘各自成段。各段 MUST 有自己的里程起迄與最近交流道（R-02 規則）。各段之間沒有回報的路段 MUST NOT 算入事件範圍。具體：
   - 排列：各段依行進方向排列（北／西向遞減，南／東向與方向不明遞增）。
   - 位置呈現：各段以「、」相連，後接整體最近交流道（第一段起點、最後一段終點），如「15–17.5K、26–29.5K（坪林–頭城）」；只有一段時同 001 FR-018。
   - 前方模式：目前位置落在任一段內（含端點）才算「位於此段內」；否則距離取到前方最近一段的起點（依查看方向計算）；越過最後一段終點才移出主範圍；主範圍、「更前方」與同類排序皆用此距離（修改 001 FR-031、FR-032、FR-010 前方部分）。
@@ -170,7 +170,7 @@
 | CR-01 | `frontend/src/services/adapters/speech.ts`（`toSpokenText`） | `frontend/tests/unit/spokenText.spec.ts` |
 | CR-02 | `backend/app/domain/places.py`（`menu_stops`、`near_places`） | `backend/tests/unit/test_menu_interchanges.py` |
 | CR-03 R-03～R-06 | `backend/app/domain/places.py`（`sections_of`、`section_label`）、`backend/app/domain/events.py`（`merge_candidates`、`event_id`、`build_status`） | `backend/tests/unit/test_events.py`、`backend/tests/differential/test_legacy_diff.py`（已知差異 `event.segment_merge`，舊合併演算法保留為基準）、`backend/tests/integration/test_fixture_end_to_end.py`（E14＋E15）、前端 API 快照 32 檔、前端單元測試與 e2e 的事件 id 與 S3-21 斷言 |
-| CR-03 R-07（預估） | 後端 Event 與 API schema 新增各段里程；前端位置格式、前方距離與「位於此段內」、查詢範圍篩選、示意條、播報句 | 對應單元測試、整合測試（E14＋E15）、API 快照、e2e S3-21／AC-P28 |
+| CR-03 R-07 | `backend/app/domain/models.py`（`Segment`、`Event.segments`）、`backend/app/domain/events.py`（`merge_spans`、`build_status`）、`backend/app/transport/schemas.py`（`EventSegmentOut`）；契約 `specs/002-requirement-refinement/contracts/openapi.yaml`（001 契約＋`segments`、Event.id 描述，v1.1.0）；`frontend/src/domain/types.ts`（`EventSegment`）、`format.ts`（`segmentsOf`、`formatPosition`）、`ahead.ts`（`eventAheadDist`、示意條段）、`route.ts`（任一段相交、示意條段）、`summary.ts`（多段播報、你正位於所在段）、`components/MileStrip.vue`（key） | `backend/tests/unit/test_events.py`（各段）、`backend/tests/integration/test_fixture_end_to_end.py`（E14＋E15 兩段）、`backend/tests/contract/test_openapi_contract.py`（改指 002 契約）、`frontend/tests/unit/segments.spec.ts`、API 快照 32 檔、e2e us4（AC-P28 卡片文字、示意條 3 段） |
 
 ## Success Criteria *(mandatory)*
 
@@ -191,6 +191,8 @@
 |---|---|---|
 | 2026-12-13 | code review（sdd-code-reviewer），CR-01～03（R-01～R-06），diff `0.1.0..HEAD` | APPROVE；3 項 SHOULD-FIX（補測試：id 唯一與同區間至多 1 張卡、邊界區間、無交流道表退回、多起事故不拆、端點相接、舊工具比對的細分關係）已補 |
 | 2026-12-13 | 驗收（sdd-feature-validator），US1～US3 的 R-01～R-06 部分 | PASS；後端 393 passed／1 skipped、前端單元 466 passed、型別與 lint 通過、e2e chromium 175 passed；S-01、S-02 正式站部分待使用者實機確認 |
+| 2026-12-13 | code review（sdd-code-reviewer），R-07 | APPROVE；4 項 SHOULD-FIX（方向不明的前方距離與各段排列測試、`eventAheadDist` 型別安全、spec 狀態）已處理 |
+| 2026-12-13 | 驗收（sdd-feature-validator），R-07：US3-2、US3-4、US3-6～US3-9（含 a～c） | PASS 12／12；後端 API 以 fixture 實測各段、畫面行為以前端單元測試與 e2e AC-P28 佐證（前方模式未以瀏覽器逐條操作）；修正後後端 404 passed／1 skipped、前端單元 484 passed、e2e chromium 175 passed |
 
 ## 決策紀錄
 
