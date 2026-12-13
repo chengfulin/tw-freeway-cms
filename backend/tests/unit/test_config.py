@@ -79,6 +79,7 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert s.live_ttl_sec == 60
     assert s.static_ttl_sec == 86400
     assert s.rate_limit_per_minute == 120
+    assert s.trusted_proxy_hops == 0  # §DEP-7：預設不信任 X-Forwarded-For
     assert s.tdx_http_timeout_sec == 10
     assert s.tdx_retry_backoff_sec == 20
     assert s.static_dir == "frontend/dist"
@@ -131,3 +132,13 @@ def test_scenario_header_only_in_test_fixture() -> None:
 def test_docs_only_in_development() -> None:
     assert Settings(app_env="development", tdx_mode="fixture").docs_enabled
     assert not Settings(app_env="test", tdx_mode="fixture").docs_enabled
+
+
+def test_trusted_proxy_hops_from_env_and_non_negative(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("TDX_MODE", "fixture")
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
+    assert Settings().trusted_proxy_hops == 1
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "-1")
+    with pytest.raises(ValidationError):
+        Settings()

@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     live_ttl_sec: int = Field(default=60, gt=0)
     static_ttl_sec: int = Field(default=86400, gt=0)
     rate_limit_per_minute: int = Field(default=120, gt=0)
+    # §DEP-7：前方可信代理層數（每層於 X-Forwarded-For 尾端附加一段）。0＝不信任 XFF、用連線 IP（compose 直連）；
+    # Cloud Run 直接對外為 1；外部 HTTPS LB → Cloud Run 為 2。
+    trusted_proxy_hops: int = Field(default=0, ge=0)
     static_dir: str = "frontend/dist"
     csp_extra_sources: str = ""
     log_level: str = "INFO"

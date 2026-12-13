@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.infrastructure.fake_tdx import FakeTdxTransport
 from app.main import create_app
-from app.transport.rate_limit import MAX_KEYS, SlidingWindowLimiter
+from app.transport.rate_limit import MAX_KEYS, SlidingWindowLimiter, client_ip
 
 CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
 LIVE_CREDS = {"tdx_client_id": "cid", "tdx_client_secret": "csec"}
@@ -37,7 +37,7 @@ def spa_dir(tmp_path: Path) -> Path:
 # ---------- 速率限制 ----------
 
 def test_rate_limit_returns_429_per_ip() -> None:
-    with make_client(rate_limit_per_minute=3) as c:
+    with make_client(rate_limit_per_minute=3, trusted_proxy_hops=1) as c:
         for _ in range(3):
             assert c.get("/api/v1/health").status_code == 200
         r = c.get("/api/v1/health")
@@ -51,13 +51,50 @@ def test_rate_limit_returns_429_per_ip() -> None:
 
 
 def test_rate_limit_uses_rightmost_forwarded_for() -> None:
-    with make_client(rate_limit_per_minute=2) as c:
+    with make_client(rate_limit_per_minute=2, trusted_proxy_hops=1) as c:
         for spoof in ("1.1.1.1", "2.2.2.2"):
             assert c.get("/api/v1/health", headers={"X-Forwarded-For": f"{spoof}, 198.51.100.7"}).status_code == 200
         # 最左段換成任何值都算同一個 IP（最右段）
         r = c.get("/api/v1/health", headers={"X-Forwarded-For": "9.9.9.9, 198.51.100.7"})
         assert r.status_code == 429
         assert c.get("/api/v1/health", headers={"X-Forwarded-For": "198.51.100.7, 198.51.100.8"}).status_code == 200
+
+
+def test_rate_limit_ignores_forwarded_for_without_trusted_proxy() -> None:
+    """§DEP-7：未設定可信代理（compose 直連）時 XFF 可被偽造，一律以連線 IP 計數。"""
+    with make_client(rate_limit_per_minute=2) as c:
+        for spoof in ("1.1.1.1", "2.2.2.2"):
+            assert c.get("/api/v1/health", headers={"X-Forwarded-For": spoof}).status_code == 200
+        assert c.get("/api/v1/health", headers={"X-Forwarded-For": "3.3.3.3"}).status_code == 429
+
+
+def test_rate_limit_two_trusted_hops_uses_second_from_right() -> None:
+    """外部 LB → Cloud Run：兩層代理各附加一段，用戶端 IP 為右數第 2 段。"""
+    def get(xff: str) -> int:
+        return c.get("/api/v1/health", headers={"X-Forwarded-For": xff}).status_code
+
+    with make_client(rate_limit_per_minute=1, trusted_proxy_hops=2) as c:
+        assert get("9.9.9.9, 198.51.100.7, 35.191.0.1") == 200
+        assert get("8.8.8.8, 198.51.100.7, 35.191.0.2") == 429  # 偽造的最左段與 LB 段都不影響
+        assert get("198.51.100.8, 35.191.0.1") == 200
+
+
+def test_rate_limit_too_few_forwarded_entries_falls_back_to_peer() -> None:
+    with make_client(rate_limit_per_minute=1, trusted_proxy_hops=2) as c:
+        assert c.get("/api/v1/health", headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 200
+        assert c.get("/api/v1/health", headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 429
+
+
+@pytest.mark.parametrize(("headers", "hops", "expected"), [
+    ([(b"x-forwarded-for", b"1.1.1.1, 2.2.2.2"), (b"x-forwarded-for", b"3.3.3.3")], 1, "3.3.3.3"),  # 多行依序串接
+    ([(b"x-forwarded-for", b"1.1.1.1, 2.2.2.2"), (b"x-forwarded-for", b"3.3.3.3")], 2, "2.2.2.2"),
+    ([(b"x-forwarded-for", b"1.1.1.1, ")], 1, "10.0.0.1"),  # 末段為空 → 連線 IP
+    ([(b"x-forwarded-for", b"1.1.1.1")], 3, "10.0.0.1"),  # 段數不足
+    ([(b"x-forwarded-for", b"1.1.1.1")], 0, "10.0.0.1"),  # 不信任 XFF
+    ([], 1, "10.0.0.1"),
+])
+def test_client_ip_edges(headers: list, hops: int, expected: str) -> None:
+    assert client_ip({"headers": headers, "client": ("10.0.0.1", 5000)}, hops) == expected
 
 
 def test_rate_limit_only_counts_api(spa_dir: Path) -> None:

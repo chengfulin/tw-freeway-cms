@@ -85,7 +85,8 @@ def create_app(settings: Settings | None = None, *, clock: Clock | None = None,
     app.include_router(spa_router(settings.static_path))
     # add_middleware 後加者在外層：最外層為安全標頭
     app.add_middleware(GZipMiddleware, minimum_size=1000)  # research R-9：序列化＋gzip
-    app.add_middleware(RateLimitMiddleware, limiter=SlidingWindowLimiter(settings.rate_limit_per_minute))
+    app.add_middleware(RateLimitMiddleware, limiter=SlidingWindowLimiter(settings.rate_limit_per_minute),
+                       trusted_proxy_hops=settings.trusted_proxy_hops)
     app.add_middleware(RequestLogMiddleware)
     app.add_middleware(SecurityHeadersMiddleware, csp_extra_sources=settings.csp_extra_sources)
     return app

@@ -61,12 +61,13 @@ gcloud run deploy tw-freeway-cms --source . --region asia-east1 \
   --build-service-account projects/<你的專案 ID>/serviceAccounts/build-sa@<你的專案 ID>.iam.gserviceaccount.com \
   --allow-unauthenticated \
   --min-instances 0 --max-instances 1 --concurrency 80 \
-  --set-env-vars APP_ENV=production,TDX_MODE=live \
+  --set-env-vars APP_ENV=production,TDX_MODE=live,TRUSTED_PROXY_HOPS=1 \
   --set-secrets TDX_CLIENT_ID=tdx-client-id:latest,TDX_CLIENT_SECRET=tdx-client-secret:latest
 ```
 
 - `--source .` 由 Cloud Build 依根目錄 `Dockerfile` 建置；`.env` 已列於 `.gitignore` 與 `.dockerignore`，不會進入映像。
 - `PORT` 由 Cloud Run 注入（預設 8080），容器以該埠啟動；`STATIC_DIR` 已在映像內設為 `/app/frontend/dist`，不需另設。
+- `TRUSTED_PROXY_HOPS=1`：限流以 `X-Forwarded-For` 右數第 1 段（Cloud Run 前端附加的真實用戶端 IP）計數；不設時預設 0、改用連線 IP，在 Cloud Run 上所有使用者會共用同一個額度。前面再加外部 HTTPS 負載平衡器時改為 2。
 - 其餘環境變數（`LIVE_TTL_SEC`、`RATE_LIMIT_PER_MINUTE`、`LOG_LEVEL`…）見 `.env.example`，需要調整時加進 `--set-env-vars`。
 - `APP_ENV=production` 會拒絕 `TDX_MODE=fixture` 並關閉 `/docs`；缺 TDX 金鑰時啟動即失敗（不會帶著錯誤設定上線）。
 - **為何 `--allow-unauthenticated`**：本服務是公開網頁、無使用者登入，API 只回公開路況資料、不含任何機密（TDX 金鑰只在後端經 Secret Manager 取用），故允許匿名存取；濫用由後端限流（每 IP 每分鐘）約束。

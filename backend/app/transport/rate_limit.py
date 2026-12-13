@@ -1,6 +1,8 @@
 """簡單速率限制（FR-008、research R-4）：每 IP 每分鐘 RATE_LIMIT_PER_MINUTE 次，只計 /api/ 請求。
 
-- IP：X-Forwarded-For 最右一段（Cloud Run 前端附加；最左段可被用戶端偽造），無此標頭時用連線 IP。
+- IP（§DEP-7）：只信任 TRUSTED_PROXY_HOPS 層可信代理附加的 X-Forwarded-For 段——取右數第 N 段
+  （Cloud Run 前端附加 1 段，N=1；外部 LB → Cloud Run，N=2）。N=0（預設，compose 直連）或段數不足 N
+  時用連線 IP；更左邊的段可被用戶端偽造，一律不採用。
 - 記憶體滑動視窗；limiter key 以 LRU 最多保留 10,000 個，超過淘汰最久未用者。
 - 超過回 429 RATE_LIMITED（統一錯誤格式）＋Retry-After。
 """
@@ -20,12 +22,14 @@ WINDOW_SEC = 60.0
 MAX_KEYS = 10_000
 
 
-def client_ip(scope: Scope) -> str:
-    for name, value in scope.get("headers", ()):
-        if name == b"x-forwarded-for":
-            last = value.decode("latin-1").split(",")[-1].strip()
-            if last:
-                return last
+def client_ip(scope: Scope, trusted_hops: int = 0) -> str:
+    if trusted_hops > 0:
+        entries: list[str] = []
+        for name, value in scope.get("headers", ()):
+            if name == b"x-forwarded-for":
+                entries += [e.strip() for e in value.decode("latin-1").split(",")]
+        if len(entries) >= trusted_hops and entries[-trusted_hops]:
+            return entries[-trusted_hops]
     client = scope.get("client")
     return client[0] if client else "unknown"
 
@@ -61,14 +65,14 @@ class SlidingWindowLimiter:
 
 
 class RateLimitMiddleware:
-    def __init__(self, app: ASGIApp, limiter: SlidingWindowLimiter) -> None:
-        self.app, self.limiter = app, limiter
+    def __init__(self, app: ASGIApp, limiter: SlidingWindowLimiter, trusted_proxy_hops: int = 0) -> None:
+        self.app, self.limiter, self.trusted_proxy_hops = app, limiter, trusted_proxy_hops
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or not scope.get("path", "").startswith("/api/"):
             await self.app(scope, receive, send)
             return
-        ok, retry_after = self.limiter.hit(client_ip(scope))
+        ok, retry_after = self.limiter.hit(client_ip(scope, self.trusted_proxy_hops))
         if ok:
             await self.app(scope, receive, send)
             return

@@ -23,6 +23,7 @@
 | `TDX_RETRY_BACKOFF_SEC` | 否 | 20 | TDX 失敗後不重試、直接回舊快取的退避秒數（research R-4） |
 | `LIVE_TTL_SEC`／`STATIC_TTL_SEC` | 否 | 60／86400 | |
 | `RATE_LIMIT_PER_MINUTE` | 否 | 120 | 每 IP |
+| `TRUSTED_PROXY_HOPS` | 否 | 0 | 前方可信代理層數，限流取 `X-Forwarded-For` 右數第 N 段；0＝用連線 IP（compose 直連）；Cloud Run 部署須設 1（§DEP-7） |
 | `STATIC_DIR` | 否 | `frontend/dist` | FastAPI 提供的 SPA 產物目錄；E2E 設為 `frontend/dist-test`，容器內指向 production build |
 | `CSP_EXTRA_SOURCES` | 否 | 空 | |
 | `LOG_LEVEL` | 否 | `INFO` | |

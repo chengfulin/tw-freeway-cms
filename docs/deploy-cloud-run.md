@@ -161,11 +161,13 @@ gcloud run deploy tw-freeway-cms --source . --quiet \
   --service-account runtime-sa@tw-freeway-cms.iam.gserviceaccount.com \
   --build-service-account projects/tw-freeway-cms/serviceAccounts/build-sa@tw-freeway-cms.iam.gserviceaccount.com \
   --min-instances 0 --max-instances 1 --concurrency 80 \
-  --set-env-vars APP_ENV=production,TDX_MODE=live \
+  --set-env-vars APP_ENV=production,TDX_MODE=live,TRUSTED_PROXY_HOPS=1 \
   --set-secrets TDX_CLIENT_ID=tdx-client-id:latest,TDX_CLIENT_SECRET=tdx-client-secret:latest
 ```
 
 - region 由 `CLOUDSDK_RUN_REGION` 提供，不需 `--region`。
+- `TRUSTED_PROXY_HOPS=1` 不可省略：未設定時限流改用連線 IP，Cloud Run 上所有使用者共用一個額度（見 README）。
+  `--set-env-vars` 會覆蓋全部環境變數，三個值須一起帶。
 - `--service-account`、`--build-service-account` 在服務上已設定，更新時省略也會沿用；明確寫出是為了首次部署與可讀性。
 - 不帶 `--allow-unauthenticated`：agent-sa 無權設定服務 IAM，帶了只會產生警告；`allUsers` 綁定已由擁有者設定並會保留。
 

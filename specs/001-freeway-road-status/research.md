@@ -78,7 +78,7 @@
 
 - **Decision**：Application 層 `CachedDataset`（每資料集一個）：`get()` 於 TTL 內回快取；過期時以 `asyncio.Lock`（single-flight）只發一個 TDX 請求，其餘等待同一結果；TDX 失敗時回舊快取並標 `stale_from_cache=true`（記 log），無舊快取則拋 `UpstreamUnavailable` → API 回 503。**失敗退避**：TDX 失敗後記 `failed_at`，`TDX_RETRY_BACKOFF_SEC` 秒內（環境變數，預設 20；`now − failed_at < TDX_RETRY_BACKOFF_SEC`）不再重試、不進鎖，直接回舊快取（無舊快取則直接 503）；避免 TTL 過期後每個請求都在鎖內重打 TDX（R-2 風險 3「不重試風暴」的具體做法）。快取以 `Clock` port 判斷時間，可注入。
 - **單實例**：Cloud Run `max-instances=1`、`concurrency=80`。理由：HO Q6 共用快取＋「不加 Redis」；多實例會各自打 TDX 並出現不同資料時間。代價：冷啟動（min=0）首請求需等 TDX（見 R-9）。
-- **速率限制**：Transport 層 middleware，in-memory 滑動視窗，用戶端 IP 取 `X-Forwarded-For` **最右一段**（Cloud Run 由 Google Front End 附加在最右端；最左段由用戶端自帶、可被偽造，不採用），無此標頭時用連線 client IP；limiter key（IP）數量設上限，以 LRU 保留最多 10,000 個（超過時淘汰最久未用者，避免偽造／大量 IP 撐爆記憶體）；`RATE_LIMIT_PER_MINUTE`（預設 120）；超過回 `429` 統一錯誤格式（code `RATE_LIMITED`）。前端視同一次取得失敗（FR-055）。
+- **速率限制**：Transport 層 middleware，in-memory 滑動視窗，用戶端 IP 取 `X-Forwarded-For` **最右一段**（Cloud Run 由 Google Front End 附加在最右端；最左段由用戶端自帶、可被偽造，不採用），無此標頭時用連線 client IP【code review 2026-12-13 修訂（§DEP-7）：改由 `TRUSTED_PROXY_HOPS` 外部化可信代理層數，取右數第 N 段；預設 0＝不信任 XFF、用連線 IP（compose 直連時 XFF 可被偽造）；Cloud Run 部署設 1，外部 LB→Cloud Run 設 2；段數不足 N 時用連線 IP】；limiter key（IP）數量設上限，以 LRU 保留最多 10,000 個（超過時淘汰最久未用者，避免偽造／大量 IP 撐爆記憶體）；`RATE_LIMIT_PER_MINUTE`（預設 120）；超過回 `429` 統一錯誤格式（code `RATE_LIMITED`）。前端視同一次取得失敗（FR-055）。
 - **Alternatives**：Redis／Memorystore（HO Q6 排除）；Cloud Run 多實例＋各自快取（違背「共用快取」）。
 
 ## R-5 前後端邏輯分界
