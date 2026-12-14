@@ -28,6 +28,7 @@
 | 002 | `specs/002-requirement-refinement/`（tag 0.2.0） | 事件合併與 id 規則（沿用） |
 | RPT-2 | 使用者 2026-12-14 指示修正：Cloud Run 實測（revision `00008-puy`）國 1 北向高架事件「(國1)高架18至13壅塞」卡片摘要顯示「( )」；同日 live 資料另有 9 則摘要留下空括號（如「14-17日23-6時封(國3)南向中和至土城」→「14-17 日 23-6 時封( )中和至土城」） | CR-02 |
 | RPT-3 | 使用者 2026-12-14 Cloud Run 實測（revision `00009-qix`）：國 1 南向平面看板 18.25K「施工維護 濱江街往建國高架封閉施工」、22.55K「濱江街往建國高架封閉施工」只在「其他看板訊息」；TDX CMS 即時資料訊息只有 Text／Type／Priority，無里程（`backend/tests/fixtures/tdx_samples/`），看板 `LocationMile` 只是看板位置 | CR-03 |
+| RPT-4 | CR-03 驗收（2026-12-14）：「施工維護 濱江街往建國高架封閉施工」的事件摘要為「維護濱江街往建國封閉」，層別詞去除把「建國高架」的「高架」截掉，讀成「往建國」；使用者要求修正 | CR-04 |
 | RPT-1 | 使用者 2026-12-14 以 Cloud Run（revision `tw-freeway-cms-00008-puy`，tag `pr4`）對 live 資料實測：「交通壅塞 湖口出口壅塞請小心駕駛」「竹北出口壅塞」（國 1 北向）、「交通壅塞 中和出口壅塞請小心駕駛」（國 3）落在「其他看板訊息」，未成壅塞事件 | CR-01 |
 | SA-1 | 使用者裁決 2026-12-14：「修正：出口壅塞也算在壅塞事件裡面（如：圓山出口壅塞）」 | CR-01 |
 | DEC-n | 本檔「決策紀錄」第 n 項 | 細節規則 |
@@ -39,6 +40,7 @@
 | CR-01 | 「某出口壅塞」成為壅塞事件 |
 | CR-02 | 摘要不留下空括號 |
 | CR-03 | 無日期時間的施工訊息以人工別名表定位成事件 |
+| CR-04 | 摘要保留別名地名原字（「建國高架」不被截成「建國」） |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -99,6 +101,21 @@
 9. **CR-03-9** **Given** 同一則別名訊息同時出現在國 1 平面看板與高架看板（同方向） **When** 判讀 **Then** 只產生 1 件平面事件、事件 id 與只有平面看板時相同、sources 含兩面看板。`[DEC-10]`
 10. **CR-03-10** **Given** 國 3 看板或原文寫其他國道／省道（如「台62 往建國高架封閉施工」）含別名字樣 **When** 判讀 **Then** 不適用國 1 別名，維持基準。`[DEC-10]`
 
+### CR-04 摘要保留別名地名原字（Priority: P3）
+
+摘要會去除層別詞「高架」「平面」，但「建國高架」是市區道路名，被截成「建國」後語意錯誤。別名表中的地名是完整的道路名稱，摘要應保留原字。`[RPT-4]`
+
+**Why this priority**：只影響摘要文字可讀性，不影響事件判讀。
+
+**Independent Test**：以後端單元測試直接呼叫 `summarize`。
+
+**Acceptance Scenarios**:
+
+1. **CR-04-1** **Given** 原文「施工維護 濱江街往建國高架封閉施工」 **When** 產生摘要 **Then** 摘要為「維護濱江街往建國高架封閉」。`[RPT-4]`
+2. **CR-04-2** **Given** 原文「濱江街往建國高架封閉施工」 **When** 產生摘要 **Then** 摘要為「濱江街往建國高架封閉」。`[RPT-4]`
+3. **CR-04-3** **Given** 原文不含別名，如「(國1)高架18至13壅塞」「國1汐五高架北向15K 事故」 **When** 產生摘要 **Then** 與基準相同（兩者皆為空字串；「高架」「汐五高架」照常去除）。`[RPT-4]`
+4. **CR-04-4** **Given** Prototype fixture（v3／v7）的看板原文 **When** 產生摘要 **Then** 與基準逐字相同（fixture 無別名字樣）。`[RPT-4]`
+
 ### Edge Cases
 
 - 文字同時寫「甲至乙」與某出口：「甲至乙」優先（基準 `match_places` 先比區間），不受本變更影響。（CR-01）
@@ -122,6 +139,7 @@
 
 - **R-05**（CR-03）：看板訊息同時滿足下列條件時 MUST 成為事件（其餘成事件條件不變：國道＝看板所在國道、非別條國道）：(a) 類別判為施工封閉管制；(b) 原文未判出里程、「甲至乙」區間，`match_places` 也未命中地名；(c) 原文含別名表中該國道的別名，且別名對應的交流道存在於該國道交流道表；(d) 原文（`norm_text` 正規化後）無日期時間——不含下列任一：「n日」「n月」「n/n」「n時」「n點」「n:n」；時段「n-n」「n~n」「n至n」，但其後緊接數字、小數或（可隔空白）K／k、公里、車道、線道、線者不算（防 regex 回溯：「18-22K」「2-13車道」不得命中）；關鍵字「今晚」「今日」「今天」「今夜」「今明」「明日」「明天」「明晚」「明起」「後天」「每日」「每晚」「夜間」「深夜」「凌晨」「清晨」「晚間」「上午」「下午」「週末」「預告」。「即日起」單獨出現不算（表示已開始）；「n號」不列入（避免與「國道1號」衝突，列已知限制）。事件為單點，里程＝該交流道里程；方向依基準規則（文字方向字 → 看板方向）；層別：別名表所載層別非空時一律取該值（優先於原文的「高架」「平面」字樣與看板層別，只覆寫層別、其餘欄位照基準）；別名表層別為空時，以去除別名字串後的原文依基準規則判讀（含 001 D-5 j 平面推定）。(e) 別名以（國道、別名）為鍵，只在判讀出的國道＝別名所屬國道且＝看板所在國道時生效（其他國道或省道訊息含同名字樣不適用）。`[SA-1]` `[RPT-3]` `[DEC-9]` `[DEC-10]`
 - **R-06**（CR-03）：別名表 MUST 為人工維護的資料，每筆含國道、別名、對應交流道名稱、層別（可為空）；起始內容：國 1「濱江街」「建國高架」→ 圓山（平面）。別名命中時 `place_only` 為假（不受 001 D-5 d 約束），合併與 id 沿用 002 R-03～R-07。`[DEC-9]` `[DEC-10]`
+- **R-07**（CR-04）：摘要 MUST 保留別名表（R-06，所有國道）中出現在原文的別名原字，不因其中含層別詞「高架」「平面」或其他去除詞而被截斷；別名與去除詞位置重疊時別名優先；不論看板所在國道（摘要不帶國道脈絡）；其餘去除規則不變。`[RPT-4]`
 
 ### Key Entities
 
@@ -141,6 +159,7 @@
 | 001 data-model `Where`、「成為事件的條件」km_from 非 None | 增列別名命中路徑（`place_alias`）與 R-05 條件 | CR-03 |
 | 001 SC-005（舊工具差異表） | 新偏離 `event.place_alias`：舊工具判不出里程、不成事件，新工具成事件 | CR-03 |
 | StoryBoard v8 資料關聯「判讀不出里程的訊息（天候、封閉預告等）不成為事件」 | 增列：無日期時間的施工訊息，若地名在人工別名表中則對應交流道成為事件；工作 StoryBoard 升 v9 | CR-03 |
+| 001 research D-5 i、R-3 摘要規則；004 R-04 | 別名表字串（R-06）在摘要中原樣保留，不被層別詞等去除規則截斷 | CR-04 |
 | 001 FR-003 層別判讀（國 1 原文含「高架」→ 高架）、research D-5 j 平面推定 | 別名命中且別名表載有層別時，以表值覆寫（「建國高架」不判高架、高架看板不沿用看板層別） | CR-03 |
 | 工作 StoryBoard 全域規則「判讀不出里程的訊息列在『其他看板訊息』」（storyboard.md:212） | 增列 R-05 例外；已隨 v9 同步 | CR-03 |
 | 上游 StoryBoard［SB 資料關聯 8］、US-04 規則 6／7「判讀不出里程的訊息不成事件」 | 部分推翻（R-05 別名施工）；工作 StoryBoard 已升 v9（`make-mockups/freeway-cms-web/storyboard.md` 資料關聯、全域規則，`revisions.md`）；`.specify/context/` 的 v7 交接快照凍結不改 | CR-03（SA-1） |
@@ -153,6 +172,7 @@
 | CR-01 | `match_places` 以具名擷取回傳出入口種類（附加在 tuple 尾端）；`Where` 新增 `place_kind`（保留 `place_only`）；`is_event_candidate` 放寬：¬place_only ∨ R-01 | `backend/app/domain/interpret.py`（`match_places`、`interpret`）、`backend/app/domain/models.py`（`Where`）、`backend/app/domain/events.py`（`is_event_candidate`、模組說明） | `backend/tests/unit/test_interpret.py`、`backend/tests/unit/test_events.py`（例句、反例、多看板合併、橋接行為、摘要保留「出口」）、`backend/tests/differential/test_legacy_diff.py`（`legacy_place_only` :107 與 :266 跳過條件改依 R-01：HAND:B03「新竹出口 車多壅塞」由不成事件變為事件、須與舊工具比對一致；HAND:B02、B35 維持 place_only，:314–321 B02 斷言與 `test_known_deviations_cover_boundary_cases` 仍須成立；KNOWN_DEVIATIONS `event.place_only` 說明縮小）、`test_interpret.py:194` 性質測試（加 place_kind 不變量） | 001 US-01～US-04 事件判讀、002 CR-03 合併；`backend/tests/unit/test_menu_interchanges.py:63`（以索引取 `match_places` 回傳值）；`uv run pytest`（unit、differential、integration、API 快照）；前端 `npm run test` 與 e2e 確認無差異（fixture 無含「壅塞」的出口句） |
 | CR-02 | `summarize` 在既有去除迴圈內加入空括號移除（同一迴圈反覆到不再變動） | `backend/app/domain/summarize.py`（`summarize`、模組說明） | `backend/tests/unit/test_summarize.py`（CR-02-1～7；性質測試 TOKENS 加入括號記號並加「輸出不含空括號」不變量） | 001 US-04 卡片摘要（FR-040）、US-06 播報（摘要入句者，含 `frontend/src/domain/summary.ts` 天候稱呼）；`backend/tests/integration/test_fixture_end_to_end.py`、`test_fixture_v7_end_to_end.py`（summary 與 fixture sum 逐字相符）、`test_events.py` 的 summary 斷言；`uv run pytest`（含 API 快照）；前端 `npm run test`（API 快照不變） |
 | CR-03 | 新增別名表模組；`interpret` 在 RANGE／POINT／`match_places` 皆未命中時查別名表（只限國道＝別名所屬國道），設 `place_alias`、`place_only=False`、`place`＝交流道名、km＝交流道里程；別名命中須在方向回填（`direction = board.direction`，只在 km 非 None 時執行）**之前**設 km，層別在既有層別判讀**之後**以別名表值覆寫（表值為空時以去除別名字串的原文重判）；`interpret` 不看類別，別名 Where 對任何類別都帶 km，故 R-05 (a)(d) 是 `is_event_candidate` 的必要條件（新增日期時間 regex） | `backend/app/domain/place_aliases.py`（新增）、`backend/app/domain/interpret.py`（`interpret`）、`backend/app/domain/models.py`（`Where`）、`backend/app/domain/events.py`（`is_event_candidate`、日期時間判斷） | `backend/tests/unit/test_interpret.py`、`backend/tests/unit/test_events.py`（CR-03-1～10、合併、層別；CR-03-3、CR-03-4 以 `build_status` 層斷言不成事件；CR-03-7 用不含圓山的交流道表）、`backend/tests/differential/test_legacy_diff.py`（KNOWN_DEVIATIONS 新增 `event.place_alias`；仿 `test_known_deviations_cover_boundary_cases` 的 D-5 j／k 做法，以內嵌 `make_message`／`build_events` 呼叫觸發，**不**改 `gen_legacy_expected.py`、不重產 `legacy_expected.json`；內嵌段落必須實際走 `make_message`＋`build_events` 並斷言產出 1 件圓山單點平面事件，註解寫明推導依據（舊工具無別名表、km_from 為 None）；另加守門斷言：期望檔所有 case 的 text 不含別名表字樣，失敗訊息指向 `event.place_alias`。期望檔 case 不含別名字樣，`test_interpret_matches_legacy`、`test_build_events_matches_legacy*` 不受影響）；單元測試含日期 regex 回溯反例（「18-22K」「2-13車道」） | 001 US-01～US-04 事件判讀、002 CR-03 合併、004 CR-01；`uv run pytest`（unit、differential、integration、API 快照）；前端 `npm run test`、e2e 確認無差異（fixture 無別名字樣）；`make-mockups/freeway-cms-web/storyboard.md` v9 |
+| CR-04 | `summarize` 的去除步驟以別名字串優先配對並原樣保留（別名在同一 regex 的前置選項，命中時回傳原字），其餘不變 | `backend/app/domain/summarize.py`（`_REMOVE` 的替換） | `backend/tests/unit/test_summarize.py`（CR-04-1～4，模組 docstring 同步）、`backend/tests/unit/test_events.py`（補 1 筆：別名事件 `summary` 含「建國高架」） | 001 卡片摘要（D-5 i）、001 US-06 播報（摘要入句、前端 `summary.ts` 天候稱呼）、004 CR-02、004 CR-03 別名事件（`test_events.py` 別名測試確認不受影響）；`uv run pytest`（含 fixture 端到端、API 快照）；前端 `npm run test`（快照不變） |
 
 ## Success Criteria *(mandatory)*
 
