@@ -2,6 +2,8 @@
 
 去掉國道、層別、方向、里程、類別詞與行車提醒後的剩餘描述，數字與中文之間補空白
 （「國1北向106-100K壅塞 車速30以下」→「車速 30 以下」）。剩餘為空時回空字串（前端不顯示）。
+去除後內容為空（只剩空白、逗號或頓號）的成對括號一併移除（CR-02 R-04）：
+「(國1)高架18至13壅塞」→「」、「車速30(國1)40以下」→「車速 30 40 以下」；巢狀者反覆移除。
 只保證 Prototype fixture 與 EV[].sum 逐字相符；真實訊息只保證不含上述詞。
 """
 
@@ -25,6 +27,11 @@ _REMOVE = re.compile(
         r"注意|減速慢行|請減速|前方",  # 行車提醒與位置贅詞
     ])
 )
+# 去除後內容為空的成對括號（CR-02 R-04）：半形 ()、全形（）、[]、【】、「」
+_EMPTY_INNER = r"[\s,，、]*"
+_EMPTY_BRACKETS = re.compile(
+    "|".join(rf"{re.escape(o)}{_EMPTY_INNER}{re.escape(c)}" for o, c in ("()", "（）", "[]", "【】", "「」"))
+)
 # 只寫「車道施工」者，摘要為「車道封閉」（Prototype E11）
 _LANE_WORK = re.compile(r"車道施工(?!封閉)")
 _SPACE_NEAR_CJK = re.compile(rf"\s+(?=[{_CJK}])|(?<=[{_CJK}])\s+")
@@ -34,9 +41,10 @@ _DIGIT_CJK = re.compile(rf"(?<=\d)(?=[{_CJK}])|(?<=[{_CJK}])(?=\d)")
 
 def summarize(text: str) -> str:
     s = _LANE_WORK.sub("車道封閉", text)
-    while True:  # 去除後可能拼出新的詞（如「事國1故」），反覆到不再變動
+    while True:  # 去除後可能拼出新的詞（如「事國1故」）或外層空括號，反覆到不再變動
         prev = s
         s = _REMOVE.sub(" ", s)
+        s = _EMPTY_BRACKETS.sub(" ", s)  # 以空白替換，使相鄰數字不相連
         s = _SPACE_NEAR_CJK.sub("", s)
         s = _SPACES.sub(" ", s).strip()
         if s == prev:

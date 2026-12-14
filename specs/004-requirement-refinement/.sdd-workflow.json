@@ -15,9 +15,9 @@
     },
     "CR-02": {
       "approved": true,
-      "validated": false,
-      "reviewed": false,
-      "committed": false
+      "validated": true,
+      "reviewed": true,
+      "committed": true
     }
   }
 }

@@ -128,7 +128,9 @@
 |---|---|---|
 | 2026-12-14 | CR-01 驗收（sdd-feature-validator） | PASS：CR-01-1～7 共 7/7、R-01～R-03、標 CR-01 的 Edge Cases 皆符合（實跑 `build_status` 與單元測試）；fixture 模式下 API 回應與 main（e8a3527）逐字相同（國 1／3／5 事件數 9／4／3 不變）；`uv run pytest` 470 passed、1 skipped；前端 `npm run test` 682 passed（API 快照不變）；e2e chromium us1、us2 46 passed；差分 HAND:B03 與舊工具一致，B02、B35 維持 |
 | 2026-12-14 | CR-01 審查（sdd-code-reviewer） | APPROVE（MUST-FIX 0）；SHOULD-FIX 2 項已處理：差分測試 `legacy_exit_congestion` 註明出口判定與產品碼同規則（獨立性有限）、hypothesis 加「種類須與文字相符」不變量；另將 events.py 說明的「原文」改為「正規化後文字」。處理後 `uv run pytest` 470 passed、ruff 通過 |
-| — | 部署與 live 實機確認（S-02） | 待使用者部署後回報 |
+| 2026-12-14 | CR-02 驗收（sdd-feature-validator） | PASS：CR-02-1～7 共 7/7、R-04 與 Edge Cases 皆符合（直接呼叫 `summarize` 與 `make_message`／`build_status` 正式流程）；live 134 則訊息以新版摘要，空括號由 53 則降為 0；Prototype fixture 摘要逐字不變；`uv run pytest` 481 passed、1 skipped；前端 682 passed（API 快照不變） |
+| 2026-12-14 | CR-02 審查（sdd-code-reviewer） | APPROVE（MUST-FIX 0、SHOULD-FIX 0）：括號只配同種成對、巢狀與去除後新形成的空括號皆移除、以空白替換不黏數字、迴圈收斂 |
+| — | 部署與 live 實機確認（S-02、S-03） | 待使用者部署後回報 |
 
 ## 決策紀錄
 
