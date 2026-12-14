@@ -63,7 +63,7 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 
 <main>
 <h1>縱向里程示意（來源升版 v7）</h1>
-<p class="meta">plan · 第 1 輪（同頁更新，前輪 clarify 第 2 輪）　2026-12-14　分支 003-vertical-mileage-v7　基準：0.2.0（v3 版）</p>
+<p class="meta">analyze · 第 1 輪（同頁更新，前輪 plan 第 1 輪）　2026-12-14　分支 003-vertical-mileage-v7　基準：0.2.0（v3 版）</p>
 <div class="note">本頁為理解參照；spec.md 為唯一權威，兩者不一致時以 spec 為準</div>
 
 <h2>看懂它</h2>
@@ -215,68 +215,39 @@ flowchart LR
 <div class="shot"><img src="screens/S1-13-里程60離開欄位後紅框超出範圍0至54點2K.png" alt="S1-13 紅框"><p>S1-13 里程欄第一次離開後紅框</p></div>
 <div class="shot"><img src="screens/S3-26-里程查詢國5南向15至30K.png" alt="S3-26 里程查詢"><p>S3-26 里程查詢（國 5 南向 15–30K）：來源為 4 張卡（壅塞 2）；實作為 3 張（壅塞 1），差異已於 D-1 逐項列明。此範圍內沒有交流道節點，軸線只有 15K、30K 兩個端點（坪林、頭城在範圍外，不顯示；US3 情境 17）</p></div>
 
-<h2>本輪變更（plan 第 1 輪）</h2>
+<h2>本輪變更（analyze 第 1 輪）</h2>
 
-<h3>技術選型（使用者已確認，2026-12-14）</h3>
+<div class="note">以下修正<b>已於 2026-12-14 套用</b>到 spec／plan／research／tasks／ui-contracts／quickstart（另含閘門連帶補充：既有後端測試 fixture 路徑顯式化 T084、新增 US2 情境 11、US3 情境 19～22）。</div>
+
+<h3>檢查結果</h3>
 <div class="box"><table>
-<tr><th>項目</th><th>選擇</th><th>出處</th></tr>
-<tr><td>技術棧</td><td>沿用 0.2.0（Vue 3.5／Vite 7／Pinia、FastAPI、Cloud Run 單映像）與 001 偏離 C-1～C-6</td><td>research R-1</td></tr>
-<tr><td>縱向示意</td><td>原生自繪（新 <code>domain/vertical.ts</code>＋CSS Grid 元件）；刪除 <code>MileStrip.vue</code>、<code>mileStripLayout.ts</code></td><td>R-3</td></tr>
-<tr><td>捲動穩定</td><td>顯式錨點補償（<code>useScrollAnchor</code>）為主，<code>overflow-anchor</code> 輔助；Safari 另測</td><td>R-4</td></tr>
-<tr><td>無障礙檢查</td><td>新增 <code>@axe-core/playwright</code>（dev）</td><td>R-5</td></tr>
-<tr><td>後端與 API</td><td>不改；只換 fixture（<code>fixtures/prototype-v7/</code>，新增情境 J、K、事件 E18）</td><td>R-2、R-9</td></tr>
-<tr><td>設計系統</td><td>模式 A：新增車道、軸線、摺疊列、車輛標記等 token；<code>--ds-w-res-left</code> 改 320px</td><td>R-10</td></tr>
+<tr><th>來源</th><th>CRITICAL</th><th>HIGH</th><th>MEDIUM</th><th>其他</th></tr>
+<tr><td>speckit-analyze</td><td>0</td><td>0</td><td>2</td><td>LOW 6</td></tr>
+<tr><td>sdd-spec-clarifier（full）</td><td>0</td><td>2</td><td>5</td><td>INFO 3</td></tr>
 </table></div>
+<p class="meta">兩份去重後 15 項。tasks.md 共 83 任務、10 phase，各 story 有 Checkpoint。覆蓋：FR 39/39、SC 8/8、AC 全數、G-1～G-5 全數有任務；憲章 §CP-1～6 無 MUST 違反；基線無漂移；範圍絆線未觸發。</p>
 
-<h3>偏離 tech-standards／憲章</h3>
+<h3>發現表（CRITICAL／HIGH 全列）</h3>
 <div class="box"><table>
-<tr><th>項目</th><th>狀態</th></tr>
-<tr><td>與 tech-standards 的偏離</td><td>無新增。沿用 001 C-1～C-6（如純 Vue SPA 非 Nuxt）；<code>@axe-core/playwright</code> 為測試期依賴，非偏離（plan Complexity Tracking）</td></tr>
-<tr><td>spec 層偏離登記</td><td><b>已登記 D-5</b>（國 1 平面／高架重疊範圍，以 API 為準；2026-12-14 plan 閘門決議 A）</td></tr>
+<tr><th>ID</th><th>嚴重度</th><th>位置</th><th>說明</th><th>建議處置</th></tr>
+<tr><td>H1（F1）</td><td class="no">HIGH</td><td>tasks.md Phase 3／4／5</td><td>US1 的 T026（AC-P27 重疊標籤）需要 US3 的 T048；US2 的 T030／T035（其他看板訊息展開保留）需要 US3 的 T042／T043，前段 story 無法獨立驗證</td><td>判斷點 1</td></tr>
+<tr><td>H2</td><td class="no">HIGH</td><td>fixture 升版、SC-007／R-8</td><td>fixture 升 v7 後，既有後端測試（test_fixture_end_to_end、test_events、test_fake_tdx、differential）寫死讀 <code>prototype-v3</code>；legacy_expected.json、前端 api-snapshots 亦受影響</td><td>判斷點 2</td></tr>
 </table></div>
+<p class="meta">MEDIUM 以下彙總：M1（影響表缺 001 FR-003／006／038／042 對應）、M2（5 項需求無驗收情境，判斷點 3）、M3（AC-P28 預期文字，判斷點 4）、M4（US3 情境 17 範圍註明）、F2～F8 文件內一致性、I1（T041 標註案例）。</p>
 
-<h3>對 0.2.0 的修改點</h3>
+<h3>直接修正（依來源或文件內一致性，無需決策；待套用）</h3>
 <div class="box"><table>
-<tr><th>條目</th><th>0.2.0 現況</th><th>本 feature 處置</th></tr>
-<tr><td>FR-004</td><td>「改用路段查詢」會清空里程子模式</td><td><code>resetForRouteQuery</code> 不再呼叫 <code>resetKm</code></td></tr>
-<tr><td>FR-037</td><td>「已收藏」用原生 disabled，焦點落 BODY；刪除後焦點落同位置</td><td>改 <code>aria-disabled</code>；刪除後落新的第一筆</td></tr>
-<tr><td>FR-038</td><td>寫入已帶 <code>version:1</code>，讀取不看版本</td><td>讀取判版本：第 1 版照常、無版本＝第 0 版遷移、高於現行＝0 筆</td></tr>
-<tr><td>FR-025</td><td>其他看板訊息無法收合</td><td>改為預設收合、標題含則數</td></tr>
-<tr><td>FR-A1～A7、〔回歸〕</td><td>已符合</td><td>只補測試</td></tr>
-</table></div>
-
-<h3>spec 本輪小修（plan 查證所得事實更正）</h3>
-<div class="box"><table>
-<tr><th>小節</th><th>變更前</th><th>變更後</th><th>影響 story</th></tr>
-<tr><td>FR-038、US7 情境 13</td><td>稱 0.2.0 收藏「沒有版本欄位」</td><td>0.2.0 已是第 1 版照常讀；無版本欄位才視為第 0 版；版本高於現行視為 0 筆</td><td>US7</td></tr>
-</table></div>
-
-<h3>前輪紀錄（clarify 第 2 輪，已併入 spec）</h3>
-<p class="meta">第 1 輪閘門結果「需修改」1 處（US3 情境 17 誤稱坪林、頭城都顯示），該輪修正如下；更早一輪變更列於其後。</p>
-<div class="box"><table>
-<tr><th>小節</th><th>變更前</th><th>變更後</th><th>影響 story</th></tr>
-<tr><td>US3 情境 17</td><td>稱國 5 南向 30／15 查詢時「坪林、頭城都顯示」</td><td>15–30K 範圍內沒有交流道，軸線只有 15K、30K 兩端點；逐段相鄰交流道改用 0–54.2K 例（坪林、頭城皆顯示，兩段間無摺疊列）</td><td>US3</td></tr>
-<tr><td>G-1</td><td>相鄰交流道取法未限定範圍</td><td>只取查詢範圍內實際畫出的節點；範圍內沒有時以查詢端點為界（單段事件同）</td><td>US3、US4</td></tr>
-<tr><td>US2 情境 10（新增）</td><td>前方模式只有端點規則（G-5）</td><td>查詢 1 公里：兩端「目前位置 約 31.2K」「前方 1 公里 約 32.2K」；切到 10 公里時中間出現中和 35.8K，端點不計摺疊數</td><td>US2</td></tr>
-<tr><td>Edge Cases（收藏 schema）</td><td>與 FR-038 說法不一致</td><td>改為與 FR-038 一致（無版本視為第 0 版、只丟無法解析筆數）</td><td>US7</td></tr>
-<tr><td>SC-001</td><td>全部情境通過，未交代 AC-P、AC-U</td><td>註明 AC-P、AC-U 的驗收方式依 SC-002</td><td>全站</td></tr>
-<tr><td>SC-006</td><td>捲動觀察項登記門檻：長任務 &gt; 50ms</td><td>改為最長任務 &gt; 200ms 或最低 fps &lt; 30 登記另議，不擋驗收；首次載入 ≤ 2 秒仍為通過條件</td><td>US3</td></tr>
-<tr><td>spec review session 紀錄</td><td>寫「相鄰交流道以整體上緣計」</td><td>加註已改為逐段計（對應第 1 輪 G-1）</td><td>無（紀錄）</td></tr>
-</table></div>
-
-<h3>第 1 輪變更</h3>
-<div class="box"><table>
-<tr><th>小節</th><th>變更前</th><th>變更後</th><th>影響 story</th></tr>
-<tr><td>FR-004、001 FR-035</td><td>「改用路段查詢」是否動到里程子模式未寫</td><td>兩子模式各自保存國道；改用路段查詢只重設交流道子模式，里程的國道、方向、里程、紅框不變（新增驗收情境 16）</td><td>US1、US4</td></tr>
-<tr><td>G-1、FR-017</td><td>多段卡的相鄰交流道以整體上緣計</td><td>逐段計相鄰交流道；整體只用於插卡位置與同欄排序（以實際畫出的最上方一段計，截斷、已通過段另有規則）；段間扣除相鄰後仍連續 3 個以上才摺疊</td><td>US3</td></tr>
-<tr><td>G-5、FR-023（新增）</td><td>前方模式軸端點未定義</td><td>「目前位置」「前方 N 公里」兩端點一律顯示、不計入摺疊數</td><td>US2、US3</td></tr>
-<tr><td>G-4、FR-039（新增）</td><td>結果頁取不到交流道資料未定義</td><td>視同資料取得失敗：首次進錯誤狀態（重試一併重載），已有結果沿用上次示意</td><td>US1～US3</td></tr>
-<tr><td>FR-014、FR-001</td><td>縱軸方向與「上緣」未明寫</td><td>國 1/3/5 里程向下遞增、國 2 向上遞增；上緣＝畫面上方端點；FR-001 只管卡片欄，前方模式仍依 002 R-07</td><td>US2、US3</td></tr>
-<tr><td>SC-006</td><td>「無明顯卡頓（人工）」，無門檻</td><td>首次載入 ≤ 2 秒為通過條件；捲動改觀察項（登記門檻第 2 輪再改為長任務 &gt; 200ms）</td><td>US3</td></tr>
-<tr><td>FR-038、US7 情境 13</td><td>升版遷移，無法解析即捨棄</td><td>0.2.0 無版本欄位視為第 0 版並補版本；部分毀損只丟無法解析筆數，沿用 001 FR-053、D-9</td><td>US7</td></tr>
-<tr><td>D-1</td><td>只說 S3-26 卡數與件數差異核准</td><td>逐項列：卡片 4→3、左欄壅塞 2→1、順序、播報摘要；回寫併列 002 R-03、R-07</td><td>US4</td></tr>
-<tr><td>規格來源、FR-020、FR-027、SC-001、SC-008、影響表</td><td>375px 截圖列為比對基準等</td><td>375px 截圖只作 AC-P25～P28 操作驗證對照；收合鈕名稱依 Prototype 逐字（plan 列於 ui-contracts）；桌機左欄含前方距離切換；SC-001 涵蓋全部情境；SC-008 明列 WCAG 2.1 AA 與狀態；影響表補 001 FR-035、FR-054</td><td>US3、全站</td></tr>
-<tr><td>US4 情境 13～15</td><td>里程邊界、輸入過濾、等距最近交流道無情境</td><td>新增：含端點不紅框、「1.2.3」顯示「1.2」且 ≤ 7 字元、等距取較小里程（FR-007～009）</td><td>US4</td></tr>
+<tr><th>ID</th><th>修正對象</th><th>內容</th></tr>
+<tr><td>F2</td><td>spec 設計系統模式、plan R-10</td><td>模式 A 允許在既有 token 檔擴充；數值改為與 v7 一致（如 <code>--ds-w-res-left</code> 440→320）不算偏離，只有對不到 Prototype 才登記；R-10 註明 320px 回歸影響由 102 張比對（SC-003）覆蓋</td></tr>
+<tr><td>F3</td><td>spec L18</td><td>「D-1～D-4」改「D-1～D-5」</td></tr>
+<tr><td>F4（M5）</td><td>ui-contracts L8、US4 導言</td><td>「待登記／暫稱 D-5」改為依 D-5；「4 項」改「3 項」</td></tr>
+<tr><td>F5</td><td>plan Source Code 結構</td><td>補列 tasks 動到的 10 個檔案</td></tr>
+<tr><td>F6</td><td>T009、T054</td><td>T009 加斷言：國 1 示意節點含「汐止系統」「基隆端」（FR-016）；T054 註明 FR-006 由哪些既有案例守住</td></tr>
+<tr><td>F7</td><td>FR-018、ui-contracts</td><td>明寫「手機寬度＝視窗寬 &lt; 960px」（與 FR-027 斷點一致）</td></tr>
+<tr><td>F8</td><td>ui-contracts</td><td>高亮光暈持續時間取既有 token（plan 定值）；e2e 以 class 存在斷言、不依賴時長</td></tr>
+<tr><td>M1</td><td>spec 影響表、R-8</td><td>補列 001 FR-003、FR-006、FR-038、FR-042 → 003 FR-018／025／029／030；R-8 補 FR-025 既有斷言行號</td></tr>
+<tr><td>M4</td><td>US3 情境 17</td><td>註明「0–54.2K 案例只驗無摺疊列；逐段與整體差異由 T010 合成資料單元測試承擔」</td></tr>
+<tr><td>I1</td><td>T041</td><td>改為「確認後明確標註對應案例檔名與行號」</td></tr>
 </table></div>
 
 <h2>工程師要決定的事</h2>
@@ -285,67 +256,54 @@ flowchart LR
 <div class="box"><table>
 <tr><th>User Story</th><th>條數</th><th>可驗證</th><th>不可驗證／缺</th><th>小節</th></tr>
 <tr><td>US1 交流道起迄</td><td>7</td><td class="ok">7</td><td>無</td><td>User Story 1</td></tr>
-<tr><td>US2 定位前方</td><td>10（+1）</td><td class="ok">10</td><td>無（第 10 條新增：1 公里兩端點、切 10 公里出現中和 35.8K）</td><td>User Story 2</td></tr>
-<tr><td>US3 結果呈現</td><td>18</td><td class="ok">18</td><td>無（第 17 條已更正：15–30K 只有兩端點；逐段相鄰交流道改以 0–54.2K 為例，另含插卡位置、截斷後上緣）</td><td>User Story 3 第 17 條</td></tr>
-<tr><td>US4 里程查詢</td><td>16（+4）</td><td class="ok">16</td><td>無</td><td>User Story 4</td></tr>
+<tr><td>US2 定位前方</td><td>10</td><td class="ok">10</td><td class="no">缺情境：FR-029 定位失敗橫幅與更新失敗並存的排序（G-2）</td><td>User Story 2</td></tr>
+<tr><td>US3 結果呈現</td><td>18</td><td class="ok">18</td><td class="no">缺情境：FR-024 單向無事件（S3-20／21）、FR-030 骨架（S3-01）、FR-039 交流道主資料取不到（G-4）、FR-016 系統交流道與國道端點出現在示意</td><td>User Story 3</td></tr>
+<tr><td>US4 里程查詢</td><td>16</td><td class="ok">16</td><td>無（AC-P28 的 39.2／39K 預期文字待定，判斷點 4）</td><td>User Story 4</td></tr>
 <tr><td>US5 類別篩選</td><td>7</td><td class="ok">7</td><td>無</td><td>User Story 5</td></tr>
 <tr><td>US6 語音播報</td><td>7</td><td class="ok">7</td><td>無</td><td>User Story 6</td></tr>
-<tr><td>US7 收藏</td><td>13（+1）</td><td class="ok">13</td><td>無（第 13 條 plan 輪更正：0.2.0 第 1 版照常讀）</td><td>User Story 7 第 13 條</td></tr>
-<tr><td>成功標準 SC</td><td>8</td><td class="ok">8</td><td>無（SC-006 為 ≤ 2 秒通過條件＋固定方法的觀察項，登記門檻最長任務 &gt; 200ms；SC-001 的 AC-P、AC-U 依 SC-002）</td><td>Success Criteria</td></tr>
+<tr><td>US7 收藏</td><td>13</td><td class="ok">13</td><td>無</td><td>User Story 7</td></tr>
+<tr><td>成功標準 SC</td><td>8</td><td class="ok">8</td><td>無（SC-001 若補上述情境即自然涵蓋）</td><td>Success Criteria</td></tr>
 </table></div>
 
 <h3>tech-standards 缺漏或變更</h3>
 <div class="box"><table>
 <tr><th>項目</th><th>說明</th></tr>
-<tr><td>plan 偏離規範</td><td>無新增；沿用 001 C-1～C-6（tech-standards 建議 Nuxt 3，本專案為純 Vue SPA，前輪已記）。</td></tr>
-<tr><td>規範未涵蓋</td><td>WCAG 自動化檢查工具（新增 <code>@axe-core/playwright</code>，憲章只要求 SHOULD 基本無障礙，本 spec 目標 WCAG 2.1 AA 較嚴、不衝突）、960px 雙欄斷點與 360px 起支援（FR-027）、示意用 design token（模式 A）、捲動效能量測方法（SC-006）。</td></tr>
+<tr><td>基線漂移</td><td>無。plan 無新增偏離，沿用 001 C-1～C-6；<code>@axe-core/playwright</code> 為測試期依賴。</td></tr>
+<tr><td>規範未涵蓋</td><td>WCAG 自動化檢查（SC-008）、960px 雙欄斷點與 360px 起支援（FR-027）、示意用 design token（F2 擬明定模式 A 的擴充界線）、捲動效能量測（SC-006）。</td></tr>
 </table></div>
 
 <h3>CRITICAL／HIGH 衝突與影響</h3>
-<p>無。plan 的 Constitution Check 在 §CP-1～§CP-6 皆 PASS（Phase 0 前後）；尚無 analyze 發現。</p>
-
-<h3>偏離（D）與來源缺口（G）的處置，供 reviewer 確認</h3>
 <div class="box"><table>
-<tr><th>ID</th><th>內容</th><th>spec 處置</th><th>影響</th></tr>
-<tr><td>D-1</td><td>S3-26 來源為 2 張壅塞卡</td><td>沿用 002 CR-03 合併為 1 張兩段卡</td><td>卡片 4→3、壅塞 2→1、順序、播報摘要（R-07 格式）；回寫併列 002 R-03、R-07</td></tr>
-<tr><td>D-2</td><td>已通過則數含宣導</td><td>沿用 001 D-6，只列五類</td><td>S4 已通過則數差異核准</td></tr>
-<tr><td>D-3</td><td>E10 里程 39 與 39.2 矛盾</td><td>沿用 001 D-8，取 39K</td><td>S4 里程與距離文字</td></tr>
-<tr><td>D-4</td><td>HO 規則序號少 1</td><td>以 storyboard 實際條次為準</td><td>無</td></tr>
-<tr><td>G-1</td><td>多段合併卡在縱向的位置、摺疊</td><td>以實際畫出的最上方一段插卡與排序；相鄰交流道逐段計；段間扣除相鄰後仍連續 3 個以上才摺疊；相鄰交流道只取查詢範圍內畫出的節點，範圍內沒有以查詢端點為界（clarify 修訂）</td><td>FR-017、FR-019</td></tr>
-<tr><td>G-2</td><td>定位失敗標示位置未畫</td><td>與更新失敗、過舊橫幅同區可並存，定位失敗最前</td><td>FR-029</td></tr>
-<tr><td>G-3</td><td>首次載入骨架未畫</td><td>縱向軸線＋卡片佔位，頁首依 001 D-10</td><td>FR-030</td></tr>
-<tr><td>G-4（新）</td><td>結果頁取不到交流道主資料</td><td>視同資料取得失敗，重試一併重載</td><td>FR-039</td></tr>
-<tr><td>D-5（新）</td><td>國 1 平面／高架重疊：Prototype 寫死 13.0–71.0K，API 為 11.7–69.3K（fixture）</td><td>以 API 為準（沿用 001 D-14），已登記；US3 情境 15、SC-003 同步</td><td>US3 情境 15；S3-13～15、S4-12～15 文字</td></tr>
-<tr><td>G-5（新）</td><td>前方模式軸端點與摺疊</td><td>依 Prototype：兩端點一律顯示、不計摺疊數</td><td>FR-023</td></tr>
+<tr><th>項目</th><th>衝突內容</th><th>受影響 story</th></tr>
+<tr><td>憲章 §CP-1～6</td><td>無 MUST 違反，無 CRITICAL。</td><td>無</td></tr>
+<tr><td>H1</td><td>非憲章衝突，是 tasks 相依：前段 checkpoint 依賴後段實作</td><td>US1、US2（依賴 US3）</td></tr>
+<tr><td>H2</td><td>非憲章衝突，影響 SC-007／R-8「後端測試不改」能否成立</td><td>全站（後端測試、前端單元測試）</td></tr>
 </table></div>
 
-<h3>本輪判斷點（1 個，2026-12-14 已決：採 A 以 API 為準登記 D-5，plan 通過 review）</h3>
+<h3>本輪判斷點（4 題，2026-12-14 已決：皆採 A，analyze 通過 review）</h3>
 <div class="box"><table>
 <tr><th>#</th><th>問題</th><th>方案（影響）</th><th>出處</th></tr>
-<tr><td>1</td><td>國 1 平面／高架重疊範圍，Prototype（13.0–71.0K）與 API（fixture 11.7–69.3K）不同，以誰為準？是否在 spec 登記新偏離 D-5？</td><td><b>A 以 API 為準，登記 D-5（建議）</b>：標籤與子道範圍由資料組出，與前方模式重疊註記（001 FR-060）一致；US3 情境 15 的「13.0K 起」、S3-13～15、S4-12～15 比對文字的差異需核准，spec 要改。<br>B 照 Prototype 寫死 13.0–71.0K：截圖逐字相符，但與 API、前方模式註記不一致，違反 001 R-11「真實資料不遷就 fixture」。</td><td>research R-2；plan 需使用者裁決 1；spec US3 情境 15、偏離登記</td></tr>
+<tr><td>1</td><td>H1：US1／US2 checkpoint 依賴 US3 的 T042、T043、T048，怎麼處理？</td><td><b>A（建議）</b>把 T042、T043（BoardMessageList 收合）與 T048（OverlapLabel、split）搬進 Phase 2 Foundational（ID 不變、只移位置），更新相依說明；各 story 可獨立驗證，Foundational 變大。<br>B 維持原位，在 US1／US2 Checkpoint 註明這些案例待 US3 完成後才驗；前兩個 story 無法單獨驗收。</td><td>tasks.md Phase 3～5、Dependencies</td></tr>
+<tr><td>2</td><td>H2：fixture 升 v7 後，既有後端測試怎麼處置？</td><td><b>A（建議）</b>保留 <code>fixtures/prototype-v3</code> 與既有後端測試（仍讀 v3、不改斷言，SC-007／R-8 成立）；<code>FakeTdxTransport</code> 預設改讀 v7，既有測試顯式傳 v3 路徑；前端 api-snapshots 由 v7 重產，單元測試期望值差異（E18、情境 J／K）列入 SC-007 與 T080 容許範圍；新增任務明列步驟。<br>B 全面改讀 v7、重產 legacy_expected，SC-007 登記 fixture 升版為允許差異；改動面大、舊判讀回歸失去 v3 基準。</td><td>SC-007、R-8、T080</td></tr>
+<tr><td>3</td><td>M2：FR-016、FR-024（路段無事件）、FR-029、FR-030、FR-039 無 story 驗收情境，如何補？</td><td><b>A（建議）</b>補驗收情境：US3 加「單向無事件 S3-20／21」「骨架 S3-01」「交流道主資料取不到（G-4）」「系統交流道與國道端點出現在示意（FR-016，如汐止系統、基隆端）」；US2 加「定位失敗橫幅與更新失敗並存排序（G-2）」；SC-001 自然涵蓋。<br>B 只在 SC-001 加一句「含 Edge Cases 與來源缺口 G-n 的處置」；情境仍缺，驗收依賴 tasks 自行對應。</td><td>User Story 2／3、SC-001</td></tr>
+<tr><td>4</td><td>M3：AC-P28 更前方卡預期文字，原文「39.2–41K（中和–土城）」與 D-3（沿用 001 D-8，E10 為 39–41K）矛盾，以何者為準？</td><td><b>A（建議）</b>AC-P28 預期值直接寫「39–41K（中和–土城）」，原文 39.2 保留括號註記；T030 寫出預期字串。<br>B 保留 39.2，重議 D-3；需改 fixture 與 001 D-8。</td><td>AC-P28、D-3、T030</td></tr>
 </table></div>
 
-<h3>已決事項（前輪判斷點，2026-12-14）</h3>
+<h3>已決事項</h3>
 <div class="box"><table>
 <tr><th>#</th><th>問題</th><th>決議</th><th>後續</th></tr>
-<tr><td>1</td><td>多段合併卡的插卡位置、排序與摺疊</td><td>A：維持 G-1 規則（點任一段展開同卡）</td><td>clarify 再修訂為「相鄰交流道逐段計」，見本輪變更</td></tr>
-<tr><td>2</td><td>S3-26 維持合併卡或拆兩張</td><td>A：維持合併，登記 D-1</td><td>D-1 已逐項列出差異</td></tr>
-<tr><td>3</td><td>設計系統模式</td><td>A：沿用 001 token，對不到者登記偏離</td><td>plan 已確認：無偏離，新增 token、<code>--ds-w-res-left</code> 改 320px</td></tr>
-<tr><td>4</td><td>plan 技術選型（原生自繪、錨點補償、axe、後端不改）</td><td>已確認</td><td>見本輪變更</td></tr>
-</table></div>
-
-<h3>前輪次要疑點的結果</h3>
-<div class="box"><table>
-<tr><th>疑點</th><th>plan 結果</th></tr>
-<tr><td>0.2.0 是否已符合〔回歸〕與 FR-A1～A7</td><td>已符合只補測試；不符合 4 處見「對 0.2.0 的修改點」（research R-6）</td></tr>
-<tr><td>後端資料是否足夠支撐縱向示意</td><td>足夠，後端不改（R-2）；唯重疊範圍有差異，見判斷點 1</td></tr>
+<tr><td>1</td><td>國 1 平面／高架重疊範圍，Prototype 與 API 不同</td><td>A：以 API 為準，登記 D-5（plan 閘門，2026-12-14）</td><td>F3、F4 補齊文件中「D-1～D-4」舊稱</td></tr>
+<tr><td>2</td><td>多段合併卡的插卡位置、排序與摺疊</td><td>A：維持 G-1 規則</td><td>clarify 已改為相鄰交流道逐段計</td></tr>
+<tr><td>3</td><td>S3-26 維持合併卡或拆兩張</td><td>A：維持合併，登記 D-1</td><td>差異已逐項列出</td></tr>
+<tr><td>4</td><td>設計系統模式</td><td>A：沿用 001 token，對不到者登記偏離</td><td>plan：無偏離，新增 token；F2 擬補界線</td></tr>
+<tr><td>5</td><td>plan 技術選型（原生自繪、錨點補償、axe、後端不改）</td><td>已確認</td><td>見架構圖與 plan R-1～R-10</td></tr>
 </table></div>
 
 <h3>已知風險（plan）</h3>
 <div class="box"><table>
 <tr><th>風險</th><th>處置</th></tr>
 <tr><td>fixture 國 1 只有 22 個交流道，真實約 70；SC-006 自動化只量 fixture</td><td>部署後以真實資料實測；超門檻登記另議</td></tr>
-<tr><td>e2e 依 v3 版面的斷言多，改寫時可能順手放寬〔回歸〕</td><td>SC-007：差異僅限影響表條目</td></tr>
+<tr><td>e2e 依 v3 版面的斷言多，改寫時可能順手放寬〔回歸〕</td><td>SC-007：差異僅限影響表條目；T080 稽核</td></tr>
 <tr><td>錨點列被摺疊或移除時補償可能超過 24px；Safari 不支援 <code>overflow-anchor</code></td><td>備援錨點；E2E 覆蓋 S3-14；webkit 煙霧測試含一案例</td></tr>
 <tr><td>102 張並列比對需重寫 <code>helpers/screens.ts</code></td><td>名稱與里程差異依 001 D-14 核准</td></tr>
 </table></div>

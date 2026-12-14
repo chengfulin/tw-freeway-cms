@@ -6,7 +6,7 @@
     "artifact_url": "https://claude.ai/artifact/4kaCvUVj3KJV6UT2wUQyDk",
     "artifact_slug": "1e60dc9a-db90-41e5-99b6-6dc067c7390b",
     "artifact_version": "1797227209-d95f",
-    "version": "1797228973-ce9b"
+    "version": "1797230114-3363"
   },
   "steps": {
     "specify": {
@@ -28,9 +28,9 @@
       "done": true
     },
     "analyze": {
-      "done": false,
-      "findings": null,
-      "remediated": null
+      "done": true,
+      "findings": 15,
+      "remediated": 15
     },
     "implement": {
       "done": false,

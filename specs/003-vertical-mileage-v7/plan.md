@@ -74,11 +74,16 @@ specs/003-vertical-mileage-v7/
 
 ```text
 backend/
-├── app/infrastructure/fake_tdx.py      # FIXTURE_DIR → fixtures/prototype-v7；情境 J、K
+├── app/infrastructure/fake_tdx.py      # FIXTURE_DIR（預設）→ fixtures/prototype-v7；情境 J、K
 ├── app/transport/routers.py            # X-Fixture-Scenario 允許值加 J、K（測試專用）
-└── tools/snapshot_api_fixtures.py      # 重產 Vitest 快照（含情境 J、K）
+├── tools/snapshot_api_fixtures.py      # 重產 Vitest 快照（含情境 J、K；manifest source 字串改 v7）
+└── tests/
+    ├── unit/test_fake_tdx.py、integration/test_fixture_end_to_end.py   # FakeTdxTransport 顯式傳 v3 路徑（斷言不改）
+    ├── integration/test_fixture_v7_end_to_end.py                       # 新：v7 端到端（E18、D-1、情境 J／K）
+    └── integration/test_transport.py                                   # J、K 允許值（維持預設 v7）
 
-fixtures/prototype-v7/                  # 新：v7 假資料（E18、SCN J/K）；prototype-v3/ 保留不讀
+fixtures/prototype-v7/                  # 新：v7 假資料（E18、SCN J/K）；app／e2e 預設讀取
+fixtures/prototype-v3/                  # 保留：僅 0.2.0 既有後端測試與 differential 讀取
 tools/extract_prototype_fixtures.mjs    # 參數化版本（--version v3|v7），各自驗 sha256
 
 frontend/
@@ -89,7 +94,10 @@ frontend/
 │   │   ├── route.ts                    # 移除 StripTick 等橫向型別；輸出 lanes／items 供 vertical.ts
 │   │   ├── ahead.ts                    # 同上；距離、主範圍、更前方取件不變（002 R-07）
 │   │   ├── filter.ts                   # 空狀態文案搬到方向小標列判斷
-│   │   └── favorites.ts                # 版本判定與 MIGRATIONS（FR-038）
+│   │   ├── favorites.ts                # 版本判定與 MIGRATIONS（FR-038）
+│   │   ├── km.ts                       # nearestInterchange 供軸端點共用；FR-005～009 如測試揭露不符才改
+│   │   ├── eventDiff.ts                # fresh 傳入 verticalLayout（S3-27）
+│   │   └── summary.ts                  # 只確認不讀卡片欄順序（FR-032）
 │   ├── composables/
 │   │   ├── useEventCards.ts            # 擴充為結果頁展開狀態（卡片、foldOpen、boardsOpen）
 │   │   └── useScrollAnchor.ts          # 新：錨點 capture／restore（FR-022）
@@ -97,8 +105,14 @@ frontend/
 │   │   ├── VerticalMap.vue、VerticalNodeRow.vue、VerticalIntervalRow.vue、LaneTrack.vue、
 │   │   │   FoldRow.vue、CarMarker.vue、OverlapLabel.vue、DirectionBar.vue、VerticalSkeleton.vue   # 新
 │   │   ├── StripSegment.vue、EventCard.vue、BoardMessageList.vue、AppButton.vue、EmptyState.vue   # 改
+│   │   ├── DistanceSegmented.vue、CategoryTagBar.vue、BroadcastBar.vue、StatusBanner.vue          # 改位置／用法（左欄、banners）
+│   │   ├── KmInput.vue                                                                          # FR-005～009 如測試揭露不符才改
+│   │   ├── SkeletonLoader.vue                                                                   # 結果頁用法改 VerticalSkeleton
 │   │   └── MileStrip.vue、mileStripLayout.ts                                                    # 刪除
 │   ├── stores/query.ts                 # resetForRouteQuery 不再 resetKm（FR-004）
+│   ├── stores/locate.ts                # resetForRouteQuery 呼叫端註解同步
+│   ├── stores/result.ts、masterData.ts # 主資料取不到（FR-039、G-4；masterData.reload）
+│   ├── stores/favorites.ts             # 讀取改用 parseFavoritesVersioned（FR-038）
 │   ├── views/RouteResultView.vue、AheadResultView.vue、HomeRouteView.vue   # 版面改版、焦點（FR-037）
 │   └── styles/tokens.css、tokens.ts    # 擴充 token（research R-10）
 ├── tests/unit/                         # vertical.spec.ts、verticalMap.spec.ts、scrollAnchor.spec.ts、favoritesMigration.spec.ts…
@@ -114,7 +128,7 @@ frontend/
 
 ## 前端設計（依 Prototype v7）
 
-- **設計系統模式**：A（沿用 001 token），spec 規格來源段已記；v7 色彩變數與 001 組 P 逐一相同；新增車道、軸線、摺疊列、車輛標記、高亮等 token（research R-10），`--ds-w-res-left` 對齊 v7 為 320px；**無偏離**。`check-no-hardcoded-colors.mjs` 規則不變。
+- **設計系統模式**：A（沿用 001 token），spec 規格來源段已記；v7 色彩變數與 001 組 P 逐一相同；新增車道、軸線、摺疊列、車輛標記、高亮等 token（research R-10），`--ds-w-res-left` 對齊 v7 為 320px；模式 A 允許擴充新 token，數值改為與 v7 Prototype 一致不算偏離，**無偏離**。320px 對未變更畫面的回歸影響由 102 張並列比對（SC-003）覆蓋。點色段的卡片高亮與色段光暈持續時間取既有 token `--ds-dur-flash`（1.8s），e2e 只斷言 class 出現。`check-no-hardcoded-colors.mjs` 規則不變。
 - **UI 契約**：[contracts/ui-contracts.md](./contracts/ui-contracts.md)：畫面對照、元件對照、區塊順序（`data-region`）、逐字文案（含 FR-020 收合鈕名稱「**展開原文**」／展開後「收合原文」）、偏離引用 D-1～D-3、D-5、G-1～G-5。
 - **版面演算法**：data-model §2～§3；Prototype `vmapHTML` 取證見 research R-3。
 - **假資料**：`fixtures/prototype-v7/` 經後端 `TDX_MODE=fixture` 為唯一基礎資料；頁面只經 `apiClient`／stores 取用（沿用 001 R-11）。
@@ -152,7 +166,7 @@ frontend/
 
 ## 需使用者裁決
 
-1. ~~國 1 平面／高架重疊範圍~~ **已決（plan 閘門 2026-12-14）：以 API 為準，spec 已登記 D-5**。原文：**國 1 平面／高架重疊範圍（建議登記 D-5）**：Prototype v7 寫死 13.0–71.0K（標籤「平面／高架重疊（13.0–71.0K）」，S3-13「13.0K 起拆成平面｜高架子道」）；API `elevatedRanges` 由真實高架折線推得（fixture 11.7–69.3K），0.2.0 前方重疊註記（001 FR-060）已用 API 值。**建議**：依 001 D-14 同一原則以 API 為準，於 spec 偏離登記新增 D-5（類別：來源矛盾／資料權威；驗收影響：spec US3 情境 15、AC-P27 相關文字與 S3-13～S3-15、S4-12～S4-15 版面比對的重疊範圍文字差異核准；回寫來源：是）。ui-contracts 暫以「D-5*」引用，待 spec 登記後去掉星號。
+1. ~~國 1 平面／高架重疊範圍~~ **已決（plan 閘門 2026-12-14）：以 API 為準，spec 已登記 D-5**。原文：**國 1 平面／高架重疊範圍（建議登記 D-5）**：Prototype v7 寫死 13.0–71.0K（標籤「平面／高架重疊（13.0–71.0K）」，S3-13「13.0K 起拆成平面｜高架子道」）；API `elevatedRanges` 由真實高架折線推得（fixture 11.7–69.3K），0.2.0 前方重疊註記（001 FR-060）已用 API 值。**建議**：依 001 D-14 同一原則以 API 為準，於 spec 偏離登記新增 D-5（類別：來源矛盾／資料權威；驗收影響：spec US3 情境 15、AC-P27 相關文字與 S3-13～S3-15、S4-12～S4-15 版面比對的重疊範圍文字差異核准；回寫來源：是）。ui-contracts 已改為直接引用 D-5。
 2. ~~spec 用語修正~~：已於 plan 閘門前修正 spec（FR-038、US7 情境 13 改為「0.2.0 為第 1 版照常讀；無版本欄位才視為第 0 版」），不再需要裁決。plan 處置不變（research R-6、data-model §5）。
 
 ## 已知風險

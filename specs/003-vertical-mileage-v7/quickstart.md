@@ -5,7 +5,7 @@
 ## 1. 前置差異
 
 - `cd frontend && npm ci`：會安裝新 devDependency `@axe-core/playwright`（research R-1）。
-- Fixture 改用 v7：`node tools/extract_prototype_fixtures.mjs --version v7`（產生 `fixtures/prototype-v7/`，開頭驗 v7 sha256），後端 `TDX_MODE=fixture` 讀 v7；重產 Vitest 快照：`cd backend && uv run python tools/snapshot_api_fixtures.py`（research R-9）。
+- Fixture 改用 v7：`node tools/extract_prototype_fixtures.mjs --version v7`（產生 `fixtures/prototype-v7/`，開頭驗 v7 sha256），後端 `TDX_MODE=fixture` 預設讀 v7（`fixtures/prototype-v3/` 保留，僅 0.2.0 既有後端測試與 differential 顯式讀取）；重產 Vitest 快照：`cd backend && uv run python tools/snapshot_api_fixtures.py`（research R-9）。
 
 ## 2. 本機開發
 
@@ -15,7 +15,7 @@
 
 | 指令 | 驗證 | 對應 |
 |---|---|---|
-| `cd backend && uv run pytest` | 後端不變；fixture v7（E18、情境 J、K）端到端：原文 → 判讀 → 合併與 v7 `EV` 相符（D-1 合併除外） | SC-007 |
+| `cd backend && uv run pytest` | 0.2.0 既有後端測試仍以 v3 通過（斷言不改，只顯式傳 v3 路徑）；`test_fixture_v7_end_to_end.py` 驗 v7（E18、情境 J、K）端到端：原文 → 判讀 → 合併與 v7 `EV` 相符（D-1 合併除外） | SC-007 |
 | `cd frontend && npm run test` | `domain/vertical.ts` 性質測試（data-model §3.6）、AC-U1～AC-U5、收藏版本遷移（data-model §5）、`queryStore` FR-004、`useScrollAnchor`、元件 `VerticalMap`／`EventCard`／`BoardMessageList` | SC-002、SC-007 |
 | `cd frontend && npm run e2e` | US1～US7 全部驗收情境與 AC-P1～AC-P29（chromium 1440×900；AC-P25～P28 以 375×812、AC-P29 以 1728 寬）；`@smoke` 另跑 webkit／Pixel 7／iPhone 14 模擬 | SC-001、SC-002 |
 | `cd frontend && npx playwright test e2e/a11y.spec.ts` | axe（WCAG 2.1 A／AA 標籤）在 SC-008 狀態清單 critical／serious 違規 0；色段鍵盤 Tab＋Enter 展開卡片 | SC-008 |
@@ -72,4 +72,4 @@
 
 ## 6. 回寫
 
-完成時依 `.specify/context/freeway-cms-web/v7/AGENTS.md`「回寫給 SA」產出 `specs/003-vertical-mileage-v7/handback-to-sa.md`：D-1～D-4（回寫來源＝是）、D-5、G-1～G-5（缺口）。
+完成時依 `.specify/context/freeway-cms-web/v7/AGENTS.md`「回寫給 SA」產出 `specs/003-vertical-mileage-v7/handback-to-sa.md`：D-1～D-5（回寫來源＝是）、G-1～G-5（缺口）。

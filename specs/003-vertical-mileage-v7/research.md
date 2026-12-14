@@ -22,7 +22,7 @@
   - `HighwayOut`：`id、label、shortLabel、directions、incDirection、minKm、maxKm、interchanges[{name,km}]、elevatedRanges[{fromKm,toKm}]`。交流道清單經 `domain/places.py:16,19` `is_menu_interchange` 過濾（排除服務區、休息站、轉接、`^高架.*端$`），**已含系統交流道與國道端點**（fixture：國 1「基隆端」「汐止系統」「機場系統」「新竹系統」「高雄端」；國 2「機場端」「機場系統」「鶯歌系統」；國 5「南港系統」…「蘇澳」）→ FR-007、FR-016、HO Q16 不需擴充。
   - `EventOut`：`id、category、highway、direction(null 可)、level(surface|elevated|null)、kmFrom、kmTo、nearFrom、nearTo、segments[{kmFrom,kmTo,nearFrom,nearTo}]、summary、sources[]`；`messages[]` 帶 `boardId、direction、level、km、text、category、eventId`。縱向示意需要的資訊（方向→側、層別→子車道、各段→色段、最近交流道→替代文字與位置文字）皆已具備。
   - Prototype 節點只分 `ic／end／me` 三種，**不區分系統交流道**，故不需「系統交流道旗標」。
-- **差異需決策（已定）**：國 1 平面／高架重疊段。Prototype v7 寫死 `OV=[130,710]`（13.0–71.0K，標籤「平面／高架重疊（13.0–71.0K）」）；API `elevatedRanges` 由真實高架折線推得（fixture 11.7–69.3K）。依 001 D-14「交流道名稱與里程以 TDX 為準」的同一原則，**以 API `elevatedRanges` 為準**，標籤文字由資料組出。此差異影響 spec US3 情境 15「13.0K 起拆成平面｜高架子道」與 S3-13、S4-12 版面比對文字 → 需於 spec 偏離登記新增一列（建議 D-5，見 plan「需使用者裁決」）。
+- **差異需決策（已定）**：國 1 平面／高架重疊段。Prototype v7 寫死 `OV=[130,710]`（13.0–71.0K，標籤「平面／高架重疊（13.0–71.0K）」）；API `elevatedRanges` 由真實高架折線推得（fixture 11.7–69.3K）。依 001 D-14「交流道名稱與里程以 TDX 為準」的同一原則，**以 API `elevatedRanges` 為準**，標籤文字由資料組出。此差異影響 spec US3 情境 15「13.0K 起拆成平面｜高架子道」與 S3-13、S4-12 版面比對文字 → 已於 spec 偏離登記為 D-5（plan 閘門 2026-12-14）。
 - **Alternatives**：照 Prototype 寫死 13.0–71.0——違反「真實資料不遷就 fixture」（001 R-11）且與前方模式重疊註記（001 FR-060，用 `elevatedRanges`）不一致。
 
 ## R-3 縱向示意的版面模型與實作方式
@@ -93,6 +93,10 @@
 | 001 FR-035 | `stores/query.ts:192-199`、`stores/locate.ts:241` | 移除 `resetKm()`（R-6） |
 | 001 FR-054 | `stores/masterData.ts`、`RouteResultView.vue:104,200`、`AheadResultView.vue` | 結果頁主資料取不到依 FR-039／G-4：從未取得→錯誤狀態、重試同時重載主資料；已有結果沿用（data-model §4） |
 | 001 FR-018 | `domain/format.ts:54 segmentsOf、:62 formatPosition`；`EventCard.vue:90 .ev-pos` 收合也顯示 | 格式不變；`EventCard` 依 `variant`（`beside`／`beyond`）與展開狀態決定是否顯示位置（FR-002） |
+| 001 FR-003 分層 | `MileStrip.vue`（平面／高架兩列）、`domain/route.ts` 層別 | `LaneTrack` 子車道 `split`＋`OverlapLabel`（`elevatedRanges`，D-5）；窄螢幕雙向不標字（FR-018） |
+| 001 FR-006 其他看板訊息 | `BoardMessageList.vue:19-33` | 改可收合、標題含則數、展開保留（FR-025） |
+| 001 FR-038 定位失敗標示 | `AheadResultView.vue` `banners`、`StatusBanner.vue` | 與更新失敗、資料可能過舊同區同樣式、排最前（FR-029、G-2） |
+| 001 FR-042 結果頁狀態 | `SkeletonLoader.vue`（結果頁載入中） | 改 `VerticalSkeleton`（FR-030、G-3）；狀態機不變 |
 | 001 FR-021 雙向兩區 | `RouteResultView.vue:330 .zone`、`useEventCards.ts`（zone 高亮）、`domain/summary.ts:155` | 改單一縱向示意兩側卡片欄；`summary.ts` 不變（FR-032） |
 | 001 FR-027 | `domain/km.ts:84`、`stores/query.ts:114`、`KmInput.vue`、`HomeRouteView.vue:88,294-307` | 已符合 FR-004，僅改 FR-035 那處 |
 | 001 FR-028 | `domain/km.ts:64` | 不變；軸端點共用 |
@@ -115,13 +119,15 @@
   - 雙向兩區 `.zone`：`us1.spec.ts:99-115`、`us3.spec.ts:271-285`、`us5.spec.ts:23,66-74,115-118`。
   - 區塊順序：`us1.spec.ts:62-69`、`us2.spec.ts:109-116`、`responsive.spec.ts:120-127,154`、`compare.spec.ts:38`。
   - 收藏 `toBeDisabled`：`us7.spec.ts:78,143,152,187,224` → `toHaveAttribute('aria-disabled','true')`。
+  - 其他看板訊息預設收合（FR-025，補充 001 FR-006）：`us1.spec.ts:85-87`（標題 `heading`「其他看板訊息」→ `button.boards-h`「其他看板訊息（2）」，原文列需先展開再斷言，兩列逐字不變）、`us2.spec.ts:146`（先展開再斷言原文列，逐字不變）；`us1.spec.ts:114` 已含於雙向兩區。
   - 單元：`tests/unit/components/mileStrip.spec.ts`（刪除，改 `verticalMap.spec.ts`）、`segments.spec.ts`（保留 `stripSegments` 部分）、`eventCard.spec.ts`、`queryStore.spec.ts`（FR-035）、`favorites.spec.ts`（版本遷移）。
-- **不改**：後端全部測試、`summary／autoSpeak／filter／ahead（距離與取件）／locateMachine／resultMachine／updateCycle` 單元測試。
+- **不改**：後端測試斷言全部不改，只把 fixture 路徑顯式化——`FakeTdxTransport` 預設改讀 v7 後，以預設值建構的 `tests/unit/test_fake_tdx.py:22`、`:59` 與 `tests/integration/test_fixture_end_to_end.py:53` 改為顯式傳入 `fixtures/prototype-v3`（其期望值本即讀 v3 檔）；`test_transport.py:24` 維持預設（v7，情境 J／K 需要）；`test_events`、`test_interpret`、`test_summarize`、`differential/` 已顯式讀 v3，不動。前端 `summary／autoSpeak／filter／ahead（距離與取件）／locateMachine／resultMachine／updateCycle` 單元測試不改。
+- **前端快照重產**：`api-snapshots` 改由 v7 重產（T006）後執行 `npm run test`，列出實際失敗案例逐案具名登記（預期 0 件），不做概括容許（SC-007）。
 - **Prototype 並列比對**：`compare.spec.ts` 改指 `.specify/context/freeway-cms-web/v7/prototype/screens`；`helpers/screens.ts` 改為 v7 截圖索引 105 列扣除 S2-05（展示控制）、S3-40、S4-25（375px，只作 AC-P25～P28 對照）＝ **102 列**；`package.json` `e2e:compare` 檢查數改 102。
 
 ## R-9 Fixture（v7 假資料）
 
-- **Decision**：新增 `fixtures/prototype-v7/`（`tools/extract_prototype_fixtures.mjs` 參數化版本：`--version v7`，驗 v7 sha256 `9d298e63…f401`），後端 `infrastructure/fake_tdx.py` `FIXTURE_DIR` 改指 v7，重產 `frontend/tests/fixtures/api-snapshots/`（`backend/tools/snapshot_api_fixtures.py`）。`fixtures/prototype-v3/` 保留不刪（0.2.0 可重現），但不再被讀取。
+- **Decision**：新增 `fixtures/prototype-v7/`（`tools/extract_prototype_fixtures.mjs` 參數化版本：`--version v7`，驗 v7 sha256 `9d298e63…f401`），後端 `infrastructure/fake_tdx.py` `FIXTURE_DIR` 改指 v7，重產 `frontend/tests/fixtures/api-snapshots/`（`backend/tools/snapshot_api_fixtures.py`）。`fixtures/prototype-v3/` 保留不刪（0.2.0 可重現），僅 0.2.0 既有後端測試與 differential 讀取（`FakeTdxTransport` 預設改 v7，既有測試顯式傳 v3 路徑，R-8）；`backend/tools/snapshot_api_fixtures.py:73` manifest 的 `source` 字串改 v7。v7 端到端測試另開 `backend/tests/integration/test_fixture_v7_end_to_end.py`（獨立常數與 client，不動既有檔模組層級綁 v3 的 `FIX／EV／SCN`）。E18 原文不在 legacy differential（`legacy_expected.json`，綁 v3）涵蓋內，由該新檔承擔。
 - **v7 與 v3 差異（實測）**：`HW`、`BOARDS`、`PRESET` 相同；`EV` 新增 **E18**（國 5 南向 26K 障礙「散落物」，來源看板南向 23.8K「國5南向26K 散落物 注意」）；`SCN` 新增情境 **J**（國 1 北向 106.4K，頭份，已通過 2 則）與 **K**（國 2 東向 9.2K，機場系統，已通過 1 則）。
 - 情境 header `X-Fixture-Scenario` 允許值加 J、K（`transport/routers.py`、`e2e/helpers/fixture.ts ScenarioId`、`fake_tdx.py` scenario_boards 分組）。
 - D-1（E14＋E15 合併）由後端判讀自然產生，不改 fixture。
@@ -166,8 +172,10 @@
 
 | token | 0.2.0 | v7 | 說明 |
 |---|---|---|---|
-| `--ds-w-res-left` | 440px | 320px | v7 `.res-grid` `grid-template-columns: 320px minmax(0,760px)`；左欄只剩標籤、播報、距離切換 |
+| `--ds-w-res-left` | 440px | 320px | v7 `.res-grid` `grid-template-columns: 320px minmax(0,760px)`；左欄只剩標籤、播報、距離切換；回歸影響由 102 張並列比對（SC-003）覆蓋 |
 | （新增）`--ds-w-res-right-max` | — | 760px | 右欄最大寬 |
+
+模式 A 允許在既有 token 檔擴充新 token；既有 token 數值改為與 v7 Prototype 一致不算偏離，只有對不到 Prototype 才登記（spec 設計系統模式，analyze 2026-12-14）。點色段高亮與光暈持續時間取既有 `--ds-dur-flash`（1.8s）。
 
 **偏離**：無（v7 樣式全部對得到既有或擴充 token；`check-no-hardcoded-colors.mjs` 規則不變，色碼只出現在 `tokens.css`）。
 
