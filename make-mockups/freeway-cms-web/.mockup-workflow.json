@@ -2,7 +2,7 @@
   "feature": "freeway-cms-web",
   "title": "國道即時路況查詢 Web App",
   "currentVersion": 7,
-  "stage": "export",
+  "stage": "review",
   "mockup": {
     "artifactUrl": "https://claude.ai/artifact/GgRjBJNsVnNbAQzEiRywCC",
     "source": "mockup-src/index.html",
@@ -120,7 +120,7 @@
       "sourceVersion": "1797223203-b1fc",
       "build": "v7-b01",
       "sha256": "9d298e634790d9a13f464077adda55d1078c2cecd14b46631897a5aa69e7f401",
-      "review": null,
+      "review": "reviews/v7-consistency.md",
       "feedback": null,
       "commit": null,
       "handoff": null
