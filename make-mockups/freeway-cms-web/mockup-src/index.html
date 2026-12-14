@@ -58,6 +58,9 @@ select:disabled,input:disabled{opacity:.55}
 .btn.block{width:100%}
 .btn.sm{min-height:44px;padding:4px 14px}
 .btn:disabled{opacity:.5}
+.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+#favTitle:focus{outline:none}
+#favTitle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn.primary:disabled{background:var(--chip);color:var(--muted);border-color:var(--line);opacity:1}
 .hint{min-height:24px;margin-top:8px;font-size:14px;color:var(--muted)}
 .hint.warn{color:var(--err);font-weight:500}
@@ -351,7 +354,7 @@ select:disabled,input:disabled{opacity:.55}
     </div>
 
     <section class="panel">
-      <div class="fh"><h2>常用路段</h2><span class="muted" id="favCount"></span></div>
+      <div class="fh"><h2 id="favTitle" tabindex="-1">常用路段</h2><span class="muted" id="favCount"></span></div>
       <ul id="favList"></ul>
       <p class="note">收藏存在本機瀏覽器</p>
     </section>
@@ -982,7 +985,7 @@ function summary3(v){
 }
 function favBtnHTML(v){
   var st=favState(v.q);
-  if(st==='done')return '<button class="btn sm" disabled>'+icon('star')+'已收藏</button>';
+  if(st==='done')return '<button class="btn sm" aria-disabled="true" data-fk="fav">'+icon('star')+'已收藏</button>';
   if(st==='full')return '<button class="btn sm" disabled>'+icon('star')+'收藏</button>';
   return '<button class="btn sm primary" data-act="fav" data-fk="fav">'+icon('star')+'收藏</button>';
 }
@@ -1192,7 +1195,8 @@ function openDlg(d){
   $('#s5').hidden=false;
   var isDel=d.mode==='delete';
   $('#s5name').hidden=isDel;$('#s5del').hidden=!isDel;
-  if(isDel){$('#s5dt').textContent='確定刪除「'+d.name+'」？';}
+  if(isDel){$('#s5dt').textContent='確定刪除「'+d.name+'」？';
+    setTimeout(function(){var c=$('#s5del [data-act="s5cancel"]');if(c)c.focus();},0);} // 初始焦點在「取消」，避免誤刪
   else{
     $('#s5t').textContent=d.mode==='add'?'收藏路段':'修改名稱';
     $('#s5cond').textContent=d.cond;
@@ -1214,7 +1218,7 @@ function closeDlg(){
   var d=S.dlg,o=d&&d.opener,sel=d&&d.openSel;S.dlg=null;
   setTimeout(function(){ // 等呼叫端重繪完成後再還原焦點
     var x=o&&document.contains(o)?o:(sel?document.querySelector(sel):null);
-    if(!x||x.disabled)x=document.querySelector('#favList .fav-main');
+    if(!x||x.disabled)x=document.querySelector('#favList .fav-main')||document.querySelector('#favTitle'); // 刪除後：第一筆主按鈕；無收藏則落「常用路段」標題
     if(x&&!x.disabled)x.focus();
   },0);
 }
