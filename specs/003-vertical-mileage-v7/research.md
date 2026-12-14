@@ -46,7 +46,7 @@
 - **Decision**：顯式錨點補償為主，CSS `overflow-anchor` 僅輔助。新 composable `useScrollAnchor()`：
   1. 每個節點列與摺疊列帶 `data-anc`（節點：`n-<名稱>`；摺疊列：`f-<第一個被摺交流道名稱>`）。
   2. 觸發點（自動更新套用新資料、手動重新整理完成、類別篩選切換、前方距離切換、摺疊列展開）**改動資料前** `capture()`：`window.scrollY > 0` 時取文件順序第一個 `rect.bottom > 8` 的錨點，記 `{key, top}`。
-  3. 資料改動後 `await nextTick()`＋`requestAnimationFrame` 一次，找回同 key 元素，`Δ = rect.top − top`，`|Δ| > 1` 則 `window.scrollBy(0, Δ)`；同 key 已消失時先做**名稱對映**：節點錨點 `n-X` 消失（被摺入）→ 找 `names` 含 X 的摺疊列 `f-*`；摺疊列錨點 `f-X` 消失（被展開）→ 找其原先第一個交流道 `n-*`；對映後的元素以其新位置補償。對映不到才依序改用快照中後續 2 個備援錨點，皆無則不補償（plan 閘門補強，避免錨點本身被摺或被展開時失效）。
+  3. 資料改動後 `await nextTick()`＋`requestAnimationFrame` 一次，找回同 key 元素，`Δ = rect.top − top`，`|Δ| > 1` 則 `window.scrollBy(0, Δ)`；同 key 已消失時先做**名稱對映**：節點錨點 `n-X` 消失（被摺入）→ 找 `names` 含 X 的摺疊列 `f-*`；摺疊列錨點 `f-X` 消失（被展開）→ 找其原先第一個交流道 `n-*`；對映後的元素以其新位置補償。對映不到才依序改用快照中後續 2 個備援錨點，皆無則不補償（plan 閘門補強，避免錨點本身被摺或被展開時失效）。摺疊列成員名稱的來源（實作約定 2026-12-14）：`FoldRow` 元素輸出 `data-names="名1|名2|…"`，`useScrollAnchor` 由此對映；元件內檔名沿用 `composables/useEventCards.ts`（匯出 `useResultUi()`）。
   4. 點色段的「卡片未完整入鏡才捲動」（FR-021）不經此機制。
 - **Rationale**：與 Prototype `anchorSnap／anchorRestore` 同法（HO Q15 明示「比照 prototype 以錨點補償」）；Safari 不支援 `overflow-anchor`，只靠 CSS 在 iOS 無效。
 - **驗證**：Playwright 讀 `scrollY` 與錨點元素 `getBoundingClientRect().top`（方法見 quickstart §5.3）。

@@ -147,6 +147,9 @@
   /* 縱向里程示意（003 v7；research R-10）：車道欄寬、中軸寬（≥960px 見下方 @media）、列與色段最小高 */
   --ds-w-lane: 40px;
   --ds-w-axis: 66px;
+  /* < 960px 雙向查詢（.vmap.m-d）時車道與中軸縮窄（Prototype `.vmap.m-d{--lw:28px;--aw:58px}`；FR-027） */
+  --ds-w-lane-dual-narrow: 28px;
+  --ds-w-axis-dual-narrow: 58px;
   --ds-h-node-min: 40px;
   --ds-h-interval-min: 56px;
   --ds-h-seg-min: 12px;

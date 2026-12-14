@@ -1,7 +1,15 @@
 /**
- * 結果頁事件卡的共用狀態（US3 T087；FR-017、FR-039、FR-040）——RouteResultView 與 AheadResultView 共用。
+ * 結果頁展開狀態 ResultUiState（003 T017；data-model §4；FR-017、FR-025、FR-026）
+ * ——RouteResultView 與 AheadResultView 共用（0.2.0 useEventCards 擴充而來）。
  *
- * - expanded：展開中的事件 id。篩選、距離切換不影響；資料更新後只保留仍存在的事件（S3-22）。
+ * 保留／重設（data-model §4）：自動更新、手動重新整理（成功或失敗）、類別篩選、前方距離切換皆保留三項
+ * （expandedCards 只去掉已消失事件）；重新查詢（按查詢、點常用路段、按重試）由呼叫端 reset()，
+ * 離開結果頁時元件卸載、重新進入為初始狀態。
+ *
+ * - expandedCards：展開中的事件 id（示意旁與更前方共用）。資料更新後只保留仍存在的事件（S3-22）。
+ * - foldOpen：使用者已展開的交流道名稱；點摺疊列以 openFold(names) 加入該列全部名稱，只增不減（無再摺回）。
+ * - boardsOpen：其他看板訊息是否展開；0 則時區塊隱藏但值不變，再出現時沿用（FR-025）。
+ * - highlighted：最近一次點色段的卡 id（高亮由 flashKey 控制播放）。
  * - fresh：自動更新新出現的事件（底色提示，FR-017），取自 resultStore.freshIds。
  * - flash：點示意條色段 → 展開並高亮對應卡；seq 遞增讓同一張卡再點也重播。
  *   zone 為選用的分區鍵（路段雙向時為方向），高亮只限該區的同 id 卡；前方模式不分區。
@@ -14,7 +22,7 @@ import { retainIds, toggleId, withId } from '@/domain/eventDiff'
 import type { BannerInfo } from '@/domain/resultMachine'
 import type { ApiEvent } from '@/domain/types'
 
-export interface UseEventCardsOptions {
+export interface UseResultUiOptions {
   /** 目前顯示的資料事件（ready 時為 data.events，否則 null）；變動時丟棄已消失事件的展開狀態 */
   events: () => readonly Pick<ApiEvent, 'id'>[] | null
   /** 自動更新新出現的事件 id */
@@ -23,8 +31,11 @@ export interface UseEventCardsOptions {
   cardSelector: (escapedId: string, zone: string | undefined) => string
 }
 
-export interface EventCards {
-  expanded: ShallowRef<Set<string>>
+export interface ResultUi {
+  expandedCards: ShallowRef<Set<string>>
+  foldOpen: ShallowRef<Set<string>>
+  boardsOpen: Ref<boolean>
+  highlighted: ComputedRef<string | null>
   fresh: ComputedRef<Set<string>>
   /** 結果頁根元素（template ref），供捲動查詢 */
   root: Ref<HTMLElement | null>
@@ -33,7 +44,9 @@ export interface EventCards {
   select: (id: string, zone?: string) => Promise<void>
   /** EventCard 的 flashKey：不是目前高亮的卡回 0 */
   flashKey: (id: string, zone?: string) => number
-  /** 重新進入查詢時清空展開與高亮 */
+  /** 點摺疊列：加入該列全部交流道名稱 */
+  openFold: (names: readonly string[]) => void
+  /** 重新查詢（按查詢、點常用路段、按重試）：清空展開、摺疊、高亮，boardsOpen=false */
   reset: () => void
 }
 
@@ -41,13 +54,16 @@ export function bannerText(b: BannerInfo): string {
   return b.tone === 'fail' ? `更新失敗，顯示 ${b.minutes} 分鐘前的資料` : '資料可能過舊'
 }
 
-export function useEventCards(opts: UseEventCardsOptions): EventCards {
+export function useResultUi(opts: UseResultUiOptions): ResultUi {
   const expanded = shallowRef<Set<string>>(new Set())
+  const foldOpen = shallowRef<Set<string>>(new Set())
+  const boardsOpen = ref(false)
   const flash = ref<{ id: string; zone: string | undefined; seq: number } | null>(null)
   let flashSeq = 0
   const root = ref<HTMLElement | null>(null)
 
   const fresh = computed(() => new Set(opts.freshIds()))
+  const highlighted = computed(() => flash.value?.id ?? null)
 
   watch(opts.events, (events) => {
     if (events) expanded.value = retainIds(expanded.value, events)
@@ -70,10 +86,17 @@ export function useEventCards(opts: UseEventCardsOptions): EventCards {
     return f && f.id === id && f.zone === zone ? f.seq : 0
   }
 
+  function openFold(names: readonly string[]): void {
+    if (names.every((n) => foldOpen.value.has(n))) return
+    foldOpen.value = new Set([...foldOpen.value, ...names])
+  }
+
   function reset(): void {
     expanded.value = new Set()
+    foldOpen.value = new Set()
+    boardsOpen.value = false
     flash.value = null
   }
 
-  return { expanded, fresh, root, toggle, select, flashKey, reset }
+  return { expandedCards: expanded, foldOpen, boardsOpen, highlighted, fresh, root, toggle, select, flashKey, openFold, reset }
 }

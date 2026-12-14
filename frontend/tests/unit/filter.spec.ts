@@ -76,9 +76,11 @@ describe('routeView filtering (AC-13, FR-043)', () => {
     const v = route(q, without('congestion'))
     expect(v.counts).toEqual({ accident: 1, obstacle: 0, congestion: 2, work: 1, weather: 0 })
     expect(v.zones[0]!.visible.map((e) => e.category)).toEqual(['accident', 'work'])
-    expect(v.zones[0]!.segments.map((s) => s.event.category)).toEqual(['accident', 'work'])
+    // 原 :79、:81 以 zones[i].segments 斷言；003 示意改輸出 v.items，依 dir 篩出各區
+    const itemsOf = (i: number) => v.items.filter((it) => it.dir === v.zones[i]!.direction)
+    expect(itemsOf(0).map((it) => it.event.category)).toEqual(['accident', 'work']) // 原 :79
     expect(v.zones[1]!.visible).toEqual([])
-    expect(v.zones[1]!.segments).toEqual([])
+    expect(itemsOf(1)).toEqual([]) // 原 :81
   })
   it('both directions: each zone judged separately (FR-041, FR-044)', () => {
     const v = route(q, without('congestion'))

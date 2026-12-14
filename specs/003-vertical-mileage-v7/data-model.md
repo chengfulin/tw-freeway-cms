@@ -216,3 +216,11 @@ interface ResultUiState {
 | 軸端點最近交流道等距取小 | `domain/km.ts nearestInterchange` | FR-007、FR-023 |
 | 收藏版本判定與遷移 | `domain/favorites.ts` | FR-038 |
 | 捲動補償 `|Δ| > 1` 才捲、驗收 `|Δ| ≤ 24` | `composables/useScrollAnchor.ts` | FR-022 |
+
+## 實作回寫（2026-12-14，Foundational 第 1 批）
+
+- `VerticalInput` 增 `emptyByDir: Partial<Record<Direction, ZoneEmpty>>`：方向小標列需區分「主範圍沒有事件」與「全屬未選類別」（§3.5）；`RouteView`、`AheadView` 直接輸出。
+- `NodeRow` 增 `lanes`（跨越節點的色段畫滿列高）；`VItem` 增 `dir`（方向標籤）；匯出 `verticalNodes()`、`foldText()`、`FOLD_MIN`。
+- `axis.aheadKm` 型別為 `number`。`RouteZone` 保留 `startKm`／`endKm`（行進方向起訖，既有測試斷言）；`AheadView` 的 `startKm`／`endKm` 由 `axis.meKm`／`axis.endKm`（取 0.1K）取代。
+- 重疊標籤固定一位小數（例「平面／高架重疊（11.7–69.3K）」）；鄰接摺疊列的虛線區間不畫子車道；兩段重疊落在同一區間時標籤以「、」串接（同 Prototype）。
+- §3.6 性質 4 措辭修正：「展開」指使用者點開摺疊列時把該列**全部**名稱加入 `foldOpen`（實際操作路徑）；任意加入單一中間名稱可能把一個摺疊列拆成兩個，不在性質範圍內（同 Prototype 演算法）。

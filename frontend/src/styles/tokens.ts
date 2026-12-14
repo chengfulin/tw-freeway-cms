@@ -19,13 +19,16 @@ export const WIDTHS = {
 
 /**
  * 縱向里程示意尺寸（px；003 v7，research R-10；--ds-w-lane、--ds-w-axis、--ds-h-*、--ds-w-car、--ds-radius-fold／bar）。
- * lane／axis 於 ≥ BREAKPOINTS.wide 取 wide 值。
+ * lane／axis 於 ≥ BREAKPOINTS.wide 取 wide 值；< BREAKPOINTS.wide 且雙向取 dualNarrow 值。
  */
 export const VERTICAL = {
   lane: 40,
   laneWide: 64,
   axis: 66,
   axisWide: 120,
+  /** < BREAKPOINTS.wide 且雙向（--ds-w-lane-dual-narrow／--ds-w-axis-dual-narrow） */
+  laneDualNarrow: 28,
+  axisDualNarrow: 58,
   nodeMinH: 40,
   intervalMinH: 56,
   segMinH: 12,

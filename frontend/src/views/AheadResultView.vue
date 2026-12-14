@@ -1,16 +1,18 @@
 <script setup lang="ts">
 // S4 前方路況結果頁（`/ahead/result`；ui-contracts §S4）——只接線，計算在 domain/ahead.ts、定位在 locateStore。
-// 區塊：result-header（← 結束前方路況、位置、重疊註記、資料時間＋重新整理、前方距離）→ banners
-// → result-grid〔左 category-tags → broadcast → mile-strip；右 main-heading → events → ahead-beyond
-// → other-messages → passed〕→ foot。
+// 區塊（003 ui-contracts §4.1）：result-header（← 結束前方路況、位置、重疊註記、資料時間＋重新整理）→ banners（有則）
+// → result-grid〔result-left：category-tags → broadcast → ahead-distance；result-right：direction-bar → none-selected（全取消時）
+// → vertical-map → ahead-beyond → other-messages → passed〕→ foot。載入中：result-header → loading → foot；錯誤：result-header → error → foot。
+// 縱向示意（003 T023）：aheadView 的縱向輸入交 verticalLayout；示意旁卡帶距離（beside），更前方卡收合即顯示位置（beyond，FR-002）。
+// 其他看板訊息展開狀態綁 useResultUi().boardsOpen（切距離保留，FR-013、FR-025）。
 // - 更新週期由 useUpdateCycle（T046）負責；beforeFetch 掛 locateStore.relocate()，自動與手動皆先重新定位再取資料，
 //   取資料失敗時位置仍前進（FR-033）。重新定位回傳 stopCycle（權限撤銷、離開國道、跨國道判不出方向）時
 //   停止更新週期並回 `/ahead` 顯示對應例外畫面（FR-038、FR-057）。
 // - 「← 結束前方路況」與其他主動離開：locateStore 回 idle（FR-059）；計時由 useUpdateCycle 於離開時清除。
 // - 資料狀態（US3 T086，FR-011／FR-042）：banners 依序「更新失敗，顯示 n 分鐘前的資料」「資料可能過舊」「定位失敗…」
 //   可並存；「現在」讀 cycle.now（逐分刷新，view 不自建計時器），n 與頁首括號同步；錯誤狀態頁首無「重新整理」。
-// - 事件卡（US3 T087）：展開狀態以 Event.id 保存於此（跨更新、篩選與距離切換保留；消失事件丟棄），新事件底色，
-//   點示意條色段 → 捲動到並展開、高亮對應卡（FR-039、FR-040、FR-017）。
+// - 事件卡：展開狀態以 Event.id 保存於 useResultUi（跨更新、篩選與距離切換保留；消失事件丟棄），新事件底色，
+//   點示意色段 → 展開並高亮對應卡（FR-021、FR-026、FR-017）；點摺疊列：錨點 capture → foldOpen → restore（R-4）。
 // - category-tags（US5 T098）：CategoryTagBar 接 prefsStore selectedCats，件數只計主範圍（不含更前方，FR-043）；
 //   更前方先篩選再取最近一件。
 // - broadcast（US6 T105）：BroadcastBar＋BroadcastController；播報中切篩選、切前方距離、離開結果頁（含「← 結束前方路況」，
@@ -21,32 +23,34 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import BoardMessageList from '@/components/BoardMessageList.vue'
 import BroadcastBar from '@/components/BroadcastBar.vue'
 import CategoryTagBar from '@/components/CategoryTagBar.vue'
+import DirectionBar from '@/components/DirectionBar.vue'
 import DistanceSegmented from '@/components/DistanceSegmented.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import EventCard from '@/components/EventCard.vue'
 import FootNote from '@/components/FootNote.vue'
-import MileStrip from '@/components/MileStrip.vue'
 import PassedList from '@/components/PassedList.vue'
 import ResultHeader from '@/components/ResultHeader.vue'
-import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
-import { bannerText, useEventCards } from '@/composables/useEventCards'
+import VerticalMap from '@/components/VerticalMap.vue'
+import VerticalSkeleton from '@/components/VerticalSkeleton.vue'
+import { bannerText, useResultUi } from '@/composables/useEventCards'
+import { useScrollAnchor } from '@/composables/useScrollAnchor'
 import { useUpdateCycle, type UpdateResult } from '@/composables/useUpdateCycle'
 import {
   aheadDistanceText,
-  aheadEmptyText,
   aheadSummaryInput,
   aheadView,
   locFailBannerText,
-  mainHeadingText,
   positionText,
+  type AheadEvent,
 } from '@/domain/ahead'
 import { autoSpeakText, displayedSummary, nextAnnounce, type AnnounceEvent } from '@/domain/autoSpeak'
-import { dataTimeText, formatKmFixed } from '@/domain/format'
+import { ROUTE_EMPTY_TEXT } from '@/domain/filter'
+import { dataTimeText } from '@/domain/format'
 import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
-import type { StripTick } from '@/domain/route'
 import { composeSummary } from '@/domain/summary'
+import { verticalLayout, type VerticalView } from '@/domain/vertical'
 import type { AheadKm } from '@/domain/types'
 import { ROUTE_NAMES } from '@/router'
 import { createBroadcastController } from '@/services/broadcastController'
@@ -150,28 +154,49 @@ const view = computed(() => {
 })
 const overlap = computed(() => view.value?.overlap ?? pos.value?.overlap ?? false)
 
-/** 示意條刻度：左端「目前位置 31.2K」（固定一位小數，如 32.0K）（me：強調色＋箭頭）、右端「前方 1 公里 32.2K」，中間為交流道。 */
-const ticks = computed<StripTick[]>(() => {
-  const v = view.value
-  if (!v) return []
-  return [{ name: '目前位置', km: v.startKm, f: 0, me: true, sub: formatKmFixed(v.startKm) }, ...v.ticks, { name: `前方 ${v.aheadKm} 公里`, km: v.endKm, f: 1 }]
-})
-
 /**
- * 事件卡（useEventCards）：展開狀態（篩選與距離切換不影響）、新事件底色、點色段高亮；前方模式不分區，
- * 捲動目標為主範圍 events 區的卡。
+ * 結果頁展開狀態（useResultUi）：事件卡展開（篩選與距離切換不影響）、摺疊列、其他看板訊息、新事件底色、點色段高亮；
+ * 前方模式不分區，捲動目標為示意內的卡。
  */
-const cards = useEventCards({
+const cards = useResultUi({
   events: () => (display.value.kind === 'ready' ? display.value.data.events : null),
   freshIds: () => result.freshIds,
-  cardSelector: (id) => `[data-region="events"] .ev[data-ev="${id}"]`,
+  cardSelector: (id) => `[data-region="vertical-map"] .ev[data-ev="${id}"]`,
 })
-const { expanded, fresh, root: resultEl, toggle } = cards
+const { expandedCards: expanded, foldOpen, boardsOpen, highlighted, fresh, root: resultEl, toggle } = cards
 function selectSegment(id: string): void {
   void cards.select(id)
 }
-function flashKey(id: string): number {
-  return cards.flashKey(id)
+
+/** 點摺疊列：錨點 capture → 加入該列全部名稱 → restore（research R-4；FR-017 就地展開） */
+const anchor = useScrollAnchor({ root: () => resultEl.value })
+async function unfold(names: string[]): Promise<void> {
+  anchor.capture()
+  cards.openFold(names)
+  await anchor.restore()
+}
+
+/** 縱向示意檢視模型（data-model §3；前方模式單向，narrowDual 恆為 false） */
+const vmap = computed<VerticalView | null>(() => {
+  const v = view.value
+  const hw = highway.value
+  if (!v || !hw) return null
+  return verticalLayout({
+    hw,
+    axis: v.axis,
+    lanes: v.lanes,
+    items: v.items,
+    emptyByDir: v.emptyByDir,
+    foldOpen: foldOpen.value,
+    fresh: fresh.value,
+    narrowDual: false,
+  })
+})
+/** 示意旁卡的距離文字（「前方 0.8 公里」／「位於此段內」）：依 id 取主範圍事件 */
+const visibleById = computed(() => new Map<string, AheadEvent>((view.value?.visible ?? []).map((e) => [e.id, e])))
+function distanceOf(id: string): string | undefined {
+  const e = visibleById.value.get(id)
+  return e ? aheadDistanceText(e.distance) : undefined
 }
 
 const summary = computed(() => {
@@ -202,6 +227,7 @@ function refresh(): void {
 }
 
 function retry(): void {
+  cards.reset() // data-model §4：按「重試」清空展開／摺疊狀態
   void cycle.retry()
 }
 </script>
@@ -227,14 +253,11 @@ function retry(): void {
       >
         此處平面與高架重疊，兩層事件都會列出
       </p>
-      <template #after-meta>
-        <DistanceSegmented
-          :model-value="prefs.aheadKm"
-          @update:model-value="setAheadKm"
-        />
-      </template>
     </ResultHeader>
-    <div data-region="banners">
+    <div
+      v-if="(!isError && banners.length) || locFail !== null"
+      data-region="banners"
+    >
       <template v-if="!isError">
         <StatusBanner
           v-for="b in banners"
@@ -252,17 +275,22 @@ function retry(): void {
       </StatusBanner>
     </div>
 
-    <ErrorState
+    <div
       v-if="isError"
-      @retry="retry"
-    />
-    <SkeletonLoader v-else-if="!view" />
+      data-region="error"
+    >
+      <ErrorState @retry="retry" />
+    </div>
+    <VerticalSkeleton v-else-if="!view || !vmap" />
     <div
       v-else
       class="res-grid"
       data-region="result-grid"
     >
-      <aside class="res-l">
+      <aside
+        class="res-l"
+        data-region="result-left"
+      >
         <CategoryTagBar
           :counts="view.counts"
           :selected="prefs.selectedCats"
@@ -275,43 +303,47 @@ function retry(): void {
           @toggle="toggleBroadcast"
           @update:auto-speak="prefs.setAutoSpeak"
         />
-        <MileStrip
-          :ticks="ticks"
-          :segments="view.segments"
-          @select="selectSegment"
-        />
+        <div data-region="ahead-distance">
+          <DistanceSegmented
+            :model-value="prefs.aheadKm"
+            @update:model-value="setAheadKm"
+          />
+        </div>
       </aside>
-      <section class="res-r">
-        <h3
-          class="main-h"
-          data-region="main-heading"
-        >
-          {{ mainHeadingText(view.aheadKm) }}
-        </h3>
+      <section
+        class="res-r"
+        data-region="result-right"
+      >
+        <DirectionBar :cells="vmap.dirCells" />
         <div
-          class="events"
-          data-region="events"
+          v-if="vmap.noneSelected"
+          data-region="none-selected"
         >
           <EmptyState
-            v-if="view.empty"
-            :message="aheadEmptyText(view)"
-            :action-label="view.empty === 'noneSelected' ? '全選' : undefined"
+            :message="ROUTE_EMPTY_TEXT.noneSelected"
+            action-label="全選"
             @action="prefs.selectAll"
           />
-          <template v-else>
+        </div>
+        <VerticalMap
+          :view="vmap"
+          :highlighted="highlighted"
+          @select="selectSegment"
+          @unfold="unfold"
+        >
+          <template #card="{ item }">
             <EventCard
-              v-for="e in view.visible"
-              :key="e.id"
-              :event="e"
+              variant="beside"
+              :event="item.event"
               :short-label="view.shortLabel"
-              :distance-text="aheadDistanceText(e.distance)"
-              :open="expanded.has(e.id)"
-              :fresh="fresh.has(e.id)"
-              :flash-key="flashKey(e.id)"
+              :distance-text="distanceOf(item.event.id)"
+              :open="expanded.has(item.event.id)"
+              :fresh="fresh.has(item.event.id)"
+              :flash-key="cards.flashKey(item.event.id)"
               @toggle="toggle"
             />
           </template>
-        </div>
+        </VerticalMap>
         <section
           v-if="view.beyond"
           class="ahead"
@@ -319,6 +351,7 @@ function retry(): void {
         >
           <h4>更前方</h4>
           <EventCard
+            variant="beyond"
             :event="view.beyond"
             :short-label="view.shortLabel"
             :distance-text="aheadDistanceText(view.beyond.distance)"
@@ -328,7 +361,7 @@ function retry(): void {
           />
         </section>
         <BoardMessageList
-          v-if="view.messages.length"
+          v-model:open="boardsOpen"
           :messages="view.messages"
           :short-label="view.shortLabel"
         />
@@ -349,8 +382,8 @@ function retry(): void {
   margin: 0 auto;
   padding: var(--ds-space-9);
 }
-.result > :deep(.errbox),
-.result > :deep(.skel) {
+.result > [data-region='error'],
+.result > :deep(.vskel) {
   margin-bottom: var(--ds-space-7);
 }
 .rh-note {
@@ -365,13 +398,6 @@ function retry(): void {
 .res-r > * {
   margin-bottom: var(--ds-space-7);
 }
-.main-h {
-  font-size: var(--ds-fs-body);
-  margin: 0 0 var(--ds-space-4);
-  display: flex;
-  align-items: baseline;
-  gap: var(--ds-space-5);
-}
 .ahead {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -385,13 +411,15 @@ function retry(): void {
 @media (min-width: 960px) {
   .res-grid {
     display: grid;
-    grid-template-columns: var(--ds-w-res-left) minmax(0, 1fr);
+    grid-template-columns: var(--ds-w-res-left) minmax(0, var(--ds-w-res-right-max));
     gap: 0 var(--ds-space-12);
     align-items: start;
   }
   .res-l {
     position: sticky;
     top: var(--ds-space-7);
+    max-height: calc(100vh - var(--ds-space-7) * 2);
+    overflow: auto;
   }
 }
 </style>

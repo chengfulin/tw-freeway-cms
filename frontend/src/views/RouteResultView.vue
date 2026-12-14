@@ -1,9 +1,12 @@
 <script setup lang="ts">
 // S3 路段查詢結果頁（`/route?hw=1&from=頭份&to=新竹[&both=1]`；里程 `/route?hw=5&dir=S&a=30&b=15`；ui-contracts §0、§S3）。
-// 區塊：result-header → banners → result-grid〔左 category-tags → broadcast → mile-strip；右 events → other-messages〕→ foot。
-// 雙向時右欄依方向分兩區，各含區標題＋mile-strip＋events＋other-messages。
+// 區塊（003 ui-contracts §3.1）：result-header（含 fav-hint）→ banners（有則）→ result-grid〔result-left：category-tags → broadcast；
+// result-right：direction-bar → none-selected（全取消時）→ vertical-map → other-messages（≥1 則）〕→ foot。
+// 載入中：result-header → loading（VerticalSkeleton）→ foot；錯誤：result-header → error → foot。
+// 縱向示意（003 T023）：routeView 的縱向輸入交 verticalLayout（foldOpen／fresh 取自 useResultUi）；雙向仍是一張共用示意
+// （FR-003），方向小標列與空狀態文字由 DirectionBar 顯示（FR-024）；其他看板訊息兩向合併為一個區塊（FR-025）。
 // category-tags（US5 T098）：CategoryTagBar 接 prefsStore selectedCats，件數只計主範圍、雙向兩向合計（FR-043）；
-// 空狀態「未選擇任何類別」附「全選」（雙向兩區各一組，FR-044）。
+// 全取消「未選擇任何類別」附「全選」，雙向也只有一組（FR-031）。
 // broadcast（US6 T105）：BroadcastBar＋BroadcastController（播報／停止、全取消 disabled、不支援語音隱藏）；
 // 播報中切篩選、重新查詢、離開結果頁立即 cancel（FR-049）；自動播報只在 useUpdateCycle 的 auto 觸發時唸
 // 主範圍＋篩選中類別的新事件，摘要改為「新狀況，…」直到下次更新或篩選變更（FR-048）。
@@ -13,8 +16,8 @@
 // 取數經 resultStore，自動與手動更新由 useUpdateCycle（T046）負責；「現在」讀 cycle.now（逐分刷新，view 不自建計時器）。
 // 資料狀態（US3 T086，FR-011／FR-042）：banners「更新失敗，顯示 n 分鐘前的資料」（fail 在上）＋「資料可能過舊」可並存，
 // n 與頁首括號同步；錯誤狀態 ErrorState 取代 tags 以下、頁首無「重新整理」。
-// 事件卡（US3 T087）：展開狀態以 Event.id 保存於此（跨更新與篩選保留，消失事件一併丟棄，FR-040、S3-22）；
-// 新事件底色（FR-017）；點示意條色段 → 捲動到並展開、高亮對應卡（FR-039）。
+// 事件卡：展開狀態以 Event.id 保存於 useResultUi（跨更新與篩選保留，消失事件一併丟棄，FR-026、S3-22）；
+// 新事件底色（FR-017）；點示意色段 → 展開並高亮對應卡（FR-021）。點摺疊列：錨點 capture → foldOpen 加入該列名稱 → restore（R-4）。
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/AppButton.vue'
@@ -23,17 +26,19 @@ import AppToast from '@/components/AppToast.vue'
 import BoardMessageList from '@/components/BoardMessageList.vue'
 import BroadcastBar from '@/components/BroadcastBar.vue'
 import CategoryTagBar from '@/components/CategoryTagBar.vue'
+import DirectionBar from '@/components/DirectionBar.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import EventCard from '@/components/EventCard.vue'
 import FavoriteNameDialog from '@/components/FavoriteNameDialog.vue'
 import FootNote from '@/components/FootNote.vue'
 import HintText from '@/components/HintText.vue'
-import MileStrip from '@/components/MileStrip.vue'
 import ResultHeader from '@/components/ResultHeader.vue'
-import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
-import { bannerText, useEventCards } from '@/composables/useEventCards'
+import VerticalMap from '@/components/VerticalMap.vue'
+import VerticalSkeleton from '@/components/VerticalSkeleton.vue'
+import { bannerText, useResultUi } from '@/composables/useEventCards'
+import { useScrollAnchor } from '@/composables/useScrollAnchor'
 import { useUpdateCycle, type UpdateResult } from '@/composables/useUpdateCycle'
 import { autoSpeakText, displayedSummary, nextAnnounce, type AnnounceEvent } from '@/domain/autoSpeak'
 import {
@@ -44,11 +49,11 @@ import {
   favoriteLabel,
 } from '@/domain/favorites'
 import { ROUTE_EMPTY_TEXT } from '@/domain/filter'
-import { directionLabel, dataTimeText } from '@/domain/format'
+import { dataTimeText } from '@/domain/format'
 import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
-import { isValidRouteQuery, routeLabel, routeQueryFromParams, routeSummaryInput, routeView, type RouteZone } from '@/domain/route'
+import { isValidRouteQuery, routeLabel, routeQueryFromParams, routeSummaryInput, routeView } from '@/domain/route'
 import { composeSummary } from '@/domain/summary'
-import type { Direction } from '@/domain/types'
+import { verticalLayout, type VerticalView } from '@/domain/vertical'
 import { ROUTE_NAMES } from '@/router'
 import { createBroadcastController } from '@/services/broadcastController'
 import { services } from '@/services/registry'
@@ -165,25 +170,45 @@ function toggleBroadcast(): void {
 }
 
 /**
- * 事件卡（useEventCards）：展開狀態、新事件底色、點色段高亮；高亮與捲動以方向區（zone）為界——
- * 雙向時兩區可能有同 id 的卡，只高亮被點色段所在方向區那一張。
+ * 結果頁展開狀態（useResultUi）：事件卡展開、摺疊列展開、其他看板訊息展開、新事件底色、點色段高亮。
+ * 縱向示意只有一張（雙向共用），高亮不分方向區；捲動目標為示意內的卡。
  */
-const cards = useEventCards({
+const cards = useResultUi({
   events: () => (display.value.kind === 'ready' ? display.value.data.events : null),
   freshIds: () => result.freshIds,
-  cardSelector: (id, zone) => `.zone[data-direction="${zone ?? ''}"] .ev[data-ev="${id}"]`,
+  cardSelector: (id) => `[data-region="vertical-map"] .ev[data-ev="${id}"]`,
 })
-const { expanded, fresh, root: resultEl, toggle } = cards
-function selectSegment(id: string, direction: Direction): void {
-  void cards.select(id, direction)
-}
-function flashKey(id: string, direction: Direction): number {
-  return cards.flashKey(id, direction)
+const { expandedCards: expanded, foldOpen, boardsOpen, highlighted, fresh, root: resultEl, toggle } = cards
+function selectSegment(id: string): void {
+  void cards.select(id)
 }
 
-function zoneKey(z: RouteZone): string {
-  return z.direction
+/** 點摺疊列：錨點 capture → 加入該列全部名稱 → restore（research R-4；FR-017 就地展開） */
+const anchor = useScrollAnchor({ root: () => resultEl.value })
+async function unfold(names: string[]): Promise<void> {
+  anchor.capture()
+  cards.openFold(names)
+  await anchor.restore()
 }
+
+/** 縱向示意檢視模型（data-model §3）；narrowDual（< 960px 雙向不標平／高）於 T028 接上。 */
+const vmap = computed<VerticalView | null>(() => {
+  const v = view.value
+  const hw = highway.value
+  if (!v || !hw || !v.axis) return null
+  return verticalLayout({
+    hw,
+    axis: v.axis,
+    lanes: v.lanes,
+    items: v.items,
+    emptyByDir: v.emptyByDir,
+    foldOpen: foldOpen.value,
+    fresh: fresh.value,
+    narrowDual: false,
+  })
+})
+/** 其他看板訊息：雙向也只有一個區塊（FR-025） */
+const boardMessages = computed(() => view.value?.zones.flatMap((z) => z.messages) ?? [])
 
 /** 「← 修改查詢」：還原本次條件（FR-024）；里程查詢回 `/?mode=km`。 */
 function back(): void {
@@ -281,29 +306,35 @@ function saveFavorite(name: string): void {
         </div>
       </template>
     </ResultHeader>
-    <div data-region="banners">
-      <template v-if="!isError">
-        <StatusBanner
-          v-for="b in banners"
-          :key="b.tone"
-          :tone="b.tone"
-        >
-          {{ bannerText(b) }}
-        </StatusBanner>
-      </template>
+    <div
+      v-if="!isError && banners.length"
+      data-region="banners"
+    >
+      <StatusBanner
+        v-for="b in banners"
+        :key="b.tone"
+        :tone="b.tone"
+      >
+        {{ bannerText(b) }}
+      </StatusBanner>
     </div>
 
-    <ErrorState
+    <div
       v-if="isError"
-      @retry="retry"
-    />
-    <SkeletonLoader v-else-if="!view" />
+      data-region="error"
+    >
+      <ErrorState @retry="retry" />
+    </div>
+    <VerticalSkeleton v-else-if="!view || !vmap" />
     <div
       v-else
       class="res-grid"
       data-region="result-grid"
     >
-      <aside class="res-l">
+      <aside
+        class="res-l"
+        data-region="result-left"
+      >
         <CategoryTagBar
           :counts="view.counts"
           :selected="prefs.selectedCats"
@@ -316,59 +347,45 @@ function saveFavorite(name: string): void {
           @toggle="toggleBroadcast"
           @update:auto-speak="prefs.setAutoSpeak"
         />
-        <MileStrip
-          v-if="!view.both && view.zones[0]"
-          :ticks="view.zones[0].ticks"
-          :segments="view.zones[0].segments"
-          @select="selectSegment($event, view.zones[0].direction)"
-        />
       </aside>
-      <section class="res-r">
-        <section
-          v-for="z in view.zones"
-          :key="zoneKey(z)"
-          class="zone"
-          :data-direction="z.direction"
+      <section
+        class="res-r"
+        data-region="result-right"
+      >
+        <DirectionBar :cells="vmap.dirCells" />
+        <div
+          v-if="vmap.noneSelected"
+          data-region="none-selected"
         >
-          <template v-if="view.both">
-            <h3 class="zh">
-              {{ directionLabel(z.direction) }}<small v-if="z.span.kind === 'ic'">{{ z.span.from }}→{{ z.span.to }}</small>
-            </h3>
-            <MileStrip
-              :ticks="z.ticks"
-              :segments="z.segments"
-              @select="selectSegment($event, z.direction)"
+          <EmptyState
+            :message="ROUTE_EMPTY_TEXT.noneSelected"
+            action-label="全選"
+            @action="prefs.selectAll"
+          />
+        </div>
+        <VerticalMap
+          :view="vmap"
+          :highlighted="highlighted"
+          @select="selectSegment"
+          @unfold="unfold"
+        >
+          <template #card="{ item }">
+            <EventCard
+              variant="beside"
+              :event="item.event"
+              :short-label="view.shortLabel"
+              :open="expanded.has(item.event.id)"
+              :fresh="fresh.has(item.event.id)"
+              :flash-key="cards.flashKey(item.event.id)"
+              @toggle="toggle"
             />
           </template>
-          <div
-            class="events"
-            data-region="events"
-          >
-            <EmptyState
-              v-if="z.empty"
-              :message="ROUTE_EMPTY_TEXT[z.empty]"
-              :action-label="z.empty === 'noneSelected' ? '全選' : undefined"
-              @action="prefs.selectAll"
-            />
-            <template v-else>
-              <EventCard
-                v-for="e in z.visible"
-                :key="e.id"
-                :event="e"
-                :short-label="view.shortLabel"
-                :open="expanded.has(e.id)"
-                :fresh="fresh.has(e.id)"
-                :flash-key="flashKey(e.id, z.direction)"
-                @toggle="toggle"
-              />
-            </template>
-          </div>
-          <BoardMessageList
-            v-if="z.messages.length"
-            :messages="z.messages"
-            :short-label="view.shortLabel"
-          />
-        </section>
+        </VerticalMap>
+        <BoardMessageList
+          v-model:open="boardsOpen"
+          :messages="boardMessages"
+          :short-label="view.shortLabel"
+        />
       </section>
     </div>
     <FootNote />
@@ -391,8 +408,8 @@ function saveFavorite(name: string): void {
   margin: 0 auto;
   padding: var(--ds-space-9);
 }
-.result > :deep(.errbox),
-.result > :deep(.skel) {
+.result > [data-region='error'],
+.result > :deep(.vskel) {
   margin-bottom: var(--ds-space-7);
 }
 .res-grid {
@@ -408,34 +425,18 @@ function saveFavorite(name: string): void {
 .res-r > * {
   margin-bottom: var(--ds-space-7);
 }
-.zone {
-  margin-bottom: var(--ds-space-10);
-}
-.zone > * {
-  margin-bottom: var(--ds-space-7);
-}
-.zh {
-  font-size: var(--ds-fs-h2);
-  margin: var(--ds-space-3) 0 var(--ds-space-5);
-  display: flex;
-  align-items: baseline;
-  gap: var(--ds-space-6);
-}
-.zh small {
-  font-size: var(--ds-fs-body-sm);
-  color: var(--muted);
-  font-weight: var(--ds-fw-regular);
-}
 @media (min-width: 960px) {
   .res-grid {
     display: grid;
-    grid-template-columns: var(--ds-w-res-left) minmax(0, 1fr);
+    grid-template-columns: var(--ds-w-res-left) minmax(0, var(--ds-w-res-right-max));
     gap: 0 var(--ds-space-12);
     align-items: start;
   }
   .res-l {
     position: sticky;
     top: var(--ds-space-7);
+    max-height: calc(100vh - var(--ds-space-7) * 2);
+    overflow: auto;
   }
 }
 </style>

@@ -1,76 +1,130 @@
 <script setup lang="ts">
-// 示意條色段（ui-contracts §1 MileStrip／StripSegment）：類別色與圖示取自 categoryMeta（FR-010 三處共用）。
-// aria-label「壅塞 106–100K（頭份–新竹系統）」，有層別時加「（平面）」。
-// 點選 emit select(Event.id)，由 view 捲動到並展開、高亮對應事件卡（FR-039）。
+// 縱向示意色段／色點（ui-contracts §1 StripSegment、§3.2、§3.3；FR-018、FR-021）：
+// Prototype `button.vseg`／`button.vseg.dot`。依區間列內比例 top／height 定位（data-model §3.5 片段定位），
+// 橫向依層別（平面左半、高架右半）與並排 slot 分格（Prototype segHTML）。
+// aria-label「壅塞 106–100K（頭份–新竹系統）」，有層別時加「（平面）」「（高架）」；內字「平」「高」（label 為 null 時無層別字）。
+// 點選／Enter emit select(Event.id)，由 view 展開、高亮對應事件卡；highlighted 時加 .hl 光暈。
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
-import { STRIP_ROW_H } from './mileStripLayout'
 import { CATEGORY_META } from '@/domain/categoryMeta'
 import { formatPosition, levelLabel } from '@/domain/format'
-import type { ApiEvent } from '@/domain/types'
+import type { VItem } from '@/domain/vertical'
 
-const props = defineProps<{
-  event: ApiEvent
-  /** 左緣位置（0–1） */
-  left: number
-  /** 寬度（0–1）；點狀時忽略 */
-  width: number
-  /** 第幾列（避免重疊） */
-  row: number
-  /** 範圍太短以點狀呈現 */
-  point: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    item: VItem
+    /** 區間列內上緣比例（0–1） */
+    top: number
+    /** 高度比例（0–1）；色點忽略 */
+    height: number
+    /** 單點事件畫成色點 */
+    dot: boolean
+    /** 層別字（narrowDual 時為 null） */
+    label: '平' | '高' | null
+    /** 點色段後的光暈 */
+    highlighted?: boolean
+  }>(),
+  { highlighted: false },
+)
 const emit = defineEmits<{ select: [id: string] }>()
 
-const meta = computed(() => CATEGORY_META[props.event.category])
-const layer = computed(() => levelLabel(props.event.level))
-const label = computed(() => `${meta.value.name} ${formatPosition(props.event)}${layer.value ? `（${layer.value}）` : ''}`)
-const style = computed(() => ({
-  top: `${props.row * STRIP_ROW_H + 4}px`,
-  left: `${props.left * 100}%`,
-  ...(props.point ? {} : { width: `${props.width * 100}%` }),
-}))
+const meta = computed(() => CATEGORY_META[props.item.event.category])
+const layer = computed(() => levelLabel(props.item.level))
+const aria = computed(() => `${meta.value.name} ${formatPosition(props.item.event)}${layer.value ? `（${layer.value}）` : ''}`)
+
+const pct = (x: number) => `${Math.round(x * 10000) / 100}%`
+const style = computed(() => {
+  // 層別：平面左半、高架右半；同層並排 slot 均分（Prototype segHTML）
+  const g0 = props.item.level === 'elevated' ? 0.5 : 0
+  const g1 = props.item.level ? g0 + 0.5 : 1
+  const gw = (g1 - g0) / Math.max(1, props.item.slots)
+  const cx = g0 + (props.item.slot + 0.5) * gw
+  const wf = Math.round(gw * 60) / 100
+  const width = `calc(var(--ds-w-lane) * ${wf})`
+  return {
+    left: pct(cx),
+    top: pct(props.top),
+    ...(props.dot ? { width: `max(calc(var(--ds-h-seg-min) + var(--ds-space-3)), ${width})` } : { width, height: pct(props.height) }),
+  }
+})
 </script>
 
 <template>
   <button
     type="button"
-    :class="['seg', `cat-${meta.key}`, { 'seg--pt': point }]"
+    :class="['vseg', `cat-${meta.key}`, { dot, hl: highlighted, fresh: item.fresh }]"
     :style="style"
-    :title="label"
-    :aria-label="label"
-    :data-ev="event.id"
-    @click="emit('select', event.id)"
+    :title="aria"
+    :aria-label="aria"
+    :data-id="item.event.id"
+    @click="emit('select', item.event.id)"
   >
-    <AppIcon :name="meta.icon" />{{ layer }}
+    <span
+      v-if="label"
+      class="lt"
+    >{{ label }}</span>
+    <AppIcon
+      v-else-if="!item.level"
+      :name="meta.icon"
+    />
   </button>
 </template>
 
 <style scoped>
-.seg {
+.vseg {
   position: absolute;
-  height: 24px;
+  z-index: 3;
   border: 0;
-  border-radius: var(--ds-radius-seg);
+  padding: 0;
+  border-radius: var(--ds-radius-bar);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--ds-space-1);
   font-size: var(--ds-fs-2xs);
   font-weight: var(--ds-fw-bold);
-  padding: 0 var(--ds-space-2);
-  overflow: hidden;
-  min-width: 26px;
-  white-space: nowrap;
-  color: var(--ds-c-on-cat);
-}
-.seg--pt {
+  line-height: 1;
   transform: translateX(-50%);
-  border-radius: var(--ds-radius-card);
+  min-height: var(--ds-h-seg-min);
+  overflow: visible;
+  color: var(--ds-c-on-cat);
+  cursor: pointer;
 }
-.seg :deep(.icon) {
-  width: 16px;
-  height: 16px;
+/* 觸控目標放大（不影響外觀） */
+.vseg::after {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--ds-space-4));
+  right: calc(-1 * var(--ds-space-4));
+  top: 50%;
+  height: max(100%, 36px);
+  transform: translateY(-50%);
+}
+.vseg :deep(.icon) {
+  width: var(--ds-h-seg-min);
+  height: var(--ds-h-seg-min);
+}
+.vseg.dot {
+  border-radius: var(--ds-radius-round);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.vseg.hl {
+  outline: var(--ds-bw-flash) solid var(--accent);
+  outline-offset: 1px;
+  animation: vseg-glow var(--ds-dur-flash) ease-out 1;
+}
+.vseg.fresh {
+  animation: vseg-glow var(--ds-dur-new) ease-out 1;
+}
+@keyframes vseg-glow {
+  0% {
+    box-shadow:
+      0 0 0 4px var(--ds-glow),
+      0 0 12px 5px var(--ds-glow);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
 }
 .cat-acc {
   background: var(--c-acc);
