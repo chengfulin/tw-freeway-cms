@@ -95,6 +95,9 @@
 
 | 日期 | 範圍 | 結果 |
 |---|---|---|
+| 2026-12-14 | CR-01 驗收（sdd-feature-validator） | PASS：CR-01-1～3 共 3/3；live 國 1／2／3／5 以 0.3.0 與本版逐則比對，差異只有濱江街兩則（事件 `d61c20f908a9` 消失、eventId 改為 null），國 2／3／5 完全相同；產品碼與 14fe543 逐字相同；`uv run pytest` 485 passed、1 skipped；前端 682 passed |
+| 2026-12-14 | CR-01 審查（sdd-code-reviewer） | APPROVE（MUST-FIX 0、SHOULD-FIX 1：StoryBoard／revisions v9、v10 列缺欄，已補） |
+| — | 部署與 live 實機確認（S-02） | 待使用者部署後回報 |
 
 ## 決策紀錄
 

@@ -3,8 +3,7 @@
 與舊檔的差異（spec 偏離 D-5、D-6）：
 - 五類皆判讀位置，天候判得出里程者成為事件（D-5 c）。
 - 成為事件須：category ∈ 五類 ∧ where.highway＝看板所在國道 ∧ km_from 非 None ∧ ¬other_highway（D-5 e）
-  ∧ (¬place_only（D-5 d）∨ 004 R-01：壅塞類、命中單一「出口」（place_kind＝exit）且正規化後文字含「壅塞」)
-  ∧ (¬place_alias ∨ 004 R-05：施工類且正規化後文字無日期時間（has_datetime）)。
+  ∧ (¬place_only（D-5 d）∨ 004 R-01：壅塞類、命中單一「出口」（place_kind＝exit）且正規化後文字含「壅塞」)。
 - 其他看板訊息只出五類且非別條國道；旅行時間與宣導不出（D-6）。
 - D-5 j：國 1 看板訊息未寫層別（判讀 level 為 None）、事件里程區間與高架段（elevatedRanges）重疊者判為平面。
   不看看板本身是否高架：同一則「國1…」訊息在平面與高架看板上判讀結果相同，不因合併鍵含 level 而拆成兩筆。
@@ -18,7 +17,6 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
-import re
 from collections.abc import Hashable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -88,27 +86,6 @@ def is_exit_congestion(msg: BoardMessage) -> bool:
     )
 
 
-# 004 R-05 (d)：日期時間。時段「n-n」「n~n」「n至n」後緊接數字、小數或（可隔空白）K／k、公里、車道、線道、線者
-# 不算；lookahead 含 \d 防回溯（「18-22K」不得縮成「18-2」命中、「2-13車道」不得縮成「2-1」命中）。
-_RE_DATETIME = re.compile(
-    r"\d+\s*[日月時點]"
-    r"|\d+\s*/\s*\d+"
-    r"|\d+\s*:\s*\d+"
-    r"|\d+\s*(?:-|~|至)\s*\d+(?!\d|\.\d|\s*(?:[Kk]|公里|車道|線道|線))"
-    r"|今晚|今日|今天|今夜|今明|明日|明天|明晚|明起|後天|每日|每晚|夜間|深夜|凌晨|清晨|晚間|上午|下午|週末|預告"
-)
-
-
-def has_datetime(text: str) -> bool:
-    """004 R-05 (d)：norm_text 後的原文含日期時間（「即日起」單獨出現不算；「n號」不列入）。"""
-    return _RE_DATETIME.search(text) is not None
-
-
-def is_alias_work(msg: BoardMessage) -> bool:
-    """004 R-05 (a)(d)：別名定位的訊息須為施工類且無日期時間（interpret 不看類別，故在此把關）。"""
-    return msg.category == "work" and not has_datetime(msg.text)
-
-
 def is_event_candidate(msg: BoardMessage) -> bool:
     w = msg.where
     return (
@@ -118,7 +95,6 @@ def is_event_candidate(msg: BoardMessage) -> bool:
         and w.km_from is not None
         and w.km_to is not None
         and (not w.place_only or is_exit_congestion(msg))
-        and (not w.place_alias or is_alias_work(msg))
         and not w.other_highway
     )
 
