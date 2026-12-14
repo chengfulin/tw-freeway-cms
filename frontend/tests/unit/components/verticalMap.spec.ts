@@ -192,7 +192,7 @@ describe('OverlapLabel / LaneTrack', () => {
 describe('StripSegment', () => {
   const base = item('e9', 'accident', 'S', [[96, 96]], 'surface')
   const vItem: VItem = {
-    event: base.event, dir: 'S', side: 'L', level: 'surface', ta: 96, tb: 96,
+    event: base.event, dir: 'S', side: 'L', level: 'surface', laneLevel: 'surface', ta: 96, tb: 96,
     pieces: [{ ta: 96, tb: 96 }], row: 0, slot: 0, slots: 1, fresh: false,
   }
   it('renders a vertical bar with label text and emits select', async () => {
@@ -207,11 +207,65 @@ describe('StripSegment', () => {
     expect(w.emitted('select')).toEqual([['e9']])
   })
   it('dot has no height and shows an icon when no label', () => {
-    const w = mount(StripSegment, { props: { item: { ...vItem, level: null, event: { ...vItem.event, level: null } }, top: 0.5, height: 0, dot: true, label: null } })
+    const w = mount(StripSegment, { props: { item: { ...vItem, level: null, laneLevel: null, event: { ...vItem.event, level: null } }, top: 0.5, height: 0, dot: true, label: null } })
     expect(w.classes()).toContain('dot')
     expect(w.attributes('style')).not.toContain('height')
     expect(w.find('svg.icon').exists()).toBe(true)
     expect(w.attributes('aria-label')).toBe('事故 96K（A–B）')
+  })
+})
+
+// Cloud Run 實測缺陷（FR-018、FR-021）：國 1 北向 11→8K 同時有未分層（null）與高架看板（elevated）兩件壅塞，
+// 該段在 elevatedRanges（12.08–70.5K）外。null 原畫全寬被高架右半蓋住、點不到 → null 改畫左半（不加「平」字）。
+describe('StripSegment lane position when unlayered overlaps elevated', () => {
+  const h = syn([5, 8, 11, 14], [{ fromKm: 12.08, toKm: 70.5 }])
+  const axis = { kind: 'ic', lo: 5, hi: 14 } as const
+  /** 渲染後各事件色段的 [left%, 寬度係數] */
+  function segs(items: VerticalItem[]) {
+    const v = view({ hw: h, axis, lanes: ['N'], items })
+    const w = mount(VerticalMap, { props: { view: v }, slots: cardSlot })
+    const out: Record<string, { left: string; width: string; text: string }[]> = {}
+    for (const b of w.findAll('button.vseg')) {
+      const st = b.attributes('style') ?? ''
+      ;(out[b.attributes('data-id')!] ??= []).push({
+        left: /left: ([^;]+)/.exec(st)![1]!,
+        width: /width: ([^;]+)/.exec(st)![1]!,
+        text: b.text(),
+      })
+    }
+    return out
+  }
+  const nul = () => item('c8b16b6bbf04', 'congestion', 'N', [[11, 8]])
+  const ele = () => item('85c677d402c6', 'congestion', 'N', [[11, 8]], 'elevated')
+  it('null overlapping elevated: null in left half, elevated in right half, no horizontal overlap', () => {
+    const s = segs([nul(), ele()])
+    expect(s['c8b16b6bbf04']!.map((x) => x.left)).toEqual(['25%'])
+    expect(s['85c677d402c6']!.map((x) => x.left)).toEqual(['75%'])
+    // 各寬 lane×0.3、中心 25%／75%：左半 [10%,40%]、右半 [60%,90%] 不重疊
+    expect(s['c8b16b6bbf04']![0]!.width).toBe('calc(var(--ds-w-lane) * 0.3)')
+    expect(s['85c677d402c6']![0]!.width).toBe('calc(var(--ds-w-lane) * 0.3)')
+    // null 不加「平」；高架照舊「高」
+    expect(s['c8b16b6bbf04']![0]!.text).toBe('')
+    expect(s['85c677d402c6']![0]!.text).toBe('高')
+  })
+  it('null alone stays full width', () => {
+    const s = segs([nul()])
+    expect(s['c8b16b6bbf04']!.map((x) => [x.left, x.width])).toEqual([['50%', 'calc(var(--ds-w-lane) * 0.6)']])
+  })
+  it('null overlapping surface keeps current layout (null full width, surface left half)', () => {
+    const s = segs([nul(), item('s1', 'congestion', 'N', [[11, 8]], 'surface')])
+    expect(s['c8b16b6bbf04']!.map((x) => x.left)).toEqual(['50%'])
+    expect(s['s1']!.map((x) => x.left)).toEqual(['25%'])
+  })
+  it('elevated on the other direction does not move null', () => {
+    const v = view({ hw: h, axis, lanes: ['N', 'S'], items: [nul(), item('es', 'congestion', 'S', [[8, 11]], 'elevated')] })
+    const w = mount(VerticalMap, { props: { view: v }, slots: cardSlot })
+    expect(w.get('button.vseg[data-id="c8b16b6bbf04"]').attributes('style')).toContain('left: 50%')
+  })
+  it('card order unchanged: elevated card still after null (FR-001)', () => {
+    const v = view({ hw: h, axis, lanes: ['N'], items: [ele(), nul()] })
+    const w = mount(VerticalMap, { props: { view: v }, slots: cardSlot })
+    expect(w.findAll('article.tcard').map((e) => e.attributes('data-ev'))).toEqual(['c8b16b6bbf04', '85c677d402c6'])
   })
 })
 

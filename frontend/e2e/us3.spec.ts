@@ -674,6 +674,40 @@ test.describe('v7 vertical map (S3)', () => {
     await expect(vmap(page).locator('.vseg .lt')).toHaveText(['平', '平', '平', '平', '平', '高', '平', '高', '平'])
   })
 
+  // Cloud Run 實測缺陷（FR-018、FR-021）：國 1 北向 11→8K（elevatedRanges 外）同時有未分層與高架看板兩件壅塞。
+  // 未分層者原畫全寬、被高架右半色段（含 ::after 擴大點擊區）蓋住點不到；改為左半、高架右半，兩者各自可點。
+  test('FR-018 FR-021 unlayered and elevated jam on same span: both visible, each center hits itself, click flashes own card', async ({ page }) => {
+    const api = await ApiRoute.install(page)
+    const mk = (id: string, level: ApiEvent['level']): ApiEvent => ({
+      id, category: 'congestion', highway: '1', direction: 'N', level,
+      kmFrom: 11, kmTo: 8, nearFrom: '汐止', nearTo: '五堵',
+      segments: [{ kmFrom: 11, kmTo: 8, nearFrom: '汐止', nearTo: '五堵' }],
+      summary: '',
+      sources: [{ boardId: `CMS-N1-N-12-${id}`, boardDirection: 'N', boardLevel: level, boardKm: 12, text: '11至8壅塞' }],
+    })
+    api.addEvent(mk('c8b16b6bbf04', null)).addEvent(mk('85c677d402c6', 'elevated'))
+    await openRoute(page, `/route?hw=1&from=${enc('東湖')}&to=${enc('基隆端')}`)
+    const ids = ['c8b16b6bbf04', '85c677d402c6']
+    for (const id of ids) await expect(seg(page, id).first()).toBeVisible()
+    const boxes = await Promise.all(ids.map(async (id) => (await seg(page, id).first().boundingBox())!))
+    // 水平不重疊：未分層在左、高架在右
+    expect(boxes[0]!.x + boxes[0]!.width).toBeLessThanOrEqual(boxes[1]!.x)
+    // 各自中心點命中自己（不被另一段或其擴大點擊區攔截）
+    for (const [i, id] of ids.entries()) {
+      const b = boxes[i]!
+      const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest('.vseg')?.getAttribute('data-id') ?? null, [b.x + b.width / 2, b.y + b.height / 2])
+      expect(hit).toBe(id)
+    }
+    // 未分層不加「平」；高架照舊「高」
+    await expect(seg(page, ids[0]!).locator('.lt')).toHaveCount(0)
+    await expect(seg(page, ids[1]!).first().locator('.lt')).toHaveText('高')
+    // 點未分層色段中心 → 其卡片 flash，另一張不 flash
+    await page.mouse.click(boxes[0]!.x + boxes[0]!.width / 2, boxes[0]!.y + boxes[0]!.height / 2)
+    await expect(card(page, ids[0]!)).toHaveClass(/ev--flash/)
+    await expect(card(page, ids[1]!)).not.toHaveClass(/ev--flash/)
+    await expect(seg(page, ids[0]!).first()).toHaveClass(/\bhl\b/)
+  })
+
   test('US3-16 auto update inserts N1 mid-range with highlight background (S3-27, T047)', async ({ page }) => {
     const api = await ApiRoute.install(page)
     await openRoute(page, ROUTE_3S)

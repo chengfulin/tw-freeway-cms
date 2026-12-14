@@ -308,6 +308,45 @@ describe('色段片段（data-model §3.5，FR-018）', () => {
   })
 })
 
+// Cloud Run 實測缺陷（FR-018、FR-021）：未分層（null）與同側高架色段里程重疊時，null 改佔左半（版面層別 surface），
+// 與平面項共用左半 slot；層別字與排序仍依原 level。
+describe('未分層與高架重疊的版面層別（FR-018、FR-021）', () => {
+  const h = syn([5, 8, 11, 14], [{ fromKm: 12.08, toKm: 70.5 }])
+  const axis = { kind: 'ic', lo: 5, hi: 14 } as const
+  const all = (v: VerticalView) => intervals(v).flatMap((r) => [...r.cards.L, ...r.cards.R])
+  const lay = (v: VerticalView) => Object.fromEntries(all(v).map((it) => [it.event.id, [it.laneLevel, it.slot, it.slots]]))
+  it('null 與 elevated 重疊 → null 版面層別 surface；label 仍 null', () => {
+    const v = verticalLayout(input({ hw: h, axis, lanes: ['N'], items: [item('n', 'congestion', 'N', [[11, 8]]), item('e', 'congestion', 'N', [[11, 8]], 'elevated')] }))
+    expect(lay(v)).toEqual({ n: ['surface', 0, 1], e: ['elevated', 0, 1] })
+    expect(intervals(v).flatMap((r) => r.lanes.R!.pieces).map((p) => [p.item.event.id, p.label])).toContainEqual(['n', null])
+  })
+  it('無重疊、或只與 surface 重疊 → 維持 null；與他側高架重疊不算', () => {
+    const v = verticalLayout(input({
+      hw: h, axis, lanes: ['N', 'S'],
+      items: [item('n', 'congestion', 'N', [[11, 8]]), item('s', 'congestion', 'N', [[10, 9]], 'surface'), item('x', 'congestion', 'S', [[8, 11]], 'elevated')],
+    }))
+    expect(lay(v)).toEqual({ n: [null, 0, 1], s: ['surface', 0, 1], x: ['elevated', 0, 1] })
+  })
+  it('與左移 null 相連的 null 一併左移，並與平面項共用左半 slot', () => {
+    const v = verticalLayout(input({
+      hw: h, axis, lanes: ['N'],
+      items: [
+        item('e', 'congestion', 'N', [[11, 10]], 'elevated'),
+        item('n1', 'congestion', 'N', [[11, 9]]),
+        item('n2', 'accident', 'N', [[9.5, 6]]),
+        item('s', 'work', 'N', [[7, 6]], 'surface'),
+        item('far', 'weather', 'N', [[13, 13]]),
+      ],
+    }))
+    const l = lay(v)
+    expect(l['e']).toEqual(['elevated', 0, 1])
+    expect(l['far']).toEqual([null, 0, 1])
+    expect([l['n1']![0], l['n2']![0], l['s']![0]]).toEqual(['surface', 'surface', 'surface'])
+    expect(new Set([l['n1']![1], l['n2']![1]]).size).toBe(2) // n1、n2 重疊 → 不同 slot
+    expect(l['n2']![1]).not.toBe(l['s']![1]) // n2、s 重疊 → 不同 slot
+  })
+})
+
 describe('平面／高架重疊（D-5、FR-018）', () => {
   it('國 1 汐止→林口：標籤在第一個相交的非虛線區間，範圍取 elevatedRanges；子車道 split', () => {
     const v = verticalLayout(input({ hw: hw('1'), axis: { kind: 'ic', lo: 10.5, hi: 41.6 }, lanes: ['S'], items: fixtureItems('1', 'S', 10.5, 41.6) }))

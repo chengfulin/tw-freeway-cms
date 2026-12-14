@@ -87,6 +87,12 @@ export interface VItem {
   dir: Direction
   side: Side
   level: Level
+  /**
+   * 版面層別（色段橫向位置與 slot 分組用）：同 level，但 level 為 null 且與同側高架項里程重疊
+   * （或與這類 null 項相連重疊）者為 'surface'——畫在左半，避免被高架右半蓋住而點不到（FR-018、FR-021）。
+   * 層別字、aria、排序仍依 level。
+   */
+  laneLevel: Level
   /** 全部 pieces 的最小／最大 t */
   ta: T
   tb: T
@@ -234,7 +240,7 @@ function compareItems(a: VItem, b: VItem): number {
 function assignSlots(items: VItem[]): void {
   const groups = new Map<string, VItem[]>()
   for (const it of items) {
-    const g = `${it.side}|${it.level ?? ''}`
+    const g = `${it.side}|${it.laneLevel ?? ''}`
     const list = groups.get(g)
     if (list) list.push(it)
     else groups.set(g, [it])
@@ -259,6 +265,27 @@ function assignSlots(items: VItem[]): void {
       cend = Math.max(cend, it.tb)
     }
     close()
+  }
+}
+
+// 含端點相接：與 assignSlots（ta <= ends[s]）同一慣例；單點色點落在高架端點時若不左移會與色段端部重疊
+const touches = (a: VItem, b: VItem) => a.pieces.some((p) => b.pieces.some((q) => p.ta <= q.tb && q.ta <= p.tb))
+
+/** 未分層項與同側高架項重疊時改佔左半（版面層別 surface）；與之相連重疊的未分層項一併左移（FR-018、FR-021） */
+function assignLaneLevels(items: VItem[]): void {
+  let moved = true
+  while (moved) {
+    moved = false
+    for (const it of items) {
+      if (it.laneLevel !== null) continue
+      const hit = items.some(
+        (o) => o !== it && o.side === it.side && (o.level === 'elevated' || (o.level === null && o.laneLevel === 'surface')) && touches(it, o),
+      )
+      if (hit) {
+        it.laneLevel = 'surface'
+        moved = true
+      }
+    }
   }
 }
 
@@ -335,6 +362,7 @@ export function verticalLayout(input: VerticalInput): VerticalView {
       dir: x.dir,
       side: sideOf(x.dir),
       level: x.event.level,
+      laneLevel: x.event.level,
       ta,
       tb,
       pieces,
@@ -345,6 +373,7 @@ export function verticalLayout(input: VerticalInput): VerticalView {
     })
   }
   items.sort(compareItems)
+  assignLaneLevels(items)
   assignSlots(items)
 
   // 事件相鄰（逐段，§3.4）

@@ -231,3 +231,8 @@ interface ResultUiState {
 - **雙向同 id 卡片（FR-021）**：不改 `select` emit 契約、不分側。同 id 兩張卡皆展開並 flash、同 id 色段皆 `hl`（同 Prototype `focusCard` 對同 id 色段全亮）；捲動只在「第一張未完整在視窗內（`top<0` 或 `bottom>innerHeight`）的卡片」存在時對它 `scrollIntoView`，全部已入鏡則不捲。`useResultUi` 的 `zone` 參數維持不傳。
 - **主資料與 status 的發送順序（T050 實作）**：「重試」與「手動重新整理」時主資料 `reload()` 與 status 請求**同時發出**（主資料先發），兩者都成功才套用 status；主資料失敗即整次視同失敗、不套用 status。效果等同 §4「先重載主資料再取 status」，差別僅在 status 請求仍會送出（保留 `updateCycle.spec.ts`「更新中／載入中忽略觸發」既有案例的前提）。
 - **AC-U4「距離相同」的判定（PR #4 review 後確認）**：`nearestBeyond` 以 0.1 公里整數化後相等視為同距，再依類別優先序取件；與畫面顯示的距離精度一致。改為原始值相等才比類別序需另開 CR。
+
+### Cloud Run 實測修正（2026-12-14，FR-018、FR-021）
+
+- **`VItem.laneLevel`（版面層別）**：決定色段落在子車道左半或右半，以及 slot 分組；初值等於 `level`。`level` 為 null 的項目與**同側** `elevated` 項目在里程上重疊（含端點相接，與 `assignSlots` 慣例一致；單點色點落在高架端點時才不會與色段端部重疊）時，`laneLevel` 設為 `'surface'`（畫在左半），與已左移者相連重疊的 null 一併左移（`assignLaneLevels`）。層別字（「平」「高」）、aria 文字、無層別時的圖示、卡片排序（FR-001）與雙向 <960px 不標字（FR-018）仍依原 `level`，所以 null 項目不標「平」。
+- **來由**：live 資料國 1 北向 11→8K 同時有未分層（平面看板、原文無層別）與高架（高架看板「11至8壅塞」）兩件壅塞，該段在 API `elevatedRanges`（12.08–70.5K）之外、車道不拆子道；改前未分層者畫成全寬、被右半的高架色段蓋住，中心點點不到。fixture 無此組合，版面與 Prototype 比對截圖不變。
