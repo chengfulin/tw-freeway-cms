@@ -60,12 +60,19 @@ export function kmRangeError(hw: Highway): string {
   return `超出${hw.label}里程範圍（${num1(hw.minKm)}–${num1(hw.maxKm)}K）`
 }
 
-/** 最近的交流道名稱（FR-028；等距取里程較小者）；無交流道為 null。 */
+/** 里程 → 0.1 公里整數（避免浮點相減使等距判斷失準，如 |14.9−22.6| ≠ |30.3−22.6|）。 */
+const tenths = (km: number): number => Math.round(km * 10)
+
+/**
+ * 最近的交流道名稱（001 FR-028、003 FR-007）：以 0.1 公里整數比絕對距離；候選含系統交流道與國道端點；
+ * 等距取里程較小者（升冪＋嚴格 `<`）。無交流道為 null。
+ */
 export function nearestInterchange(hw: Highway, km: number): string | null {
+  const t = tenths(km)
   let best: string | null = null
   let bestD = Infinity
   for (const x of [...hw.interchanges].sort((p, q) => p.km - q.km)) {
-    const d = Math.abs(x.km - km)
+    const d = Math.abs(tenths(x.km) - t)
     if (d < bestD) {
       bestD = d
       best = x.name

@@ -157,15 +157,15 @@ description: "Task list for 003-vertical-mileage-v7（需求來源升版 v7：�
 
 ### Tests for User Story 4（先寫、先失敗）
 
-- [ ] T052 [P] [US4] 單元測試 `frontend/tests/unit/queryStore.spec.ts`（data-model §6 表逐列）：`resetForRouteQuery()` 只重設 ic 子模式（`mode='ic'`、國道＝判定國道或空、起迄空、`both=false`），km 子模式國道／方向／起迄／`touchedA/B` **不變**（改寫原 FR-035 斷言，001 FR-035 改版取代）；`setKmHighway` 清空方向、起迄、`touched=false`；`setMode` 不變；`setKmA/B` 只改值；`restoreQuery` lastQuery 為 km 時還原且 `touched=false`、為 ic 時 km 不變
-- [ ] T053 [P] [US4] 單元測試 `frontend/tests/unit/km.spec.ts` 補 FR-005（超出優先於起迄相同，70／70 提示「里程超出範圍，請修正」）、FR-007（絕對距離、等距取里程較小者、候選含系統交流道與端點「基隆端」「南港系統」）、FR-008（0 與 54.2 在範圍內、54.3 超出）、FR-009（7 字元上限、「1.2.3」→「1.2」、只有「.」視為未填）、12.345 截為 12.3
-- [ ] T054 [US4] 改寫 `frontend/e2e/us4.spec.ts`（R-8 行號：類別優先序 `57,125`、橫向示意 `59-60`；遵守 E2E 改寫守則）：AC-04（S1-16、S3-26 結果頁 15–30K）、AC-05（S1-13 錯誤與國 5 範圍、查詢不可按）〔回歸〕強度不變。FR-006（〔回歸〕001 FR-025～FR-029）由既有案例守住、不另寫：`frontend/e2e/us4.spec.ts:90`（方向選項、sanitize、最近交流道、提示序列）、`:128`（換國道清空）；`frontend/tests/unit/km.spec.ts` `sanitizeKm (FR-026)`、`guidance text sequence (FR-025, FR-027, FR-029)`、`direction options (FR-025)`、`queryStore km fields`（換國道清空）
-- [ ] T055 [P] [US4] 新增 v7 情境於 `frontend/e2e/us4.spec.ts`：AC-P1（S1-12）、AC-P2（S1-13「超出國道 5 號里程範圍（0–54.2K）」）、AC-P3、AC-P4、AC-P5（S1-14）、AC-P6（S1-15，含「最近交流道：坪林」與不顯示「起迄里程需不同」）、AC-P7（S1-20 子模式切換與「改用路段查詢」後里程值與紅框仍在）、AC-P8（S1-08 換國道 5→3→5 重置）、AC-P9（S1-22 修改查詢還原 30／15 無紅框；反向 ic 條件還原後里程欄不變）；US4 情境 12～16（12.345→12.3＋「最近交流道：坪林」；0／54.2 可查、54.3 紅框；「1.2.3」→「1.2」、>7 字元不接受、「.」視為未填；等距取小；「改用路段查詢」帶入國 3 後切回里程子模式國道／方向／里程／紅框不變，S1-19）
+- [X] T052 [P] [US4] 單元測試 `frontend/tests/unit/queryStore.spec.ts`（data-model §6 表逐列）：`resetForRouteQuery()` 只重設 ic 子模式（`mode='ic'`、國道＝判定國道或空、起迄空、`both=false`），km 子模式國道／方向／起迄／`touchedA/B` **不變**（改寫原 FR-035 斷言，001 FR-035 改版取代）；`setKmHighway` 清空方向、起迄、`touched=false`；`setMode` 不變；`setKmA/B` 只改值；`restoreQuery` lastQuery 為 km 時還原且 `touched=false`、為 ic 時 km 不變
+- [X] T053 [P] [US4] 單元測試 `frontend/tests/unit/km.spec.ts` 補 FR-005（超出優先於起迄相同，70／70 提示「里程超出範圍，請修正」）、FR-007（絕對距離、等距取里程較小者、候選含系統交流道與端點「基隆端」「南港系統」）、FR-008（0 與 54.2 在範圍內、54.3 超出）、FR-009（7 字元上限、「1.2.3」→「1.2」、只有「.」視為未填）、12.345 截為 12.3
+- [X] T054 [US4] 改寫 `frontend/e2e/us4.spec.ts`（R-8 行號：類別優先序 `57,125`、橫向示意 `59-60`；遵守 E2E 改寫守則）：AC-04（S1-16、S3-26 結果頁 15–30K）、AC-05（S1-13 錯誤與國 5 範圍、查詢不可按）〔回歸〕強度不變。FR-006（〔回歸〕001 FR-025～FR-029）由既有案例守住、不另寫：`frontend/e2e/us4.spec.ts:90`（方向選項、sanitize、最近交流道、提示序列）、`:128`（換國道清空）；`frontend/tests/unit/km.spec.ts` `sanitizeKm (FR-026)`、`guidance text sequence (FR-025, FR-027, FR-029)`、`direction options (FR-025)`、`queryStore km fields`（換國道清空）
+- [X] T055 [P] [US4] 新增 v7 情境於 `frontend/e2e/us4.spec.ts`：AC-P1（S1-12）、AC-P2（S1-13「超出國道 5 號里程範圍（0–54.2K）」）、AC-P3、AC-P4、AC-P5（S1-14）、AC-P6（S1-15，含「最近交流道：坪林」與不顯示「起迄里程需不同」）、AC-P7（S1-20 子模式切換與「改用路段查詢」後里程值與紅框仍在）、AC-P8（S1-08 換國道 5→3→5 重置）、AC-P9（S1-22 修改查詢還原 30／15 無紅框；反向 ic 條件還原後里程欄不變）；US4 情境 12～16（12.345→12.3＋「最近交流道：坪林」；0／54.2 可查、54.3 紅框；「1.2.3」→「1.2」、>7 字元不接受、「.」視為未填；等距取小；「改用路段查詢」帶入國 3 後切回里程子模式國道／方向／里程／紅框不變，S1-19）
 
 ### Implementation for User Story 4
 
-- [ ] T056 [US4] `frontend/src/stores/query.ts:192-199` `resetForRouteQuery()` 移除 `resetKm()` 並更新註解（FR-004，research R-6）；`frontend/src/stores/locate.ts:241` 呼叫端註解同步；確認 `HomeRouteView.vue:294-307` 紅框與 `km.ts:87` 判定不需改（已符合）
-- [ ] T057 [US4] 若 T053／T055 揭露 FR-005～FR-009 與現況不符（research R-6 判定已符合），於 `frontend/src/domain/km.ts`、`frontend/src/components/KmInput.vue`、`frontend/src/views/HomeRouteView.vue` 修正；否則本任務以「只補測試」結案並在任務旁註記
+- [X] T056 [US4] `frontend/src/stores/query.ts:192-199` `resetForRouteQuery()` 移除 `resetKm()` 並更新註解（FR-004，research R-6）；`frontend/src/stores/locate.ts:241` 呼叫端註解同步；確認 `HomeRouteView.vue:294-307` 紅框與 `km.ts:87` 判定不需改（已符合）
+- [X] T057 [US4] 若 T053／T055 揭露 FR-005～FR-009 與現況不符（research R-6 判定已符合），於 `frontend/src/domain/km.ts`、`frontend/src/components/KmInput.vue`、`frontend/src/views/HomeRouteView.vue` 修正；否則本任務以「只補測試」結案並在任務旁註記
 
 **Checkpoint**: `npx playwright test e2e/us4.spec.ts` 與 `npm run test` 全綠。
 
