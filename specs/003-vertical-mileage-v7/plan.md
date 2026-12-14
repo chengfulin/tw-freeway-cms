@@ -99,7 +99,7 @@ frontend/
 │   │   ├── eventDiff.ts                # fresh 傳入 verticalLayout（S3-27）
 │   │   └── summary.ts                  # 只確認不讀卡片欄順序（FR-032）
 │   ├── composables/
-│   │   ├── useEventCards.ts            # 擴充為結果頁展開狀態（卡片、foldOpen、boardsOpen）
+│   │   ├── useResultUi.ts              # 原 useEventCards.ts，擴充為結果頁展開狀態（卡片、foldOpen、boardsOpen）；PR #4 review 後改名
 │   │   └── useScrollAnchor.ts          # 新：錨點 capture／restore（FR-022）
 │   ├── components/
 │   │   ├── VerticalMap.vue、VerticalNodeRow.vue、VerticalIntervalRow.vue、LaneTrack.vue、

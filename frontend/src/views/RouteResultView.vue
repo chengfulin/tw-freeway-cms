@@ -45,7 +45,7 @@ import ResultHeader from '@/components/ResultHeader.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
 import VerticalMap from '@/components/VerticalMap.vue'
 import VerticalSkeleton from '@/components/VerticalSkeleton.vue'
-import { bannerText, useResultUi } from '@/composables/useEventCards'
+import { useResultUi } from '@/composables/useResultUi'
 import { useScrollAnchor } from '@/composables/useScrollAnchor'
 import { useUpdateCycle, type UpdateResult } from '@/composables/useUpdateCycle'
 import { autoSpeakText, displayedSummary, nextAnnounce, type AnnounceEvent } from '@/domain/autoSpeak'
@@ -57,7 +57,7 @@ import {
   favoriteLabel,
 } from '@/domain/favorites'
 import { ROUTE_EMPTY_TEXT } from '@/domain/filter'
-import { dataTimeText, directionLabel } from '@/domain/format'
+import { bannerText, dataTimeText, directionLabel } from '@/domain/format'
 import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
 import { isValidRouteQuery, routeLabel, routeQueryFromParams, routeSummaryInput, routeView } from '@/domain/route'
 import { composeSummary } from '@/domain/summary'
@@ -198,23 +198,18 @@ function selectSegment(id: string): void {
   void cards.select(id)
 }
 
-/** 視野維持（research R-4）：改資料前 capture、改後 restore */
+/** 視野維持（research R-4）：改資料前 capture、改後 restore（anchor.keep） */
 const anchor = useScrollAnchor({ root: () => resultEl.value })
-function keepView(change: () => void): void {
-  anchor.capture()
-  change()
-  void anchor.restore()
-}
 /** 點摺疊列：加入該列全部名稱（FR-017 就地展開） */
 function unfold(names: string[]): void {
-  keepView(() => cards.openFold(names))
+  void anchor.keep(() => cards.openFold(names))
 }
 /** 類別篩選切換、全取消時「全選」（FR-022） */
 function toggleCategory(c: Category): void {
-  keepView(() => prefs.toggleCategory(c))
+  void anchor.keep(() => prefs.toggleCategory(c))
 }
 function selectAllCategories(): void {
-  keepView(() => prefs.selectAll())
+  void anchor.keep(() => prefs.selectAll())
 }
 
 /** 視窗寬 ≥ BREAKPOINTS.wide（960px）；不支援 matchMedia 的環境視為寬螢幕（標字）。 */
@@ -436,6 +431,7 @@ function saveFavorite(name: string): void {
         </VerticalMap>
         <BoardMessageList
           v-model:open="boardsOpen"
+          data-anc="r-messages"
           :messages="boardMessages"
           :short-label="view.shortLabel"
         />

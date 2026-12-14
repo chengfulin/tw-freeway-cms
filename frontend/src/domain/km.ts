@@ -6,7 +6,7 @@
  * - 最近交流道對照（FR-028）。
  * - 引導文字依序：請先選擇國道 → 請選擇方向 → 請填入起點與終點里程 → 里程超出範圍，請修正 → 起迄里程需不同（FR-025、FR-027、FR-029）。
  */
-import { directionLabel, num1, round1 } from './format'
+import { directionLabel, num1, round1, tenths } from './format'
 import type { KmRouteQuery } from './route'
 import type { Direction, Highway, HighwayId } from './types'
 
@@ -59,9 +59,6 @@ export function kmInRange(hw: Highway, km: number): boolean {
 export function kmRangeError(hw: Highway): string {
   return `超出${hw.label}里程範圍（${num1(hw.minKm)}–${num1(hw.maxKm)}K）`
 }
-
-/** 里程 → 0.1 公里整數（避免浮點相減使等距判斷失準，如 |14.9−22.6| ≠ |30.3−22.6|）。 */
-const tenths = (km: number): number => Math.round(km * 10)
 
 /**
  * 最近的交流道名稱（001 FR-028、003 FR-007）：以 0.1 公里整數比絕對距離；候選含系統交流道與國道端點；

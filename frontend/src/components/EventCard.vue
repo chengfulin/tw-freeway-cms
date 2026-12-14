@@ -7,6 +7,7 @@
 // fresh：自動更新新出現的事件，底色提示 --ds-dur-new 後淡出（FR-017）——新事件以新的 key 掛載，動畫只播一次。
 // flashKey：點示意色段聯動（FR-021）——每次遞增即重播一次高亮（--hl-bg 底色＋外框；切 class 並強制 reflow 以重播動畫）；
 // 外框寬與時長取 token --ds-bw-flash／--ds-dur-flash，與 fresh 同時存在時的動畫合併見 <style>。
+// data-anc="ev-<id>"：捲動錨點（useScrollAnchor；FR-022）——視窗頂端落在卡片上時以該卡維持視野（比照 Prototype）。
 import { computed, nextTick, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import CategoryBadge from './CategoryBadge.vue'
@@ -77,6 +78,7 @@ const sources = computed(() =>
     ref="root"
     :class="['ev', `ev--${meta.key}`, `ev--${variant}`, { open, dual: !!dirTag, 'ev--fresh': fresh, 'ev--flash': flashing }]"
     :data-ev="event.id"
+    :data-anc="`ev-${event.id}`"
     @animationend="onAnimationEnd"
   >
     <div class="ev-h">

@@ -173,7 +173,7 @@ interface ResultUiState {
 | **重新查詢**：按查詢、點常用路段、按重試 | 清空 | 清空 | false |
 | 離開結果頁（含修改查詢、結束前方路況、切分頁） | 清空 | 清空 | false |
 
-- 擁有者：`composables/useEventCards.ts` 擴充為 `useResultUi()`（沿用 0.2.0 `retainIds`、`reset()` 呼叫點：`RouteResultView.vue:113`、`AheadResultView.vue` 對應處）。
+- 擁有者：`composables/useResultUi.ts`（原 `useEventCards.ts` 擴充而來，PR #4 review 後改名）匯出 `useResultUi()`（沿用 0.2.0 `retainIds`、`reset()` 呼叫點：`RouteResultView.vue:113`、`AheadResultView.vue` 對應處）。
 - **主資料取不到（FR-039、G-4）**：結果頁需 `masterData.highway(hw)`；`resultState.kind === 'loading'` 時若主資料失敗 → 轉 `error`；`error` 下「重試」先 `masterData.reload()` 再取 status。`ready` 後主資料重載失敗 → 沿用上次的 `Highway` 與示意，依更新失敗標示（`failedSince ??= now`）。
 
 ## 5. 收藏 schema 版本與遷移（FR-038）
@@ -230,3 +230,4 @@ interface ResultUiState {
 - **主資料重載時機（FR-039、G-4、US3 #21）**：僅在使用者按「重新整理」（手動）時一併強制重抓交流道主資料；自動更新不重抓（後端 24h 快取）。重抓失敗時**不**改 `highwaysStatus`、**不**清 `highways`（首頁不受影響），整次手動更新視同失敗：事件與示意沿用上次，顯示「更新失敗，顯示 n 分鐘前的資料」，不得出現「新事件＋失敗橫幅」的混合狀態。
 - **雙向同 id 卡片（FR-021）**：不改 `select` emit 契約、不分側。同 id 兩張卡皆展開並 flash、同 id 色段皆 `hl`（同 Prototype `focusCard` 對同 id 色段全亮）；捲動只在「第一張未完整在視窗內（`top<0` 或 `bottom>innerHeight`）的卡片」存在時對它 `scrollIntoView`，全部已入鏡則不捲。`useResultUi` 的 `zone` 參數維持不傳。
 - **主資料與 status 的發送順序（T050 實作）**：「重試」與「手動重新整理」時主資料 `reload()` 與 status 請求**同時發出**（主資料先發），兩者都成功才套用 status；主資料失敗即整次視同失敗、不套用 status。效果等同 §4「先重載主資料再取 status」，差別僅在 status 請求仍會送出（保留 `updateCycle.spec.ts`「更新中／載入中忽略觸發」既有案例的前提）。
+- **AC-U4「距離相同」的判定（PR #4 review 後確認）**：`nearestBeyond` 以 0.1 公里整數化後相等視為同距，再依類別優先序取件；與畫面顯示的距離精度一致。改為原始值相等才比類別序需另開 CR。

@@ -32,3 +32,13 @@
 7. **E2E 偶發失敗已改為確定性等待**（測試碼修正，產品行為未改）：
    - us2 AC-P16（定位中切換分頁取消）：原寫法讓真實 1500 ms 取位延遲和操作速度賽跑，而且沒等「路段查詢」導向完成就點回「前方路況」。改用 Playwright `page.clock` 暫停頁面計時器，確認已發出取位後才切分頁，再以 `runFor` 推進 3.5 s。
    - us2 AC-S3（連續兩次離道）、AC-S2、AC-P18，以及 compare S4-10：重新定位的結果（標題、定位失敗橫幅）在路況取數完成前就會出現，而下一次 60 s 計時要等取數完成才重新起算。原寫法在取數完成前就推進 FakeClock，偶爾觸發不了下一次更新。改為先等「更新中」消失（`updateSettled`）再推進。compare S4-10 原本約 1/10 失敗，修正後連跑 5 次全數通過。
+8. **AC-U4「距離相同」以 0.1 公里判定**（PR #4 code review 後確認）：更前方候選的距離先四捨五入到 0.1 公里再比較，相等時依類別優先序取件。前方模式的目前位置是連續值，所以實際 1.04 與 0.96 公里會視為同距；這與畫面顯示的距離（「前方 1.0 公里」）一致，故維持。若 SA 要改為「原始距離完全相等才比類別序」，另開 CR。
+
+## PR #4 code review 後續建議（未在本次處理）
+
+| 項目 | 說明 | 建議 |
+|---|---|---|
+| FR-021 重複 Tab 停駐點 | 多段事件、或一段跨越多列時，會拆成多個可聚焦的 `button.vseg`，aria-label 相同；功能符合，但鍵盤使用者要按多次 Tab 才能離開同一事件 | 需要設計決策（只讓第一段可聚焦，或採 roving tabindex），另開 CR |
+| VerticalMap 改寫 EventCard 內部樣式 | `VerticalMap.vue` 以非 scoped 樣式改 EventCard 內部 class（窄螢幕精簡樣式） | 改用 EventCard variant 或 CSS 變數，屬重構 |
+| props 逐層轉手 | `highlighted`、`@select` 從 VerticalMap 經各列元件、LaneTrack 轉到 StripSegment；`mode` 判斷重複 | 以 provide/inject 或共用 `cols(mode)` 收斂，屬重構 |
+| 命名與拆檔 | `route.ts` `stripSegments`（示意條已移除）、`vertical.ts` 的 `T`／`VNode`（與 Vue 型別撞名）、`masterData.reload` 與 `loadHighways` 重複、`e2e/helpers/screens.ts` 2095 行 | 重構時一併處理 |

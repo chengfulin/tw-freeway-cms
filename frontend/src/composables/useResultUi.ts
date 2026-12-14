@@ -1,6 +1,6 @@
 /**
  * 結果頁展開狀態 ResultUiState（003 T017；data-model §4；FR-017、FR-025、FR-026）
- * ——RouteResultView 與 AheadResultView 共用（0.2.0 useEventCards 擴充而來）。
+ * ——RouteResultView 與 AheadResultView 共用（0.2.0 useEventCards 擴充而來，PR review 改名為 useResultUi）。
  *
  * 保留／重設（data-model §4）：自動更新、手動重新整理（成功或失敗）、類別篩選、前方距離切換皆保留三項
  * （expandedCards 只去掉已消失事件）；重新查詢（按查詢、點常用路段、按重試）由呼叫端 reset()，
@@ -12,17 +12,14 @@
  * - highlighted：最近一次點色段的卡 id（高亮由 flashKey 控制播放）。
  * - fresh：自動更新新出現的事件（底色提示，FR-017），取自 resultStore.freshIds。
  * - flash：點示意條色段 → 展開並高亮對應卡；seq 遞增讓同一張卡再點也重播。
- *   zone 為選用的分區鍵，傳入時高亮只限該區的同 id 卡；003 結果頁一律不傳（雙向同 id 兩張卡皆展開並 flash，
- *   data-model「US3 實作決策」）。
+ *   高亮不分區：雙向同 id 兩張卡皆展開並 flash（data-model「US3 實作決策」）。
  * - 捲動（003 T044，FR-021）：nextTick 後取 root 內符合 cardSelector 的卡，只對「第一張未完整在視窗內
  *   （rect.top < 0 或 rect.bottom > innerHeight）」的卡 scrollIntoView；全部已入鏡則不捲。
- * - bannerText：資料狀態橫幅文案（FR-011／FR-042）。
  *
  * 捲動目標由呼叫端以 cardSelector 決定（各頁 DOM 結構不同），composable 只在 nextTick 後查詢 root 內的元素。
  */
 import { computed, nextTick, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue'
 import { retainIds, toggleId, withId } from '@/domain/eventDiff'
-import type { BannerInfo } from '@/domain/resultMachine'
 import type { ApiEvent } from '@/domain/types'
 
 export interface UseResultUiOptions {
@@ -31,7 +28,7 @@ export interface UseResultUiOptions {
   /** 自動更新新出現的事件 id */
   freshIds: () => readonly string[]
   /** 高亮後要捲動到的卡片 selector（於 root 內查詢）；id 已 CSS.escape */
-  cardSelector: (escapedId: string, zone: string | undefined) => string
+  cardSelector: (escapedId: string) => string
 }
 
 export interface ResultUi {
@@ -44,17 +41,13 @@ export interface ResultUi {
   root: Ref<HTMLElement | null>
   toggle: (id: string) => void
   /** 點色段：展開＋高亮；卡片未完整在視窗內才捲動 */
-  select: (id: string, zone?: string) => Promise<void>
+  select: (id: string) => Promise<void>
   /** EventCard 的 flashKey：不是目前高亮的卡回 0 */
-  flashKey: (id: string, zone?: string) => number
+  flashKey: (id: string) => number
   /** 點摺疊列：加入該列全部交流道名稱 */
   openFold: (names: readonly string[]) => void
   /** 重新查詢（按查詢、點常用路段、按重試）：清空展開、摺疊、高亮，boardsOpen=false */
   reset: () => void
-}
-
-export function bannerText(b: BannerInfo): string {
-  return b.tone === 'fail' ? `更新失敗，顯示 ${b.minutes} 分鐘前的資料` : '資料可能過舊'
 }
 
 /** 卡片未完整在視窗內（上緣在視窗上方或下緣超出視窗下緣）——FR-021 只在此時捲動 */
@@ -67,7 +60,7 @@ export function useResultUi(opts: UseResultUiOptions): ResultUi {
   const expanded = shallowRef<Set<string>>(new Set())
   const foldOpen = shallowRef<Set<string>>(new Set())
   const boardsOpen = ref(false)
-  const flash = ref<{ id: string; zone: string | undefined; seq: number } | null>(null)
+  const flash = ref<{ id: string; seq: number } | null>(null)
   let flashSeq = 0
   const root = ref<HTMLElement | null>(null)
 
@@ -82,18 +75,18 @@ export function useResultUi(opts: UseResultUiOptions): ResultUi {
     expanded.value = toggleId(expanded.value, id)
   }
 
-  async function select(id: string, zone?: string): Promise<void> {
+  async function select(id: string): Promise<void> {
     expanded.value = withId(expanded.value, id)
-    flash.value = { id, zone, seq: ++flashSeq }
+    flash.value = { id, seq: ++flashSeq }
     await nextTick()
-    const cards = root.value?.querySelectorAll<HTMLElement>(opts.cardSelector(CSS.escape(id), zone)) ?? []
+    const cards = root.value?.querySelectorAll<HTMLElement>(opts.cardSelector(CSS.escape(id))) ?? []
     const target = Array.from(cards).find(notFullyInView)
     target?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
   }
 
-  function flashKey(id: string, zone?: string): number {
+  function flashKey(id: string): number {
     const f = flash.value
-    return f && f.id === id && f.zone === zone ? f.seq : 0
+    return f && f.id === id ? f.seq : 0
   }
 
   function openFold(names: readonly string[]): void {

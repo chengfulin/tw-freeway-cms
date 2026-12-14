@@ -40,7 +40,7 @@ import ResultHeader from '@/components/ResultHeader.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
 import VerticalMap from '@/components/VerticalMap.vue'
 import VerticalSkeleton from '@/components/VerticalSkeleton.vue'
-import { bannerText, useResultUi } from '@/composables/useEventCards'
+import { useResultUi } from '@/composables/useResultUi'
 import { useScrollAnchor } from '@/composables/useScrollAnchor'
 import { useUpdateCycle, type UpdateResult } from '@/composables/useUpdateCycle'
 import {
@@ -53,7 +53,7 @@ import {
 } from '@/domain/ahead'
 import { autoSpeakText, displayedSummary, nextAnnounce, type AnnounceEvent } from '@/domain/autoSpeak'
 import { ROUTE_EMPTY_TEXT } from '@/domain/filter'
-import { dataTimeText } from '@/domain/format'
+import { bannerText, dataTimeText } from '@/domain/format'
 import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
 import { composeSummary } from '@/domain/summary'
 import { verticalLayout, type VerticalView } from '@/domain/vertical'
@@ -178,23 +178,18 @@ function selectSegment(id: string): void {
   void cards.select(id)
 }
 
-/** 視野維持（research R-4）：改資料前 capture、改後 restore */
+/** 視野維持（research R-4）：改資料前 capture、改後 restore（anchor.keep） */
 const anchor = useScrollAnchor({ root: () => resultEl.value })
-function keepView(change: () => void): void {
-  anchor.capture()
-  change()
-  void anchor.restore()
-}
 /** 點摺疊列：加入該列全部名稱（FR-017 就地展開） */
 function unfold(names: string[]): void {
-  keepView(() => cards.openFold(names))
+  void anchor.keep(() => cards.openFold(names))
 }
 /** 類別篩選切換、全取消時「全選」（FR-022） */
 function toggleCategory(c: Category): void {
-  keepView(() => prefs.toggleCategory(c))
+  void anchor.keep(() => prefs.toggleCategory(c))
 }
 function selectAllCategories(): void {
-  keepView(() => prefs.selectAll())
+  void anchor.keep(() => prefs.selectAll())
 }
 
 /** 縱向示意檢視模型（data-model §3；前方模式單向，narrowDual 恆為 false） */
@@ -234,7 +229,7 @@ function toggleBroadcast(): void {
 
 /** 前方距離切換（FR-022） */
 function setAheadKm(km: AheadKm): void {
-  keepView(() => prefs.setAheadKm(km))
+  void anchor.keep(() => prefs.setAheadKm(km))
 }
 
 function end(): void {
@@ -372,6 +367,7 @@ function retry(): void {
           v-if="view.beyond"
           class="ahead"
           data-region="ahead-beyond"
+          data-anc="r-beyond"
         >
           <h4>更前方</h4>
           <EventCard
@@ -386,11 +382,13 @@ function retry(): void {
         </section>
         <BoardMessageList
           v-model:open="boardsOpen"
+          data-anc="r-messages"
           :messages="view.messages"
           :short-label="view.shortLabel"
         />
         <PassedList
           v-if="view.passed.length"
+          data-anc="r-passed"
           :items="view.passed"
           :short-label="view.shortLabel"
         />

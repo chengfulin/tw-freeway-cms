@@ -6,6 +6,7 @@
  * - 空狀態種類：全取消 → noneSelected；主範圍無事件 → noEvents；有事件但全屬未選類別 → filtered（各區分別判斷）。
  */
 import { CATS } from './categoryMeta'
+import { tenths } from './format'
 import type { Category } from './types'
 
 /** 空狀態種類（FR-041、FR-044）；有可見事件時 null。 */
@@ -49,7 +50,6 @@ export function nearestBeyond<T extends Categorized & { distance: number }>(
   afterKm: number,
   withinKm: number,
 ): T | null {
-  const tenth = (km: number) => Math.round(km * 10)
   let best: T | null = null
   for (const e of candidates) {
     if (e.distance > afterKm && e.distance <= withinKm && selected.has(e.category)) {
@@ -57,7 +57,7 @@ export function nearestBeyond<T extends Categorized & { distance: number }>(
         best = e
         continue
       }
-      const d = tenth(e.distance) - tenth(best.distance)
+      const d = tenths(e.distance) - tenths(best.distance)
       if (d < 0 || (d === 0 && CATS.indexOf(e.category) < CATS.indexOf(best.category))) best = e
     }
   }

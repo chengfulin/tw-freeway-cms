@@ -7,7 +7,7 @@
  */
 import { CATS } from './categoryMeta'
 import { ROUTE_EMPTY_TEXT, type ZoneEmpty } from './filter'
-import { directionLabel, num1, round1 } from './format'
+import { directionLabel, num1, round1, tenths } from './format'
 import { nearestInterchange } from './km'
 import type { ZoneEvent } from './route'
 import type { Direction, Highway, HighwayId, Level } from './types'
@@ -23,7 +23,7 @@ export type Side = 'L' | 'R'
 
 /** 里程 → 座標（0.1K 整數化；國 2 取負，0K 不出現 -0） */
 export function tOf(hw: HighwayId, km: number): T {
-  const r = Math.round(km * 10) / 10
+  const r = round1(km)
   return (hw === '2' ? -r : r) || 0
 }
 
@@ -177,8 +177,6 @@ function overlapText(fromKm: number, toKm: number): string {
 }
 
 /* ---------------- 節點（§3.2） ---------------- */
-
-const tenths = (km: number) => Math.round(km * 10)
 
 function axisRange(axis: VerticalAxis): [number, number] {
   if (axis.kind === 'ahead') return [Math.min(axis.meKm, axis.endKm), Math.max(axis.meKm, axis.endKm)]

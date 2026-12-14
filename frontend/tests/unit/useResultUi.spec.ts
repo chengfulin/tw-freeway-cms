@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, shallowRef } from 'vue'
-import { bannerText, useResultUi } from '@/composables/useEventCards'
+import { useResultUi } from '@/composables/useResultUi'
+import { bannerText } from '@/domain/format'
 import { aheadView } from '@/domain/ahead'
 import { makePosition } from '@/domain/locateMachine'
 import { verticalLayout, type FoldRow, type NodeRow } from '@/domain/vertical'
@@ -16,7 +17,7 @@ function setup() {
     useResultUi({
       events: () => events.value,
       freshIds: () => freshIds.value,
-      cardSelector: (id, zone) => `.zone[data-direction="${zone ?? ''}"] .ev[data-ev="${id}"]`,
+      cardSelector: (id) => `.ev[data-ev="${id}"]`,
     }),
   )!
   return { events, freshIds, ui, scope }
@@ -44,27 +45,26 @@ describe('useResultUi：0.2.0 原案例（useEventCards.spec.ts）', () => {
     scope.stop()
   })
 
-  it('flashKey increments per select and is scoped to the zone', async () => {
+  it('flashKey increments per select', async () => {
     // jsdom 無 CSS.escape
     vi.stubGlobal('CSS', { escape: (v: string) => v })
     const { ui, scope } = setup()
     const card = document.createElement('div')
-    card.innerHTML = '<div class="zone" data-direction="S"><article class="ev" data-ev="x"></article></div>'
+    card.innerHTML = '<div><article class="ev" data-ev="x"></article></div>'
     const target = card.querySelector('article')!
     target.scrollIntoView = vi.fn()
     // 003 T044：卡片未完整在視窗內才捲動——此處卡片在視窗下方（入鏡判斷另見「點色段捲動」區塊）
     placeAt(target, 2000)
     ui.root.value = card
-    await ui.select('x', 'S')
+    await ui.select('x')
     expect(ui.expandedCards.value.has('x')).toBe(true)
-    expect(ui.flashKey('x', 'S')).toBe(1)
-    expect(ui.flashKey('x', 'N')).toBe(0)
-    expect(ui.flashKey('y', 'S')).toBe(0)
+    expect(ui.flashKey('x')).toBe(1)
+    expect(ui.flashKey('y')).toBe(0)
     expect(target.scrollIntoView).toHaveBeenCalledTimes(1)
-    await ui.select('x', 'S')
-    expect(ui.flashKey('x', 'S')).toBe(2)
+    await ui.select('x')
+    expect(ui.flashKey('x')).toBe(2)
     ui.reset()
-    expect(ui.flashKey('x', 'S')).toBe(0)
+    expect(ui.flashKey('x')).toBe(0)
     expect(ui.expandedCards.value.size).toBe(0)
     scope.stop()
     vi.unstubAllGlobals()
@@ -183,9 +183,9 @@ describe('useResultUi：data-model §4 保留／重設表', () => {
   it('highlighted 為最近一次點色段的卡 id', async () => {
     vi.stubGlobal('CSS', { escape: (v: string) => v })
     const { ui, scope } = setup()
-    await ui.select('x', 'S')
+    await ui.select('x')
     expect(ui.highlighted.value).toBe('x')
-    await ui.select('y', 'N')
+    await ui.select('y')
     expect(ui.highlighted.value).toBe('y')
     scope.stop()
     vi.unstubAllGlobals()
@@ -196,7 +196,7 @@ describe('點色段捲動：卡片未完整在視窗內才 scrollIntoView（003 
   /** root 內放 n 張同 id 卡（雙向同 id 兩張），各自指定視窗座標 top */
   function cardsAt(ui: ReturnType<typeof setup>['ui'], tops: number[]): HTMLElement[] {
     const root = document.createElement('div')
-    root.innerHTML = '<div class="zone" data-direction="">' + tops.map(() => '<article class="ev" data-ev="x"></article>').join('') + '</div>'
+    root.innerHTML = '<div>' + tops.map(() => '<article class="ev" data-ev="x"></article>').join('') + '</div>'
     const els = Array.from(root.querySelectorAll<HTMLElement>('article'))
     els.forEach((el, i) => {
       el.scrollIntoView = vi.fn()
@@ -239,7 +239,7 @@ describe('點色段捲動：卡片未完整在視窗內才 scrollIntoView（003 
     await ui.select('x')
     expect(inView!.scrollIntoView).not.toHaveBeenCalled()
     expect(outOfView!.scrollIntoView).toHaveBeenCalledTimes(1)
-    // view 不傳 zone：同 id 的每張卡 flashKey 相同（皆 flash）
+    // 高亮不分區：同 id 的每張卡 flashKey 相同（皆 flash）
     expect(ui.flashKey('x')).toBe(1)
     const both = cardsAt(ui, [100, 300])
     await ui.select('x')

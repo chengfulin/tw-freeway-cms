@@ -12,15 +12,15 @@ function setScrollY(y: number): void {
   Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
 }
 
-/** 依序建立錨點列；names 給摺疊列成員（data-names，以「|」分隔） */
-function render(rows: { anc: string; names?: string[] }[]): void {
+/** 依序建立錨點列；names 給摺疊列成員（data-names，以「|」分隔）；id 為 tops 的查表鍵（同 key 多個元素時區分，預設 anc） */
+function render(rows: { anc: string; names?: string[]; id?: string }[]): void {
   root.innerHTML = ''
   for (const r of rows) {
     const el = document.createElement(r.anc.startsWith('f-') ? 'button' : 'div')
     el.dataset.anc = r.anc
     if (r.names) el.dataset.names = r.names.join('|')
     el.getBoundingClientRect = () => {
-      const top = tops[r.anc] ?? 9999
+      const top = tops[r.id ?? r.anc] ?? 9999
       return { top, bottom: top + 40, left: 0, right: 0, width: 0, height: 40, x: 0, y: top, toJSON: () => ({}) } as DOMRect
     }
     root.appendChild(el)
@@ -205,6 +205,91 @@ describe('useScrollAnchor', () => {
     render([])
     const a = useScrollAnchor()
     a.capture()
+    await a.restore()
+    expect(scrollBy).not.toHaveBeenCalled()
+  })
+
+  it('event card ev-<id> above the next node is the primary anchor (viewport top on a card)', async () => {
+    render([{ anc: 'n-A' }, { anc: 'ev-1' }, { anc: 'n-B' }])
+    // 頂端落在卡片中段：n-A 已捲出，ev-1 下緣 30 > 8 → 主錨點為 ev-1（不是下方的 n-B）
+    tops = { 'n-A': -200, 'ev-1': -10, 'n-B': 40 }
+    const a = useScrollAnchor()
+    a.capture()
+    // 卡片下方插入新卡：n-B 下移 116，ev-1 不動 → 不補償
+    render([{ anc: 'n-A' }, { anc: 'ev-1' }, { anc: 'ev-2' }, { anc: 'n-B' }])
+    tops = { 'n-A': -200, 'ev-1': -10, 'ev-2': 40, 'n-B': 156 }
+    await a.restore()
+    expect(scrollBy).not.toHaveBeenCalled()
+  })
+
+  it('ev-<id> gone (filtered out / resolved) -> fallback, no name mapping', async () => {
+    render([{ anc: 'ev-1' }, { anc: 'n-B' }, { anc: 'n-C' }])
+    tops = { 'ev-1': -10, 'n-B': 40, 'n-C': 100 }
+    const a = useScrollAnchor()
+    a.capture()
+    render([{ anc: 'f-1', names: ['1'] }, { anc: 'n-B' }, { anc: 'n-C' }])
+    tops = { 'f-1': 0, 'n-B': 70, 'n-C': 130 }
+    await a.restore()
+    expect(scrollBy).toHaveBeenCalledTimes(1)
+    expect(scrollBy).toHaveBeenCalledWith(0, 30)
+  })
+
+  it('same key twice (dual-direction cards of one event): restores the same occurrence', async () => {
+    render([{ anc: 'ev-1', id: 'L' }, { anc: 'ev-1', id: 'R' }, { anc: 'n-B' }])
+    // 第一張已捲出（下緣 0），主錨點是第二張
+    tops = { L: -40, R: 20, 'n-B': 200 }
+    const a = useScrollAnchor()
+    a.capture()
+    tops = { L: -40, R: 45, 'n-B': 225 }
+    await a.restore()
+    expect(scrollBy).toHaveBeenCalledWith(0, 25)
+  })
+
+  it('region anchor r-<region> below the map holds when all map anchors are scrolled out', async () => {
+    render([{ anc: 'n-A' }, { anc: 'ev-1' }, { anc: 'n-B' }, { anc: 'r-messages' }])
+    tops = { 'n-A': -400, 'ev-1': -300, 'n-B': -40, 'r-messages': -10 }
+    const a = useScrollAnchor()
+    a.capture()
+    // 篩選使示意變矮 67px
+    tops = { 'n-A': -400, 'ev-1': -300, 'n-B': -107, 'r-messages': -77 }
+    await a.restore()
+    expect(scrollBy).toHaveBeenCalledWith(0, -67)
+  })
+
+  it('keep(change): captures before the change and restores after it', async () => {
+    render([{ anc: 'n-A' }])
+    tops = { 'n-A': 100 }
+    const a = useScrollAnchor()
+    const change = vi.fn(() => {
+      tops = { 'n-A': 180 }
+    })
+    await a.keep(change)
+    expect(change).toHaveBeenCalledTimes(1)
+    expect(scrollBy).toHaveBeenCalledWith(0, 80)
+  })
+
+  it('same key, captured occurrence no longer exists (only one card left) -> fallback, not the other card', async () => {
+    render([{ anc: 'ev-1', id: 'L' }, { anc: 'ev-1', id: 'R' }, { anc: 'n-B' }])
+    tops = { L: -40, R: 20, 'n-B': 200 }
+    const a = useScrollAnchor()
+    a.capture()
+    render([{ anc: 'ev-1', id: 'L' }, { anc: 'n-B' }])
+    tops = { L: 500, 'n-B': 230 }
+    await a.restore()
+    expect(scrollBy).toHaveBeenCalledTimes(1)
+    expect(scrollBy).toHaveBeenCalledWith(0, 30)
+  })
+
+  it('keep(change) where change throws: rethrows and leaves no stale snapshot', async () => {
+    render([{ anc: 'n-A' }])
+    tops = { 'n-A': 100 }
+    const a = useScrollAnchor()
+    await expect(
+      a.keep(() => {
+        throw new Error('boom')
+      }),
+    ).rejects.toThrow('boom')
+    tops = { 'n-A': 180 }
     await a.restore()
     expect(scrollBy).not.toHaveBeenCalled()
   })

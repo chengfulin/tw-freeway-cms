@@ -82,7 +82,6 @@ export const useResultStore = defineStore('result', () => {
       const [masterOk, res] = await Promise.all([masterReady(step), api.getStatus(hw)])
       if (gen !== generation) return null
       if (!masterOk) throw new Error('master data unavailable')
-      if (gen !== generation) return null
       beforeApply?.()
       // staleFromCache：後端本次向 TDX 取數失敗、回舊快取 → 對使用者而言是一次更新失敗（FR-015）
       t = dispatch({ type: 'succeeded', data: snapshotFromStatus(res), staleAt: res.staleFromCache ? clock.now() : null })
