@@ -614,16 +614,11 @@ def test_build_events_properties(rows):
 
 # ---------- 005 CR-01：撤回別名施工定位（R-01）----------
 
-@pytest.mark.parametrize("text", ["濱江街往建國高架封閉施工", "施工維護 濱江街往建國高架封閉施工"])
-def test_005_cr01_1_alias_work_text_stays_other_message_each(text):
-    """CR-01-1：判讀不出里程／區間／交流道地名的施工訊息不成事件（001 FR-006），不論是否含周邊道路名稱。"""
-    events, messages = _status((board("1", "S", 22.55), text))
-    assert events == []
-    assert [(m.text, m.event_id) for m in messages] == [(text, None)]
-
-
 def test_005_cr01_1_live_two_boards_not_event():
-    """CR-01-1（RPT-1）：國 1 南向平面看板 22.55K、18.25K 兩則 live 原文 → 無事件，兩則皆列其他看板訊息。"""
+    """CR-01-1（RPT-1）：國 1 南向平面看板 22.55K、18.25K 兩則 live 原文 → 無事件，兩則皆列其他看板訊息。
+
+    判讀不出里程／區間／交流道地名的施工訊息不成事件（001 FR-006），不論是否含周邊道路名稱。
+    """
     events, messages = _status(
         (board("1", "S", 22.55, bid="CMS-N1-S-22.550-M"), "濱江街往建國高架封閉施工"),
         (board("1", "S", 18.25, bid="CMS-N1-S-18.250-M"), "施工維護 濱江街往建國高架封閉施工"),
