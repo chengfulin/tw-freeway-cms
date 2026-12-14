@@ -63,7 +63,7 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 
 <main>
 <h1>縱向里程示意（來源升版 v7）</h1>
-<p class="meta">spec · 第 1 輪（首建）　2026-12-14　分支 003-vertical-mileage-v7　基準：0.2.0（v3 版）</p>
+<p class="meta">clarify · 第 2 輪　2026-12-14　分支 003-vertical-mileage-v7　基準：0.2.0（v3 版）</p>
 <div class="note">本頁為理解參照；spec.md 為唯一權威，兩者不一致時以 spec 為準</div>
 
 <h2>看懂它</h2>
@@ -177,8 +177,10 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 <tr><td>事件排序</td><td>依類別優先序</td><td>依示意位置，左右欄各自排；類別序僅同位置與更前方取件</td><td>FR-001</td></tr>
 <tr><td>位置顯示</td><td>卡片一律顯示</td><td>收合不顯示、展開才顯示（更前方卡例外）</td><td>FR-002</td></tr>
 <tr><td>無事件交流道</td><td>全列</td><td>連續 3 個以上摺疊，展開後不再摺回</td><td>FR-017</td></tr>
-<tr><td>里程欄紅框</td><td>離開欄位時顯示</td><td>第一次離開後即時；僅清空或還原時重置</td><td>FR-004</td></tr>
-<tr><td>收藏</td><td>基本收藏</td><td>去空白、新增排最後、可同名、<code>aria-disabled</code>、schema 版本</td><td>FR-033～038</td></tr>
+<tr><td>里程欄紅框</td><td>離開欄位時顯示</td><td>第一次離開後即時；僅清空或還原時重置；交流道與里程兩子模式各自保存國道，「改用路段查詢」不動里程子模式</td><td>FR-004</td></tr>
+<tr><td>前方模式示意端點</td><td>無此設計</td><td>上「目前位置 約 xx.xK」、下「前方 N 公里 約 xx.xK」，一律顯示、不計入摺疊數</td><td>G-5、FR-023</td></tr>
+<tr><td>縱軸方向</td><td>橫向，無方向定義</td><td>國 1/3/5 里程由上往下遞增；國 2 由下往上；「上緣」＝畫面上方端點</td><td>FR-014</td></tr>
+<tr><td>收藏</td><td>基本收藏</td><td>去空白、新增排最後、可同名、<code>aria-disabled</code>、schema 版本；0.2.0 無版本資料視為第 0 版遷移</td><td>FR-033～038</td></tr>
 <tr><td><b>沿用不變</b></td><td colspan="2">播報順序、資料過舊／更新失敗標示、10 筆收藏上限、多段合併卡（002）</td><td>FR-032、D-1</td></tr>
 </table></div>
 
@@ -188,8 +190,38 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 <div class="shot"><img src="screens/S3-09-國1雙向頭份新竹左南右北兩側卡片.png" alt="S3-09 雙向"><p>S3-09 雙向：左南右北</p></div>
 <div class="shot"><img src="screens/S3-17-汐止新竹摺疊列6個交流道.png" alt="S3-17 摺疊列"><p>S3-17 摺疊列 6 個交流道</p></div>
 <div class="shot"><img src="screens/S4-01-情境A前方1公里有事故.png" alt="S4-01 前方"><p>S4-01 前方縱向＋車輛標記</p></div>
+<div class="shot"><img src="screens/S4-05-情境A切10公里主區含壅塞更前方隱藏.png" alt="S4-05 前方切 10 公里"><p>S4-05 前方切 10 公里：軸線兩端為「目前位置 約 31.2K」「前方 10 公里 約 41.2K」，中間交流道（中和）照常顯示（G-5）；左欄含前方距離切換（FR-027）</p></div>
+<div class="shot"><img src="screens/S1-19-判不出方向改用路段查詢帶入國道3.png" alt="S1-19 改用路段查詢"><p>S1-19 改用路段查詢帶入國 3：只重設交流道子模式，里程子模式不變（FR-004、US4 情境 16）</p></div>
 <div class="shot"><img src="screens/S1-13-里程60離開欄位後紅框超出範圍0至54點2K.png" alt="S1-13 紅框"><p>S1-13 里程欄第一次離開後紅框</p></div>
-<div class="shot"><img src="screens/S3-26-里程查詢國5南向15至30K.png" alt="S3-26 里程查詢"><p>S3-26 里程查詢：來源為 4 張卡（壅塞 2），與 D-1 合併卡偏離相關</p></div>
+<div class="shot"><img src="screens/S3-26-里程查詢國5南向15至30K.png" alt="S3-26 里程查詢"><p>S3-26 里程查詢（國 5 南向 15–30K）：來源為 4 張卡（壅塞 2）；實作為 3 張（壅塞 1），差異已於 D-1 逐項列明。此範圍內沒有交流道節點，軸線只有 15K、30K 兩個端點（坪林、頭城在範圍外，不顯示；US3 情境 17）</p></div>
+
+<h2>本輪變更（clarify 第 2 輪）</h2>
+<p class="meta">第 1 輪閘門結果「需修改」1 處（US3 情境 17 誤稱坪林、頭城都顯示），本輪修正如下；第 1 輪變更列於其後。</p>
+<div class="box"><table>
+<tr><th>小節</th><th>變更前</th><th>變更後</th><th>影響 story</th></tr>
+<tr><td>US3 情境 17</td><td>稱國 5 南向 30／15 查詢時「坪林、頭城都顯示」</td><td>15–30K 範圍內沒有交流道，軸線只有 15K、30K 兩端點；逐段相鄰交流道改用 0–54.2K 例（坪林、頭城皆顯示，兩段間無摺疊列）</td><td>US3</td></tr>
+<tr><td>G-1</td><td>相鄰交流道取法未限定範圍</td><td>只取查詢範圍內實際畫出的節點；範圍內沒有時以查詢端點為界（單段事件同）</td><td>US3、US4</td></tr>
+<tr><td>US2 情境 10（新增）</td><td>前方模式只有端點規則（G-5）</td><td>查詢 1 公里：兩端「目前位置 約 31.2K」「前方 1 公里 約 32.2K」；切到 10 公里時中間出現中和 35.8K，端點不計摺疊數</td><td>US2</td></tr>
+<tr><td>Edge Cases（收藏 schema）</td><td>與 FR-038 說法不一致</td><td>改為與 FR-038 一致（無版本視為第 0 版、只丟無法解析筆數）</td><td>US7</td></tr>
+<tr><td>SC-001</td><td>全部情境通過，未交代 AC-P、AC-U</td><td>註明 AC-P、AC-U 的驗收方式依 SC-002</td><td>全站</td></tr>
+<tr><td>SC-006</td><td>捲動觀察項登記門檻：長任務 &gt; 50ms</td><td>改為最長任務 &gt; 200ms 或最低 fps &lt; 30 登記另議，不擋驗收；首次載入 ≤ 2 秒仍為通過條件</td><td>US3</td></tr>
+<tr><td>spec review session 紀錄</td><td>寫「相鄰交流道以整體上緣計」</td><td>加註已改為逐段計（對應第 1 輪 G-1）</td><td>無（紀錄）</td></tr>
+</table></div>
+
+<h3>第 1 輪變更</h3>
+<div class="box"><table>
+<tr><th>小節</th><th>變更前</th><th>變更後</th><th>影響 story</th></tr>
+<tr><td>FR-004、001 FR-035</td><td>「改用路段查詢」是否動到里程子模式未寫</td><td>兩子模式各自保存國道；改用路段查詢只重設交流道子模式，里程的國道、方向、里程、紅框不變（新增驗收情境 16）</td><td>US1、US4</td></tr>
+<tr><td>G-1、FR-017</td><td>多段卡的相鄰交流道以整體上緣計</td><td>逐段計相鄰交流道；整體只用於插卡位置與同欄排序（以實際畫出的最上方一段計，截斷、已通過段另有規則）；段間扣除相鄰後仍連續 3 個以上才摺疊</td><td>US3</td></tr>
+<tr><td>G-5、FR-023（新增）</td><td>前方模式軸端點未定義</td><td>「目前位置」「前方 N 公里」兩端點一律顯示、不計入摺疊數</td><td>US2、US3</td></tr>
+<tr><td>G-4、FR-039（新增）</td><td>結果頁取不到交流道資料未定義</td><td>視同資料取得失敗：首次進錯誤狀態（重試一併重載），已有結果沿用上次示意</td><td>US1～US3</td></tr>
+<tr><td>FR-014、FR-001</td><td>縱軸方向與「上緣」未明寫</td><td>國 1/3/5 里程向下遞增、國 2 向上遞增；上緣＝畫面上方端點；FR-001 只管卡片欄，前方模式仍依 002 R-07</td><td>US2、US3</td></tr>
+<tr><td>SC-006</td><td>「無明顯卡頓（人工）」，無門檻</td><td>首次載入 ≤ 2 秒為通過條件；捲動改觀察項（登記門檻第 2 輪再改為長任務 &gt; 200ms）</td><td>US3</td></tr>
+<tr><td>FR-038、US7 情境 13</td><td>升版遷移，無法解析即捨棄</td><td>0.2.0 無版本欄位視為第 0 版並補版本；部分毀損只丟無法解析筆數，沿用 001 FR-053、D-9</td><td>US7</td></tr>
+<tr><td>D-1</td><td>只說 S3-26 卡數與件數差異核准</td><td>逐項列：卡片 4→3、左欄壅塞 2→1、順序、播報摘要；回寫併列 002 R-03、R-07</td><td>US4</td></tr>
+<tr><td>規格來源、FR-020、FR-027、SC-001、SC-008、影響表</td><td>375px 截圖列為比對基準等</td><td>375px 截圖只作 AC-P25～P28 操作驗證對照；收合鈕名稱依 Prototype 逐字（plan 列於 ui-contracts）；桌機左欄含前方距離切換；SC-001 涵蓋全部情境；SC-008 明列 WCAG 2.1 AA 與狀態；影響表補 001 FR-035、FR-054</td><td>US3、全站</td></tr>
+<tr><td>US4 情境 13～15</td><td>里程邊界、輸入過濾、等距最近交流道無情境</td><td>新增：含端點不紅框、「1.2.3」顯示「1.2」且 ≤ 7 字元、等距取較小里程（FR-007～009）</td><td>US4</td></tr>
+</table></div>
 
 <h2>工程師要決定的事</h2>
 
@@ -197,50 +229,54 @@ code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
 <div class="box"><table>
 <tr><th>User Story</th><th>條數</th><th>可驗證</th><th>不可驗證／缺</th><th>小節</th></tr>
 <tr><td>US1 交流道起迄</td><td>7</td><td class="ok">7</td><td>無</td><td>User Story 1</td></tr>
-<tr><td>US2 定位前方</td><td>9</td><td class="ok">9</td><td>無</td><td>User Story 2</td></tr>
-<tr><td>US3 結果呈現</td><td>18</td><td class="ok">17</td><td class="no">多段合併卡一條只有「畫各段、點任一段展開同卡」，插卡位置與段間摺疊無樣本（G-1）</td><td>User Story 3 第 17 條</td></tr>
-<tr><td>US4 里程查詢</td><td>12</td><td class="ok">12</td><td>無</td><td>User Story 4</td></tr>
+<tr><td>US2 定位前方</td><td>10（+1）</td><td class="ok">10</td><td>無（第 10 條新增：1 公里兩端點、切 10 公里出現中和 35.8K）</td><td>User Story 2</td></tr>
+<tr><td>US3 結果呈現</td><td>18</td><td class="ok">18</td><td>無（第 17 條已更正：15–30K 只有兩端點；逐段相鄰交流道改以 0–54.2K 為例，另含插卡位置、截斷後上緣）</td><td>User Story 3 第 17 條</td></tr>
+<tr><td>US4 里程查詢</td><td>16（+4）</td><td class="ok">16</td><td>無</td><td>User Story 4</td></tr>
 <tr><td>US5 類別篩選</td><td>7</td><td class="ok">7</td><td>無</td><td>User Story 5</td></tr>
 <tr><td>US6 語音播報</td><td>7</td><td class="ok">7</td><td>無</td><td>User Story 6</td></tr>
-<tr><td>US7 收藏</td><td>12</td><td class="ok">12</td><td>無</td><td>User Story 7</td></tr>
-<tr><td>成功標準 SC</td><td>8</td><td class="ok">7</td><td class="no">SC-006「捲動時無明顯卡頓（人工確認）」無量化門檻</td><td>Success Criteria</td></tr>
+<tr><td>US7 收藏</td><td>13（+1）</td><td class="ok">13</td><td>無</td><td>User Story 7</td></tr>
+<tr><td>成功標準 SC</td><td>8</td><td class="ok">8</td><td>無（SC-006 為 ≤ 2 秒通過條件＋固定方法的觀察項，登記門檻最長任務 &gt; 200ms；SC-001 的 AC-P、AC-U 依 SC-002）</td><td>Success Criteria</td></tr>
 </table></div>
 
 <h3>tech-standards 缺漏或變更</h3>
 <div class="box"><table>
 <tr><th>項目</th><th>說明</th></tr>
-<tr><td>規範檔</td><td><code>baseline/tech-standards.md</code> 不存在；憲章前端段只要求「SHOULD 遵循基本無障礙」，本 spec 的 WCAG 2.1 AA 目標（FR-021、SC-008）較嚴，不衝突。</td></tr>
-<tr><td>規範未涵蓋</td><td>960px 雙欄斷點與 360px 起支援（FR-027）、示意用 design token（模式 A，plan 確認）。plan 階段無偏離登記。</td></tr>
+<tr><td>規範檔</td><td><code>baseline/tech-standards.md</code> 不存在；憲章前端段只要求「SHOULD 遵循基本無障礙」，本 spec 的 WCAG 2.1 AA 目標（FR-021、SC-008）較嚴，不衝突；SC-008 已明列 WCAG 2.1 AA 與受檢狀態清單。</td></tr>
+<tr><td>規範未涵蓋</td><td>960px 雙欄斷點與 360px 起支援（FR-027）、示意用 design token（模式 A，plan 確認）、捲動效能量測方法（SC-006，Chrome Performance 10 秒錄製）。plan 階段無偏離登記。</td></tr>
 </table></div>
 
 <h3>CRITICAL／HIGH 衝突與影響</h3>
-<p>無（spec 首輪，尚無 analyze 發現；與憲章無明顯衝突）。</p>
+<p>無（clarify 輪，尚無 analyze 發現；本輪變更與憲章無明顯衝突）。</p>
 
 <h3>偏離（D）與來源缺口（G）的處置，供 reviewer 確認</h3>
 <div class="box"><table>
 <tr><th>ID</th><th>內容</th><th>spec 處置</th><th>影響</th></tr>
-<tr><td>D-1</td><td>S3-26 來源為 2 張壅塞卡</td><td>沿用 002 CR-03 合併為 1 張兩段卡</td><td>S3-26 件數、卡片數與來源不同</td></tr>
+<tr><td>D-1</td><td>S3-26 來源為 2 張壅塞卡</td><td>沿用 002 CR-03 合併為 1 張兩段卡</td><td>卡片 4→3、壅塞 2→1、順序、播報摘要（R-07 格式）；回寫併列 002 R-03、R-07</td></tr>
 <tr><td>D-2</td><td>已通過則數含宣導</td><td>沿用 001 D-6，只列五類</td><td>S4 已通過則數差異核准</td></tr>
 <tr><td>D-3</td><td>E10 里程 39 與 39.2 矛盾</td><td>沿用 001 D-8，取 39K</td><td>S4 里程與距離文字</td></tr>
 <tr><td>D-4</td><td>HO 規則序號少 1</td><td>以 storyboard 實際條次為準</td><td>無</td></tr>
-<tr><td>G-1</td><td>多段合併卡在縱向的位置、摺疊</td><td>整體上緣插卡；段間不算事件；段間連續 3 個以上無事件站照常摺疊</td><td>見判斷點 1</td></tr>
+<tr><td>G-1</td><td>多段合併卡在縱向的位置、摺疊</td><td>以實際畫出的最上方一段插卡與排序；相鄰交流道逐段計；段間扣除相鄰後仍連續 3 個以上才摺疊；相鄰交流道只取查詢範圍內畫出的節點，範圍內沒有以查詢端點為界（clarify 修訂）</td><td>FR-017、FR-019</td></tr>
 <tr><td>G-2</td><td>定位失敗標示位置未畫</td><td>與更新失敗、過舊橫幅同區可並存，定位失敗最前</td><td>FR-029</td></tr>
 <tr><td>G-3</td><td>首次載入骨架未畫</td><td>縱向軸線＋卡片佔位，頁首依 001 D-10</td><td>FR-030</td></tr>
+<tr><td>G-4（新）</td><td>結果頁取不到交流道主資料</td><td>視同資料取得失敗，重試一併重載</td><td>FR-039</td></tr>
+<tr><td>G-5（新）</td><td>前方模式軸端點與摺疊</td><td>依 Prototype：兩端點一律顯示、不計摺疊數</td><td>FR-023</td></tr>
 </table></div>
 
-<h3>本輪判斷點（3 個，2026-12-14 已決：皆採 A，spec 通過 review）</h3>
+<h3>本輪判斷點</h3>
+<p>無。第 2 輪為閘門「需修改」1 處的文字更正與連帶對齊，沒有文件判不了、會改變交付物的新問題。</p>
+
+<h3>已決事項（前輪判斷點，2026-12-14）</h3>
 <div class="box"><table>
-<tr><th>#</th><th>問題</th><th>方案（建議標註）</th><th>影響</th><th>出處</th></tr>
-<tr><td>1</td><td>多段合併卡在縱向示意的插卡位置、同欄排序與摺疊，採 spec 暫訂規則可接受嗎？</td><td>A 照 G-1：整體上緣、段間不算事件、點任一段展開同卡（建議）<br>B 段間也視為事件範圍，段間不摺疊<br>C 每段拆一張卡（違反 002 R-07）</td><td>決定插卡位置、摺疊行為與該驗收條件的樣本；B／C 需改 FR-017、FR-019</td><td>來源缺口 G-1；FR-017、FR-019</td></tr>
-<tr><td>2</td><td>S3-26 要維持 002 的合併卡（壅塞 1），還是回到來源的兩張卡（壅塞 2）？</td><td>A 維持合併，登記 D-1 回寫（建議，002 決策 #6、#10 已定）<br>B 照 v7 拆兩張，需改 002 CR-03、R-07</td><td>B 會動件數、播報摘要與 0.2.0 既有測試；A 只需 S3-26 比對差異核准</td><td>偏離登記 D-1；SC-003</td></tr>
-<tr><td>3</td><td>設計系統採模式 A（沿用 001 token）是否確認？</td><td>A 沿用，縱向新樣式對應現有 token，對不到登記偏離（建議）<br>B 自 v7 Prototype 重新萃取 token</td><td>B 會牽動全站視覺並擴大回歸（SC-007）；A 只在新元件登記偏離</td><td>規格來源「設計系統模式」</td></tr>
+<tr><th>#</th><th>問題</th><th>決議</th><th>後續</th></tr>
+<tr><td>1</td><td>多段合併卡的插卡位置、排序與摺疊</td><td>A：維持 G-1 規則（點任一段展開同卡）</td><td>clarify 再修訂為「相鄰交流道逐段計」，見本輪變更</td></tr>
+<tr><td>2</td><td>S3-26 維持合併卡或拆兩張</td><td>A：維持合併，登記 D-1</td><td>D-1 已逐項列出差異</td></tr>
+<tr><td>3</td><td>設計系統模式</td><td>A：沿用 001 token，對不到者登記偏離</td><td>plan 確認對應細節</td></tr>
 </table></div>
 
 <h3>次要疑點</h3>
 <div class="box"><table>
 <tr><th>疑點</th><th>出處</th></tr>
-<tr><td>FR-028 不設上限、不虛擬化，與 SC-006（國 1 全線 ≤ 2 秒、無明顯卡頓）並存；超標時的處置與卡頓門檻 spec 未定義</td><td>FR-028、SC-006</td></tr>
 <tr><td>0.2.0 是否已符合〔回歸〕與 FR-A1～A7，待 plan 影響分析，spec 未定義</td><td>Assumptions</td></tr>
-<tr><td>後端與資料是否足夠支撐縱向示意（交流道資料），spec 未預設</td><td>Assumptions</td></tr>
+<tr><td>後端與資料是否足夠支撐縱向示意（交流道資料）；取不到時的處置已由 FR-039 定義，資料是否足夠仍待 plan</td><td>Assumptions、FR-039</td></tr>
 </table></div>
 </main>

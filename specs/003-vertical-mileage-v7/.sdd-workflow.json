@@ -2,13 +2,39 @@
   "feature": "003-vertical-mileage-v7",
   "flow": "full",
   "flow_note": "來源 v7 升版，以新 feature 走完整流程（Fable 判斷 2026-12-14，與主對話建議一致）；spec-kit 本次不升級",
-  "brief": {"artifact_url": "https://claude.ai/artifact/4kaCvUVj3KJV6UT2wUQyDk", "artifact_slug": "1e60dc9a-db90-41e5-99b6-6dc067c7390b", "artifact_version": "1797227209-d95f"},
+  "brief": {
+    "artifact_url": "https://claude.ai/artifact/4kaCvUVj3KJV6UT2wUQyDk",
+    "artifact_slug": "1e60dc9a-db90-41e5-99b6-6dc067c7390b",
+    "artifact_version": "1797227209-d95f",
+    "version": "1797227897-beed"
+  },
   "steps": {
-    "specify": {"done": true},
-    "clarify": {"done": false},
-    "plan": {"done": false},
-    "tasks": {"done": false},
-    "analyze": {"done": false, "findings": null, "remediated": null},
-    "implement": {"done": false, "stories": {}}
+    "specify": {
+      "done": true
+    },
+    "clarify": {
+      "done": true,
+      "clarifier_findings": {
+        "critical": 0,
+        "high": 5,
+        "medium": 10,
+        "info": 3
+      }
+    },
+    "plan": {
+      "done": false
+    },
+    "tasks": {
+      "done": false
+    },
+    "analyze": {
+      "done": false,
+      "findings": null,
+      "remediated": null
+    },
+    "implement": {
+      "done": false,
+      "stories": {}
+    }
   }
 }
