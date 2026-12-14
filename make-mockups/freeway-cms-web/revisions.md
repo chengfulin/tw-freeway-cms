@@ -12,6 +12,7 @@
 | v5 | 2026-12-14 | 使用者回饋；v4 一致性檢核採納 | 卡片收合一律不顯示位置（更前方例外）；左右兩欄各自排序；捲動、視野不跳動、摺疊不摺回、重新查詢定義；手機雙向子車道不標平／高；brief 同步 v4 迭代與 B 類呈現 | 全域、US-04 | S3, S4 | briefs/v5-design-brief.md | mockups/v5/index.html | reviews/v5-consistency.md |
 | v6 | 2026-12-14 | v5 一致性檢核採納 | US-04 收合內容總述精確化；US-02 里程錯誤 touched 顯示時機；brief：收藏／刪除焦點落點、刪除確認初始焦點、BG1–2 | US-02、US-04 | S1, S3, S5 | briefs/v6-design-brief.md | mockups/v6/index.html | reviews/v6-consistency.md |
 | v7 | 2026-12-14 | v6 一致性檢核採納 | US-02 touched 重置限系統清空或還原（文字精確化，mockup 沿用 v6）；已交付開發（2026-12-14） | US-02 | S1 | briefs/v7-design-brief.md | mockups/v7/index.html | reviews/v7-consistency.md |
+| v8 | 2026-12-14 | 使用者裁決（Cloud Run 實測） | 資料關聯：「某出口壅塞」成為壅塞事件（限含「壅塞」）；文字變更，mockup 沿用 v7；開發端已實作（specs/004 CR-01） | 資料關聯 | 無（S3、S4 呈現沿用既有單點事件） | 沿用 briefs/v7-design-brief.md | 沿用 mockups/v7/index.html | — |
 
 ## 回饋原文索引
 
@@ -23,3 +24,4 @@
 | 2026-12-14 | v4 一致性檢核＋使用者回饋 | 規格需修正 2、規格未寫 8、brief 落差 10；卡片收合不顯示位置 | reviews/v4-consistency.md | v5 |
 | 2026-12-14 | v5 一致性檢核 | 規格需修正 1、規格未寫 4、操作 FAIL 1、brief 落差 2 | reviews/v5-consistency.md | v6 |
 | 2026-12-14 | v6 一致性檢核 | 規格需修正 1（US-02 重置時機字面） | reviews/v6-consistency.md | v7 |
+| 2026-12-14 | 使用者裁決（對話） | 「出口壅塞也算在壅塞事件裡面（如：圓山出口壅塞）」；先不納入「回堵」；接受更新 storyboard | specs/004-requirement-refinement/spec.md CR-01 | v8 |
