@@ -4,7 +4,6 @@
 （「國1北向106-100K壅塞 車速30以下」→「車速 30 以下」）。剩餘為空時回空字串（前端不顯示）。
 去除後內容為空（只剩空白、逗號或頓號）的成對括號一併移除（CR-02 R-04）：
 「(國1)高架18至13壅塞」→「」、「車速30(國1)40以下」→「車速 30 40 以下」；巢狀者反覆移除。
-別名表字串原樣保留（CR-04 R-07）：「濱江街往建國高架封閉施工」→「濱江街往建國高架封閉」（不截成「建國」）。
 只保證 Prototype fixture 與 EV[].sum 逐字相符；真實訊息只保證不含上述詞。
 """
 
@@ -12,21 +11,13 @@ from __future__ import annotations
 
 import re
 
-from app.domain.place_aliases import PLACE_ALIASES
-
 # 類別詞（FR-004 類別名稱）；「封閉」保留為描述（「外側車道封閉」）
 CATEGORY_WORDS: tuple[str, ...] = ("事故", "障礙", "壅塞", "施工", "管制", "天候")
 
 _CJK = r"一-鿿"
 _NUM = r"\d+(?:\.\d+)?"
-# 別名表字串（所有國道，CR-04 R-07）：長者優先，置於 alternation 最前，命中時原樣保留
-_ALIASES: tuple[str, ...] = tuple(
-    sorted({a for aliases in PLACE_ALIASES.values() for a in aliases}, key=len, reverse=True)
-)
-_ALIAS_SET = frozenset(_ALIASES)
 _REMOVE = re.compile(
     "|".join([
-        *(re.escape(a) for a in _ALIASES),  # 別名（原樣保留）
         r"國\s*\d+\s*[甲乙]?",  # 國道
         r"(?:汐五|五楊)?高架|平面",  # 層別
         r"[南北東西][向上下]|雙向",  # 方向
@@ -48,16 +39,11 @@ _SPACES = re.compile(r"\s+")
 _DIGIT_CJK = re.compile(rf"(?<=\d)(?=[{_CJK}])|(?<=[{_CJK}])(?=\d)")
 
 
-def _replace(m: re.Match[str]) -> str:
-    """別名命中回傳原字（CR-04 R-07），其餘去除詞換成空白。"""
-    return m.group(0) if m.group(0) in _ALIAS_SET else " "
-
-
 def summarize(text: str) -> str:
     s = _LANE_WORK.sub("車道封閉", text)
     while True:  # 去除後可能拼出新的詞（如「事國1故」）或外層空括號，反覆到不再變動
         prev = s
-        s = _REMOVE.sub(_replace, s)
+        s = _REMOVE.sub(" ", s)
         s = _EMPTY_BRACKETS.sub(" ", s)  # 以空白替換，使相鄰數字不相連
         s = _SPACE_NEAR_CJK.sub("", s)
         s = _SPACES.sub(" ", s).strip()
