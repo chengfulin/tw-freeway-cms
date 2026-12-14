@@ -4,6 +4,10 @@
  * S3-19 不支援語音隱藏按鈕與開關、只留摘要文字。
  * 語音以 FakeSpeech（__fixtureControls.speech）記錄 speak／cancel；新增事件以 ApiRoute 改寫 status 回應製造；
  * 時間以 FakeClock 推進（自動更新 60 s）；前方情境以 X-Fixture-Scenario 選定位看板。
+ * 003 編號對照（spec US6，T063 改寫、T064 新增）：0.2.0 AC-15/AC-16/AC-17/AC-S8 → v7 AC-18/AC-19/AC-20/AC-P12；
+ * 0.2.0 AC-P23（通勤篩選後無事件、全取消）→ v7 US6 情境 6（S3-24、S3-25）；0.2.0 S3-19（不支援語音）→ v7 US6 情境 7（S3-38）；
+ * v7 US6 情境 5（雙向汐止↔林口播報，S3-16、S3-37）為 003 新增案例。測試名保留 0.2.0 編號，旁註 003 編號。
+ * 003 改寫（E2E 改寫守則、research R-8）：只換縱向改版造成的區塊位置選擇器，改寫處以「0.2.0 us6.spec.ts:<行號>」註解標原行號，斷言數不減。
  */
 import type { Page } from '@playwright/test'
 import { advanceClock, expect, finishSpeech, setFixture, setGeoSteps, speechLog, test, useScenario, type SpeechLogEntry } from './helpers/fixture'
@@ -15,6 +19,9 @@ const enc = encodeURIComponent
 const ROUTE_1N = `/route?hw=1&from=${enc('頭份')}&to=${enc('新竹')}`
 const ROUTE_1B = `${ROUTE_1N}&both=1`
 const ROUTE_XL = `/route?hw=1&from=${enc('汐止')}&to=${enc('林口')}`
+/** v7 US6 情境 5 雙向汐止↔林口摘要（逐字＝Prototype S3-16 截圖；北向無事件句在前，南向依播報順序 事故→塞車→障礙） */
+const XL_BOTH_SUMMARY =
+  '國 1 北向林口到汐止目前沒有狀況。國 1 南向汐止到林口有事故、壅塞、障礙、施工封閉管制、天候。高架 30.5K 五股有事故。平面 23 到 27K 圓山到三重塞車。平面 35.2K 五股有障礙。'
 const COMMUTE = `/route?hw=3&from=${enc('木柵')}&to=${enc('安坑')}`
 
 /** AC-P24 新增的主範圍壅塞（N1，同 tests/fixtures/api-snapshots/status-3-late.json）。 */
@@ -40,7 +47,8 @@ const playBtn = (page: Page) => bar(page).getByRole('button', { name: '播報' }
 const stopBtn = (page: Page) => bar(page).getByRole('button', { name: '停止' })
 const autoSwitch = (page: Page) => bar(page).getByRole('checkbox', { name: '有新狀況自動播報' })
 const tag = (page: Page, c: string) => page.getByRole('group', { name: '類別篩選' }).locator(`button.tag[data-cat="${c}"]`)
-const card = (page: Page, id: string) => page.locator(`[data-region="events"] article[data-ev="${id}"]`)
+// 0.2.0 us6.spec.ts:43 → v7 事件卡在縱向示意內（`[data-region="events"]` 已移除，ui-contracts §3.3；比照 us5.spec.ts:39）
+const card = (page: Page, id: string) => page.locator(`[data-region="vertical-map"] article.ev[data-ev="${id}"]`)
 const beyond = (page: Page) => page.locator('[data-region="ahead-beyond"]')
 const distBtn = (page: Page, km: number) => page.getByRole('group', { name: '前方距離' }).getByRole('button', { name: `${km} 公里` })
 
@@ -77,7 +85,8 @@ test.describe('route result broadcast (S3)', () => {
     await expect(bar(page).locator('.bc-l')).toHaveText('播報摘要')
     await expect(bar(page).locator('[data-region]')).toHaveCount(0)
     const left = await page.locator('.res-l > [data-region]').evaluateAll((els) => els.map((e) => e.getAttribute('data-region')))
-    expect(left).toEqual(['category-tags', 'broadcast', 'mile-strip'])
+    // 0.2.0 us6.spec.ts:80 → v7 result-left 只剩類別標籤與播報（`mile-strip` 已刪，ui-contracts §3.1）
+    expect(left).toEqual(['category-tags', 'broadcast'])
   })
 
   test('AC-P3 play speaks exactly the displayed summary and turns into stop (S3-18)', async ({ page }) => {
@@ -123,6 +132,32 @@ test.describe('route result broadcast (S3)', () => {
     )
   })
 
+  // 003 v7 US6 情境 5（S3-16、S3-37）：雙向汐止↔林口，摘要依播報順序、分方向各唸，與卡片上下位置無關（FR-032）
+  test('v7 US6-5 both directions 汐止↔林口: play then stop, summary in speaking order per direction, not card order (S3-16, S3-37)', async ({ page }) => {
+    await openRoute(page, `${ROUTE_XL}&both=1`)
+    const text = XL_BOTH_SUMMARY
+    // 摘要顯示於按鈕旁（同一個 broadcast 區、左欄）
+    await expect(page.locator('[data-region="result-left"] [data-region="broadcast"] p.bc-sum')).toHaveText(text)
+    // 卡片上下位置（依里程）為壅塞→事故→障礙，與播報順序（事故→塞車→障礙）不同
+    // EventCard 類別 class 為 ev--<categoryMeta key>：acc 事故、obs 障礙、jam 壅塞、con 施工封閉管制、wx 天候
+    const cats = ['acc', 'obs', 'jam', 'con', 'wx']
+    const order = await page.locator('[data-region="vertical-map"] article.ev').evaluateAll((els, cs) =>
+      els
+        .map((e) => ({ top: e.getBoundingClientRect().top, cat: cs.find((c) => e.classList.contains(`ev--${c}`)) }))
+        .sort((a, b) => a.top - b.top)
+        .map((x) => x.cat), cats)
+    expect(order).toEqual(['jam', 'acc', 'obs', 'con', 'wx'])
+    await playBtn(page).click()
+    await expect(stopBtn(page)).toBeVisible()
+    expect(await speechLog(page)).toEqual([{ type: 'speak', text }])
+    await expect(summary(page)).toHaveText(text)
+    await stopBtn(page).click()
+    expect(await lastEntry(page)).toEqual({ type: 'cancel' })
+    await expect(playBtn(page)).toBeVisible()
+    await expect(summary(page)).toHaveText(text)
+  })
+
+  // 003 v7 US6 情境 6（S3-24、S3-25）；0.2.0 AC-P23
   test('AC-P23 commute: filtered-empty summary, play disabled when none selected, restored by select-all', async ({ page }) => {
     await openRoute(page, COMMUTE)
     await tag(page, 'obstacle').click()
@@ -131,7 +166,8 @@ test.describe('route result broadcast (S3)', () => {
     await expect(playBtn(page)).toBeEnabled()
     for (const c of ['accident', 'congestion', 'weather']) await tag(page, c).click()
     await expect(playBtn(page)).toBeDisabled()
-    await page.locator('[data-region="events"]').getByRole('button', { name: '全選' }).click()
+    // 0.2.0 us6.spec.ts:134 → v7 單一 none-selected 內的「全選」（FR-031；比照 us5.spec.ts:160）
+    await page.locator('[data-region="none-selected"]').getByRole('button', { name: '全選' }).click()
     await expect(playBtn(page)).toBeEnabled()
     await expect(summary(page)).toHaveText('國 3 南向木柵到安坑有障礙、施工封閉管制。25.4K 新店有障礙。20 到 22K 木柵施工封閉。')
   })
@@ -153,6 +189,7 @@ test.describe('route result broadcast (S3)', () => {
     expect(await lastEntry(page)).toEqual({ type: 'cancel' })
   })
 
+  // 003 v7 AC-19、AC-20（路段）；0.2.0 AC-16
   test('AC-16 route auto speak for a new main-range event; manual refresh does not speak', async ({ page }) => {
     const api = await ApiRoute.install(page)
     await openRoute(page, COMMUTE)
@@ -169,6 +206,7 @@ test.describe('route result broadcast (S3)', () => {
   })
 })
 
+// 003 v7 US6 情境 7（S3-38）；0.2.0 S3-19
 test.describe('S3-19 speech unsupported', () => {
   test('route: play and auto switch hidden, summary only', async ({ page }) => {
     await setFixture(page, { speech: { supported: false } })
@@ -193,6 +231,7 @@ test.describe('ahead result broadcast (S4)', () => {
     await setupAhead(page)
   })
 
+  // 003 v7 AC-18（S4-04）；0.2.0 AC-15
   test('AC-15 3 km: play speaks 前方 3 公里有事故。 first and turns into stop (S4-02)', async ({ page }) => {
     await locateAhead(page)
     await distBtn(page, 3).click()
@@ -231,6 +270,7 @@ test.describe('ahead result broadcast (S4)', () => {
     await expect(playBtn(page)).toBeVisible()
   })
 
+  // 003 v7 AC-19（S4-07）；0.2.0 AC-16 AC-P24
   test('AC-16 AC-P24 auto update adds main-range congestion: fresh card, spoken, summary, stop (S4-05)', async ({ page }) => {
     const api = await ApiRoute.install(page)
     await locateAhead(page)
@@ -270,6 +310,7 @@ test.describe('ahead result broadcast (S4)', () => {
     await expect(summary(page)).toHaveText(/^前方 1 公里有事故、壅塞。/)
   })
 
+  // 003 v7 AC-20；0.2.0 AC-17 AC-P25
   test('AC-17 AC-P25 manual refresh with a new congestion: fresh card, not spoken', async ({ page }) => {
     const api = await ApiRoute.install(page)
     await locateAhead(page)
@@ -316,7 +357,8 @@ test.describe('ahead result broadcast (S4)', () => {
     await expect(autoSwitch(page)).toBeChecked()
   })
 
-  test('AC-S8 end ahead while speaking: cancel immediately, no further auto speak', async ({ page }) => {
+  // 003 v7 AC-P12（S2-11）；0.2.0 AC-S8。v7 補「再到 S3 查國 3 木柵→土城，自動播報開關仍為開」
+  test('AC-S8 end ahead while speaking: cancel immediately, no further auto speak; S3 auto switch stays on (v7 AC-P12)', async ({ page }) => {
     const api = await ApiRoute.install(page)
     await locateAhead(page)
     await autoSwitch(page).check()
@@ -331,5 +373,13 @@ test.describe('ahead result broadcast (S4)', () => {
     await advanceClock(page, AUTO_MS * 2)
     await expect(page.getByRole('button', { name: '開始定位' })).toBeVisible()
     expect((await speechLog(page)).length).toBe(before)
+    // v7 AC-P12：再到 S3 查國 3 木柵→土城（站內切換，不重載頁面），自動播報開關仍為開（路段與前方共用，不重置）
+    await page.getByRole('tab', { name: '路段查詢' }).click()
+    await page.getByLabel('國道', { exact: true }).selectOption({ label: '國道 3 號' })
+    await page.getByLabel('起點交流道').selectOption({ label: '木柵' })
+    await page.getByLabel('終點交流道').selectOption({ label: '土城' })
+    await page.getByRole('button', { name: '查詢', exact: true }).click()
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText('國 3 南向 木柵→土城')
+    await expect(autoSwitch(page)).toBeChecked()
   })
 })

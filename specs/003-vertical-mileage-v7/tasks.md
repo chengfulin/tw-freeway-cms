@@ -201,12 +201,12 @@ description: "Task list for 003-vertical-mileage-v7（需求來源升版 v7：�
 
 ### Tests for User Story 6（先寫）
 
-- [ ] T063 [US6] 檢視並調整 `frontend/e2e/us6.spec.ts` 選擇器（僅限縱向改版造成的區塊位置變動；遵守 E2E 改寫守則）：AC-18（S4-04「前方 3 公里有事故。」開頭、按鈕變停止）、AC-19（S4-07 自動唸新增壅塞）、AC-20（手動重新整理不自動播報）、AC-P12（S2-11 結束前方路況即停止；S3 自動播報開關仍為開）、US6 情境 6（S3-24 摘要「國 3 南向木柵到安坑，篩選的類別目前沒有狀況。」；S3-25 全取消播報不可按）、情境 7（S3-38 不支援語音時按鈕與開關隱藏、只留摘要）〔回歸〕強度不變
-- [ ] T064 [P] [US6] 新增 `frontend/e2e/us6.spec.ts` 案例 US6 情境 5：雙向汐止↔林口按「播報」→「停止」，摘要依播報順序、分方向各唸，與卡片上下位置無關（以逐字摘要斷言，ui-contracts §3.5 S3-16／S3-37），摘要顯示於按鈕旁；`frontend/tests/unit/summary.spec.ts` 不改（R-8）
+- [X] T063 [US6] 檢視並調整 `frontend/e2e/us6.spec.ts` 選擇器（僅限縱向改版造成的區塊位置變動；遵守 E2E 改寫守則）：AC-18（S4-04「前方 3 公里有事故。」開頭、按鈕變停止）、AC-19（S4-07 自動唸新增壅塞）、AC-20（手動重新整理不自動播報）、AC-P12（S2-11 結束前方路況即停止；S3 自動播報開關仍為開）、US6 情境 6（S3-24 摘要「國 3 南向木柵到安坑，篩選的類別目前沒有狀況。」；S3-25 全取消播報不可按）、情境 7（S3-38 不支援語音時按鈕與開關隱藏、只留摘要）〔回歸〕強度不變
+- [X] T064 [P] [US6] 新增 `frontend/e2e/us6.spec.ts` 案例 US6 情境 5：雙向汐止↔林口按「播報」→「停止」，摘要依播報順序、分方向各唸，與卡片上下位置無關（以逐字摘要斷言，ui-contracts §3.5 S3-16／S3-37），摘要顯示於按鈕旁；`frontend/tests/unit/summary.spec.ts` 不改（R-8）
 
 ### Implementation for User Story 6
 
-- [ ] T065 [US6] 確認 `frontend/src/domain/summary.ts`、`frontend/src/components/BroadcastBar.vue` 只依 `route.ts` 類別序事件清單（T015 保留）產生摘要、不讀 `VerticalView` 卡片欄順序；`BroadcastBar` 放 `result-left`（FR-032、FR-027）；如 T063／T064 失敗才修改，否則註記「只補測試」
+- [X] T065 [US6] 確認 `frontend/src/domain/summary.ts`、`frontend/src/components/BroadcastBar.vue` 只依 `route.ts` 類別序事件清單（T015 保留）產生摘要、不讀 `VerticalView` 卡片欄順序；`BroadcastBar` 放 `result-left`（FR-032、FR-027）；如 T063／T064 失敗才修改，否則註記「只補測試」
 
 **Checkpoint**: `npx playwright test e2e/us6.spec.ts` 全綠。
 
