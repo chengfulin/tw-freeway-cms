@@ -13,7 +13,7 @@
 // broadcast（US6 T105）：BroadcastBar＋BroadcastController（播報／停止、全取消 disabled、不支援語音隱藏）；
 // 播報中切篩選、重新查詢、離開結果頁立即 cancel（FR-049）；自動播報只在 useUpdateCycle 的 auto 觸發時唸
 // 主範圍＋篩選中類別的新事件，摘要改為「新狀況，…」直到下次更新或篩選變更（FR-048）。
-// 收藏（US7 T113，FR-050～FR-053）：ResultHeader actions slot 放「收藏」／「已收藏」（disabled）；滿 10 筆「收藏」disabled
+// 收藏（US7 T113，FR-050～FR-053）：ResultHeader actions slot 放「收藏」／「已收藏」（aria-disabled，可聚焦；003 T072、FR-036）；滿 10 筆「收藏」原生 disabled
 // ＋fav-hint（v-if，僅滿 10 筆且未收藏）；錯誤狀態仍可收藏（只依查詢條件）；FavoriteNameDialog 預設名＝routeLabel，
 // 寫入失敗於對話框內提示；成功 Toast「已加入常用路段」。Toast／對話框不加 data-region。
 // 取數經 resultStore，自動與手動更新由 useUpdateCycle（T046）負責；「現在」讀 cycle.now（逐分刷新，view 不自建計時器）。
@@ -341,7 +341,8 @@ function saveFavorite(name: string): void {
         <AppButton
           size="sm"
           :variant="favState === 'ok' ? 'primary' : 'default'"
-          :disabled="favState !== 'ok'"
+          :disabled="favState === 'full'"
+          :aria-disabled="favState === 'saved'"
           @click="openFavDialog"
         >
           <AppIcon name="star" />{{ favState === 'saved' ? '已收藏' : '收藏' }}

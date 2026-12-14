@@ -15,7 +15,7 @@ import {
   findFavorite,
   isValidName,
   normalizeName,
-  parseFavorites,
+  parseFavoritesVersioned,
   serializeFavorites,
   type Favorite,
   type FavoriteState,
@@ -35,12 +35,26 @@ function newId(now: Date): string {
   return `fav-${now.getTime().toString(36)}-${seq.toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
+/**
+ * 讀取並依版本遷移（003 FR-038）：storage 不可用 → 0 筆；舊版資料遷移後立即回寫 `{ version: 1, items }`，
+ * 回寫失敗不致錯（下次讀取再遷移）；整體無法解析與高於現行版本不回寫、不覆蓋。初始化與 reload、寫入前重讀皆經此。
+ */
 function readItems(): Favorite[] {
+  let raw: string | null
   try {
-    return parseFavorites(services().storage.getItem(FAVORITES_STORAGE_KEY))
+    raw = services().storage.getItem(FAVORITES_STORAGE_KEY)
   } catch {
     return []
   }
+  const { items, migrated } = parseFavoritesVersioned(raw, services().clock.now())
+  if (migrated) {
+    try {
+      services().storage.setItem(FAVORITES_STORAGE_KEY, serializeFavorites(items))
+    } catch {
+      // 回寫失敗不致錯：記憶體照用遷移結果，下次讀取再遷移
+    }
+  }
+  return items
 }
 
 export const useFavoritesStore = defineStore('favorites', () => {

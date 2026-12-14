@@ -169,3 +169,27 @@ describe('parseFavorites (FR-053)', () => {
     expect(JSON.parse(serializeFavorites([])) as unknown).toEqual({ version: 1, items: [] })
   })
 })
+
+// T067：v7 名稱與已收藏規則（FR-033、FR-035、FR-036）
+describe('v7 name rules (FR-033)', () => {
+  it('trims; all-blank invalid; 20-char limit counted after trim', () => {
+    expect(isValidName('  通勤  ')).toBe(true)
+    expect(isValidName('　 \t')).toBe(false)
+    expect(isValidName(`  ${'一'.repeat(20)}  `)).toBe(true)
+    expect(isValidName(`  ${'一'.repeat(21)}  `)).toBe(false)
+  })
+})
+
+describe('v7 saved judged only by query (FR-035, FR-036)', () => {
+  it('same name different query is not saved; different name same query is saved', () => {
+    const items = [fav('a', '通勤', ic('3', '木柵', '安坑'))]
+    expect(favoriteState(items, ic('1', '頭份', '新竹'))).toBe('ok')
+    const renamed = [fav('a', '完全不同', ic('3', '木柵', '安坑'))]
+    expect(favoriteState(renamed, ic('3', '木柵', '安坑'))).toBe('saved')
+  })
+  it('full (10) but query already saved → saved takes precedence over full', () => {
+    const ten = Array.from({ length: FAVORITES_MAX }, (_, i) => fav(`f${i}`, '同名', km('5', 'S', i, i + 1)))
+    expect(favoriteState(ten, km('5', 'S', 4, 3))).toBe('saved')
+    expect(favoriteState(ten, km('5', 'S', 40, 41))).toBe('full')
+  })
+})

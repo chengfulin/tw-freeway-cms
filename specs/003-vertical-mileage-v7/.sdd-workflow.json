@@ -64,6 +64,11 @@
           "validated": true,
           "reviewed": true,
           "committed": true
+        },
+        "US7": {
+          "validated": true,
+          "reviewed": true,
+          "committed": true
         }
       }
     }

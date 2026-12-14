@@ -66,6 +66,39 @@ describe('AppButton', () => {
     await w.trigger('click')
     expect(w.emitted('click')).toHaveLength(1)
   })
+  // T068：ariaDisabled（FR-037）：aria-disabled="true"、無 disabled、可聚焦；click／Enter／Space 不 emit 且 preventDefault
+  it('ariaDisabled: aria-disabled="true", no disabled attr, focusable', () => {
+    const w = mount(AppButton, { props: { ariaDisabled: true }, slots: { default: '已收藏' }, attachTo: document.body })
+    expect(w.attributes('aria-disabled')).toBe('true')
+    expect(w.attributes('disabled')).toBeUndefined()
+    ;(w.element as HTMLButtonElement).focus()
+    expect(document.activeElement).toBe(w.element)
+    w.unmount()
+  })
+  it('ariaDisabled: click, Enter, Space do not emit and are preventDefault-ed', () => {
+    const w = mount(AppButton, { props: { ariaDisabled: true }, slots: { default: '已收藏' }, attachTo: document.body })
+    const el = w.element as HTMLButtonElement
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+    el.dispatchEvent(click)
+    expect(click.defaultPrevented).toBe(true)
+    for (const key of ['Enter', ' ']) {
+      const kd = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      el.dispatchEvent(kd)
+      expect(kd.defaultPrevented).toBe(true)
+    }
+    // Tab 不受影響
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(false)
+    expect(w.emitted('click')).toBeUndefined()
+    w.unmount()
+  })
+  it('ariaDisabled false (default): no aria-disabled, emits click', async () => {
+    const w = mount(AppButton, { props: { ariaDisabled: false }, slots: { default: 'x' } })
+    expect(w.attributes('aria-disabled')).toBeUndefined()
+    await w.trigger('click')
+    expect(w.emitted('click')).toHaveLength(1)
+  })
 })
 
 describe('IconButton', () => {

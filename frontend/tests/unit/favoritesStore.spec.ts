@@ -232,6 +232,47 @@ describe('multiple tabs (review R2): writes re-read storage first', () => {
   })
 })
 
+// T067：FR-033～FR-036（名稱去空白、順序、可重複、已收藏優先）
+describe('v7 favorites rules (FR-033～FR-036)', () => {
+  it('FR-033 add/rename trim; all-blank rejected; 20 chars counted after trim', () => {
+    const s = use(new MemoryStorage())
+    expect(s.add('  通勤  ', ic('3', '木柵', '安坑')).ok).toBe(true)
+    expect(s.items[0]?.name).toBe('通勤')
+    expect(s.add('\u3000  ', ic('1', '頭份', '新竹'))).toEqual({ ok: false, reason: 'invalidName' })
+    const id = s.items[0]!.id
+    expect(s.rename(id, `  ${'一'.repeat(20)}  `).ok).toBe(true)
+    expect(stored()[0]?.name).toBe('一'.repeat(20))
+    expect(s.rename(id, '   ')).toEqual({ ok: false, reason: 'invalidName' })
+  })
+  it('FR-034 new favorite appended last; rename and remove keep order', () => {
+    const s = use(createFixtureStorage({ favorites: '1' }))
+    expect(s.add('回新竹', ic('1', '頭份', '新竹')).ok).toBe(true)
+    expect(s.add('南下', km(15, 30)).ok).toBe(true)
+    expect(s.items.map((f) => f.name)).toEqual(['通勤', '回新竹', '南下'])
+    expect(s.rename(s.items[1]!.id, '甲').ok).toBe(true)
+    expect(s.items.map((f) => f.name)).toEqual(['通勤', '甲', '南下'])
+    s.askRemove(s.items[0]!.id)
+    expect(s.confirmRemove().ok).toBe(true)
+    expect(s.items.map((f) => f.name)).toEqual(['甲', '南下'])
+    expect(stored().map((f) => f.name)).toEqual(['甲', '南下'])
+  })
+  it('FR-035 names may repeat (add and rename); saved judged by query only', () => {
+    const s = use(createFixtureStorage({ favorites: '1' }))
+    expect(s.add('通勤', ic('1', '頭份', '新竹')).ok).toBe(true)
+    expect(s.add('  通勤  ', km(15, 30)).ok).toBe(true)
+    expect(s.items.map((f) => f.name)).toEqual(['通勤', '通勤', '通勤'])
+    expect(s.rename(s.items[1]!.id, '通勤').ok).toBe(true)
+    expect(s.stateOf(ic('1', '頭份', '新竹'))).toBe('saved')
+    expect(s.stateOf(ic('1', '新竹', '頭份'))).toBe('ok')
+  })
+  it('FR-036 full 10: saved query shows saved, others full', () => {
+    const s = use(createFixtureStorage({ favorites: '10' }))
+    expect(s.stateOf(ic('3', '木柵', '安坑'))).toBe('saved')
+    expect(s.stateOf(km(30, 15))).toBe('saved')
+    expect(s.stateOf(ic('1', '頭份', '新竹'))).toBe('full')
+  })
+})
+
 describe('FavoriteNameDialog Enter (review R1)', () => {
   async function open() {
     const w = mount(FavoriteNameDialog, {
