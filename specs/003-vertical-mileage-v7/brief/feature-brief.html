@@ -1,0 +1,246 @@
+<title>縱向里程示意</title>
+<style>
+:root{
+  --bg:#FFFBF2; --card:#FFFFFF; --ink:#1F2937; --sub:#5B6470; --line:#E6E0D2; --th:#F4EFE3;
+  --blue:#2B59C3; --blue-soft:#DCE6FA;
+  --yellow:#F5C242; --yellow-soft:#FDF1CF; --yellow-ink:#8A5A12;
+  --coral:#E4573D; --coral-soft:#FBDDD6;
+  --green:#3A9D6B; --green-soft:#D8F0E3;
+  --grey:#AEB6C0;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#171A20; --card:#21252E; --ink:#F1F3F6; --sub:#AEB6C2; --line:#343A45; --th:#2A303B;
+    --blue:#7FA3F0; --blue-soft:#243452; --yellow:#F7CF6B; --yellow-soft:#4A3C16; --yellow-ink:#F7CF6B;
+    --coral:#F08A74; --coral-soft:#4A2620; --green:#6FCB98; --green-soft:#1F3D2D; --grey:#6C7683; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#171A20; --card:#21252E; --ink:#F1F3F6; --sub:#AEB6C2; --line:#343A45; --th:#2A303B;
+  --blue:#7FA3F0; --blue-soft:#243452; --yellow:#F7CF6B; --yellow-soft:#4A3C16; --yellow-ink:#F7CF6B;
+  --coral:#F08A74; --coral-soft:#4A2620; --green:#6FCB98; --green-soft:#1F3D2D; --grey:#6C7683; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6}
+main{max-width:900px;margin:0 auto;padding-block:32px 72px;padding-inline:20px}
+h1{font-size:clamp(1.6rem,5vw,2.4rem);font-weight:900;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h2{font-size:1.35rem;font-weight:900;margin:40px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--blue)}
+h3{font-size:1.05rem;font-weight:700;margin:22px 0 6px}
+.meta{color:var(--sub);font-size:.9rem}
+.note{background:var(--yellow-soft);border-left:4px solid var(--yellow);padding:8px 12px;margin:10px 0;font-size:.9rem}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;margin:16px 0;display:grid;gap:12px}
+.panel h3{font-size:clamp(1.3rem,4vw,1.8rem);font-weight:900;line-height:1.2;margin:0;text-wrap:balance}
+.num{display:inline-block;font-weight:900;font-size:.75rem;letter-spacing:.15em;color:var(--blue);background:var(--blue-soft);padding:2px 10px;border-radius:999px;width:max-content}
+.pic{overflow-x:auto}
+.pic svg{display:block;width:100%;min-width:640px;height:auto}
+.cap{font-size:1.05rem;font-weight:500;max-width:52ch;margin:0}
+.cap b{font-weight:900}
+.cap small{display:block;color:var(--sub);font-size:.82rem;font-weight:400;margin-top:2px}
+text{font-family:var(--sans)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;overflow-x:auto}
+ul{margin:6px 0;padding-left:20px}
+li small{color:var(--sub)}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:.88rem}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--th)}
+.ok{color:var(--green);font-weight:700}.no{color:var(--coral);font-weight:700}
+code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
+.shot{margin:14px 0}
+.shot img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px}
+.shot p{margin:4px 0 0;font-size:.82rem;color:var(--sub)}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="person" viewBox="0 0 100 110"><circle cx="50" cy="28" r="20" fill="currentColor"/><path d="M12 108 a38 38 0 0 1 76 0 z" fill="currentColor"/></symbol>
+    <symbol id="term" viewBox="0 0 120 100"><rect x="4" y="4" width="112" height="92" rx="8" fill="currentColor"/><rect x="4" y="4" width="112" height="18" rx="8" fill="#FFFFFF" opacity=".35"/><path d="M22 44 l16 12 l-16 12" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 68 h30" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/></symbol>
+    <symbol id="warn" viewBox="0 0 100 100"><path d="M50 8 L96 90 H4 Z" fill="currentColor"/><path d="M50 36 v26" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="76" r="5" fill="#FFFFFF"/></symbol>
+    <symbol id="check" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="currentColor"/><path d="M28 52 l15 15 l30 -34" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--grey)"/></marker>
+  </defs>
+</svg>
+
+<main>
+<h1>縱向里程示意（來源升版 v7）</h1>
+<p class="meta">spec · 第 1 輪（首建）　2026-12-14　分支 003-vertical-mileage-v7　基準：0.2.0（v3 版）</p>
+<div class="note">本頁為理解參照；spec.md 為唯一權威，兩者不一致時以 spec 為準</div>
+
+<h2>看懂它</h2>
+
+<section class="panel">
+  <span class="num">01 · 背景</span>
+  <h3>用路人出發前，想先看國道哪裡塞</h3>
+  <div class="pic"><svg viewBox="0 0 860 260" role="img" aria-label="用路人在手機上查國 1 頭份到新竹的路況">
+    <use href="#person" x="50" y="50" width="110" height="121" color="var(--blue)"/>
+    <text x="105" y="210" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">用路人</text>
+    <path d="M180 110 h60" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <text x="210" y="95" text-anchor="middle" font-size="15" fill="var(--sub)">查詢</text>
+    <rect x="260" y="30" width="320" height="170" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="280" y="62" font-size="18" font-weight="900" fill="var(--coral)">國 1 北向 頭份→新竹</text>
+    <g font-size="17" fill="var(--ink)"><text x="280" y="102">壅塞：車速 30 以下</text><text x="280" y="134">事故：佔用內側車道</text><text x="280" y="166">施工：外側車道封閉</text></g>
+    <text x="420" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">路況網頁：看哪段有狀況</text>
+    <use href="#term" x="650" y="55" width="150" height="125" color="var(--ink)"/>
+    <text x="725" y="215" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">手機或電腦</text>
+  </svg></div>
+  <p class="cap"><b>已上線</b>的網頁（0.2.0）讓人選國道、起迄後看路況。<small>來源：spec User Story 1、基準與範圍</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">02 · 要解決的問題</span>
+  <h3>路線一長，橫著畫的長條就擠不下</h3>
+  <div class="pic"><svg viewBox="0 0 860 280" role="img" aria-label="橫向長條太擠，雙向被分成兩區">
+    <use href="#warn" x="50" y="60" width="110" height="110" color="var(--coral)"/>
+    <text x="105" y="210" text-anchor="middle" font-size="20" font-weight="900" fill="var(--coral)">看不清</text>
+    <rect x="230" y="30" width="360" height="90" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="250" y="62" font-size="17" font-weight="900" fill="var(--ink)">南向區：一條橫向長條</text>
+    <rect x="250" y="80" width="320" height="16" rx="6" fill="var(--grey)"/><rect x="330" y="80" width="40" height="16" rx="4" fill="var(--yellow)"/><rect x="450" y="80" width="14" height="16" rx="4" fill="var(--coral)"/>
+    <rect x="230" y="140" width="360" height="90" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="250" y="172" font-size="17" font-weight="900" fill="var(--ink)">北向區：另一條長條</text>
+    <rect x="250" y="190" width="320" height="16" rx="6" fill="var(--grey)"/><rect x="390" y="190" width="40" height="16" rx="4" fill="var(--yellow)"/>
+    <rect x="620" y="60" width="220" height="140" rx="12" fill="var(--coral-soft)"/>
+    <text x="730" y="100" text-anchor="middle" font-size="16" font-weight="900" fill="var(--coral)">全線約 374 公里</text>
+    <text x="730" y="130" text-anchor="middle" font-size="14" fill="var(--ink)">空間不夠用</text>
+    <text x="730" y="154" text-anchor="middle" font-size="14" fill="var(--ink)">雙向要上下比對</text>
+  </svg></div>
+  <p class="cap"><b>橫向空間不足</b>，雙向還被拆成兩區。<small>來源：Clarifications（交接 #9）、User Story 3 Why this priority</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">03 · 目的</span>
+  <h3>改成一張直立路線圖，事件卡貼在旁邊</h3>
+  <div class="pic"><svg viewBox="0 0 860 330" role="img" aria-label="雙向共用一張直立路線圖，左南右北">
+    <rect x="40" y="30" width="780" height="40" rx="10" fill="var(--blue-soft)"/>
+    <text x="250" y="57" text-anchor="middle" font-size="18" font-weight="900" fill="var(--blue)">南向 ↓</text>
+    <text x="610" y="57" text-anchor="middle" font-size="18" font-weight="900" fill="var(--blue)">北向 ↑</text>
+    <rect x="395" y="90" width="26" height="200" rx="6" fill="var(--grey)"/><rect x="440" y="90" width="26" height="200" rx="6" fill="var(--grey)"/>
+    <rect x="395" y="150" width="26" height="50" rx="4" fill="var(--yellow)"/><rect x="440" y="120" width="26" height="30" rx="4" fill="var(--coral)"/>
+    <text x="430" y="86" text-anchor="middle" font-size="14" fill="var(--sub)">新竹 95.6K</text>
+    <text x="430" y="312" text-anchor="middle" font-size="14" fill="var(--sub)">頭份 110.4K</text>
+    <rect x="130" y="140" width="240" height="70" rx="12" fill="var(--card)" stroke="var(--yellow)" stroke-width="3"/>
+    <text x="150" y="170" font-size="17" font-weight="900" fill="var(--ink)">壅塞　南向</text><text x="150" y="196" font-size="15" fill="var(--sub)">車多</text>
+    <rect x="500" y="110" width="260" height="70" rx="12" fill="var(--card)" stroke="var(--coral)" stroke-width="3"/>
+    <text x="520" y="140" font-size="17" font-weight="900" fill="var(--ink)">事故　北向</text><text x="520" y="166" font-size="15" fill="var(--sub)">佔用內側車道</text>
+  </svg></div>
+  <p class="cap"><b>雙向共用一張</b>圖，南向在左、北向在右，卡片放在各自車道外側。<small>來源：FR-003、FR-014、FR-019</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">04 · 預期結果</span>
+  <h3>長路段也看得完，更新時畫面不亂跳</h3>
+  <div class="pic"><svg viewBox="0 0 860 280" role="img" aria-label="沒事件的交流道摺疊、點色段展開卡片、更新後位置不變">
+    <use href="#check" x="50" y="60" width="110" height="110" color="var(--green)"/>
+    <text x="105" y="210" text-anchor="middle" font-size="20" font-weight="900" fill="var(--green)">看得懂</text>
+    <rect x="230" y="20" width="340" height="60" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="250" y="57" font-size="17" font-weight="900" fill="var(--ink)">⋯ 6 個交流道（49.3–91.2K）</text>
+    <rect x="230" y="100" width="340" height="70" rx="12" fill="var(--yellow-soft)" stroke="var(--yellow)" stroke-width="3"/>
+    <text x="250" y="130" font-size="17" font-weight="900" fill="var(--ink)">點色段　卡片展開</text><text x="250" y="156" font-size="15" fill="var(--sub)">壅塞　3 面看板</text>
+    <rect x="230" y="190" width="340" height="60" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="250" y="227" font-size="17" font-weight="900" fill="var(--ink)">更新後位置變動 ≤ 24px</text>
+    <rect x="610" y="50" width="230" height="170" rx="12" fill="var(--green-soft)"/>
+    <text x="725" y="90" text-anchor="middle" font-size="16" font-weight="900" fill="var(--green)">成功的樣子</text>
+    <text x="725" y="124" text-anchor="middle" font-size="14" fill="var(--ink)">無事件的站先收起</text><text x="725" y="148" text-anchor="middle" font-size="14" fill="var(--ink)">點一下看原文</text><text x="725" y="172" text-anchor="middle" font-size="14" fill="var(--ink)">手機無橫向捲動</text>
+  </svg></div>
+  <p class="cap"><b>可量測</b>：視野位移 ≤ 24px、各寬度無橫向捲動、v7 截圖逐張比對。<small>來源：SC-004、SC-005、SC-003</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">流程</span>
+  <h3>查詢一條路，看到直立圖並展開事件</h3>
+  <div class="pic"><svg viewBox="0 0 860 350" role="img" aria-label="五步主流程與兩條錯誤支線">
+    <g font-size="16" font-weight="700" fill="var(--ink)" text-anchor="middle">
+      <rect x="20" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="94" y="84">選路段</text><text x="94" y="110" font-size="14" font-weight="400" fill="var(--sub)">國道與起迄</text>
+      <rect x="190" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="264" y="84">按查詢</text><text x="264" y="110" font-size="14" font-weight="400" fill="var(--sub)">單向或雙向</text>
+      <rect x="360" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="434" y="84">看直立圖</text><text x="434" y="110" font-size="14" font-weight="400" fill="var(--sub)">卡片在旁邊</text>
+      <rect x="530" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="604" y="84">點色段</text><text x="604" y="110" font-size="14" font-weight="400" fill="var(--sub)">或鍵盤 Enter</text>
+      <rect x="700" y="50" width="148" height="100" rx="10" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2.5"/><text x="774" y="84" fill="var(--green)">卡片展開</text><text x="774" y="110" font-size="14" font-weight="400" fill="var(--sub)">看里程與原文</text>
+    </g>
+    <g stroke="var(--grey)" stroke-width="5" marker-end="url(#arr)"><path d="M168 100 h14"/><path d="M338 100 h14"/><path d="M508 100 h14"/><path d="M678 100 h14"/></g>
+    <g stroke="var(--coral)" stroke-width="4" stroke-dasharray="7 5" marker-end="url(#arr)"><path d="M94 150 v50"/><path d="M434 150 v50"/></g>
+    <rect x="20" y="210" width="230" height="90" rx="10" fill="var(--coral-soft)"/>
+    <text x="135" y="240" text-anchor="middle" font-size="16" font-weight="900" fill="var(--coral)">里程超出範圍</text>
+    <text x="135" y="264" text-anchor="middle" font-size="14" fill="var(--ink)">紅框，查詢不可按</text>
+    <text x="135" y="286" text-anchor="middle" font-size="13" fill="var(--sub)">離開欄位後才顯示</text>
+    <rect x="290" y="210" width="290" height="90" rx="10" fill="var(--coral-soft)"/>
+    <text x="435" y="240" text-anchor="middle" font-size="16" font-weight="900" fill="var(--coral)">自動更新失敗</text>
+    <text x="435" y="264" text-anchor="middle" font-size="14" fill="var(--ink)">更新失敗，顯示 2 分鐘前的資料</text>
+    <text x="435" y="286" text-anchor="middle" font-size="13" fill="var(--sub)">資料時間不變</text>
+  </svg></div>
+  <p class="cap"><b>主線不變、呈現換新</b>：只有「看直立圖」以後的畫面是 v7 重做。<small>來源：AC-01、AC-04、AC-05、AC-10、AC-15、FR-021</small></p>
+</section>
+
+<h3>v3（0.2.0）→ v7 一覽</h3>
+<div class="box"><table>
+<tr><th>項目</th><th>0.2.0（v3）</th><th>v7（本 feature）</th><th>出處</th></tr>
+<tr><td>示意方向</td><td>橫向示意條</td><td>縱向路線圖，國 1/3/5 上北下南、國 2 上東下西</td><td>FR-014</td></tr>
+<tr><td>雙向</td><td>分兩區</td><td>共用一張，左南右北（國 2 左西右東）</td><td>FR-003</td></tr>
+<tr><td>事件排序</td><td>依類別優先序</td><td>依示意位置，左右欄各自排；類別序僅同位置與更前方取件</td><td>FR-001</td></tr>
+<tr><td>位置顯示</td><td>卡片一律顯示</td><td>收合不顯示、展開才顯示（更前方卡例外）</td><td>FR-002</td></tr>
+<tr><td>無事件交流道</td><td>全列</td><td>連續 3 個以上摺疊，展開後不再摺回</td><td>FR-017</td></tr>
+<tr><td>里程欄紅框</td><td>離開欄位時顯示</td><td>第一次離開後即時；僅清空或還原時重置</td><td>FR-004</td></tr>
+<tr><td>收藏</td><td>基本收藏</td><td>去空白、新增排最後、可同名、<code>aria-disabled</code>、schema 版本</td><td>FR-033～038</td></tr>
+<tr><td><b>沿用不變</b></td><td colspan="2">播報順序、資料過舊／更新失敗標示、10 筆收藏上限、多段合併卡（002）</td><td>FR-032、D-1</td></tr>
+</table></div>
+
+<h3>對照截圖（來源 v7 Prototype，一張一列）</h3>
+<div class="shot"><img src="screens/S3-02-頭份新竹北向結果預設事件卡收合.png" alt="S3-02 單向預設"><p>S3-02 單向預設（卡片收合、無位置）</p></div>
+<div class="shot"><img src="screens/S3-03-點壅塞色段展開高亮3面看板位置與原文.png" alt="S3-03 點色段展開"><p>S3-03 點色段展開並高亮</p></div>
+<div class="shot"><img src="screens/S3-09-國1雙向頭份新竹左南右北兩側卡片.png" alt="S3-09 雙向"><p>S3-09 雙向：左南右北</p></div>
+<div class="shot"><img src="screens/S3-17-汐止新竹摺疊列6個交流道.png" alt="S3-17 摺疊列"><p>S3-17 摺疊列 6 個交流道</p></div>
+<div class="shot"><img src="screens/S4-01-情境A前方1公里有事故.png" alt="S4-01 前方"><p>S4-01 前方縱向＋車輛標記</p></div>
+<div class="shot"><img src="screens/S1-13-里程60離開欄位後紅框超出範圍0至54點2K.png" alt="S1-13 紅框"><p>S1-13 里程欄第一次離開後紅框</p></div>
+<div class="shot"><img src="screens/S3-26-里程查詢國5南向15至30K.png" alt="S3-26 里程查詢"><p>S3-26 里程查詢：來源為 4 張卡（壅塞 2），與 D-1 合併卡偏離相關</p></div>
+
+<h2>工程師要決定的事</h2>
+
+<h3>驗收條件盤點</h3>
+<div class="box"><table>
+<tr><th>User Story</th><th>條數</th><th>可驗證</th><th>不可驗證／缺</th><th>小節</th></tr>
+<tr><td>US1 交流道起迄</td><td>7</td><td class="ok">7</td><td>無</td><td>User Story 1</td></tr>
+<tr><td>US2 定位前方</td><td>9</td><td class="ok">9</td><td>無</td><td>User Story 2</td></tr>
+<tr><td>US3 結果呈現</td><td>18</td><td class="ok">17</td><td class="no">多段合併卡一條只有「畫各段、點任一段展開同卡」，插卡位置與段間摺疊無樣本（G-1）</td><td>User Story 3 第 17 條</td></tr>
+<tr><td>US4 里程查詢</td><td>12</td><td class="ok">12</td><td>無</td><td>User Story 4</td></tr>
+<tr><td>US5 類別篩選</td><td>7</td><td class="ok">7</td><td>無</td><td>User Story 5</td></tr>
+<tr><td>US6 語音播報</td><td>7</td><td class="ok">7</td><td>無</td><td>User Story 6</td></tr>
+<tr><td>US7 收藏</td><td>12</td><td class="ok">12</td><td>無</td><td>User Story 7</td></tr>
+<tr><td>成功標準 SC</td><td>8</td><td class="ok">7</td><td class="no">SC-006「捲動時無明顯卡頓（人工確認）」無量化門檻</td><td>Success Criteria</td></tr>
+</table></div>
+
+<h3>tech-standards 缺漏或變更</h3>
+<div class="box"><table>
+<tr><th>項目</th><th>說明</th></tr>
+<tr><td>規範檔</td><td><code>baseline/tech-standards.md</code> 不存在；憲章前端段只要求「SHOULD 遵循基本無障礙」，本 spec 的 WCAG 2.1 AA 目標（FR-021、SC-008）較嚴，不衝突。</td></tr>
+<tr><td>規範未涵蓋</td><td>960px 雙欄斷點與 360px 起支援（FR-027）、示意用 design token（模式 A，plan 確認）。plan 階段無偏離登記。</td></tr>
+</table></div>
+
+<h3>CRITICAL／HIGH 衝突與影響</h3>
+<p>無（spec 首輪，尚無 analyze 發現；與憲章無明顯衝突）。</p>
+
+<h3>偏離（D）與來源缺口（G）的處置，供 reviewer 確認</h3>
+<div class="box"><table>
+<tr><th>ID</th><th>內容</th><th>spec 處置</th><th>影響</th></tr>
+<tr><td>D-1</td><td>S3-26 來源為 2 張壅塞卡</td><td>沿用 002 CR-03 合併為 1 張兩段卡</td><td>S3-26 件數、卡片數與來源不同</td></tr>
+<tr><td>D-2</td><td>已通過則數含宣導</td><td>沿用 001 D-6，只列五類</td><td>S4 已通過則數差異核准</td></tr>
+<tr><td>D-3</td><td>E10 里程 39 與 39.2 矛盾</td><td>沿用 001 D-8，取 39K</td><td>S4 里程與距離文字</td></tr>
+<tr><td>D-4</td><td>HO 規則序號少 1</td><td>以 storyboard 實際條次為準</td><td>無</td></tr>
+<tr><td>G-1</td><td>多段合併卡在縱向的位置、摺疊</td><td>整體上緣插卡；段間不算事件；段間連續 3 個以上無事件站照常摺疊</td><td>見判斷點 1</td></tr>
+<tr><td>G-2</td><td>定位失敗標示位置未畫</td><td>與更新失敗、過舊橫幅同區可並存，定位失敗最前</td><td>FR-029</td></tr>
+<tr><td>G-3</td><td>首次載入骨架未畫</td><td>縱向軸線＋卡片佔位，頁首依 001 D-10</td><td>FR-030</td></tr>
+</table></div>
+
+<h3>本輪判斷點（3 個，2026-12-14 已決：皆採 A，spec 通過 review）</h3>
+<div class="box"><table>
+<tr><th>#</th><th>問題</th><th>方案（建議標註）</th><th>影響</th><th>出處</th></tr>
+<tr><td>1</td><td>多段合併卡在縱向示意的插卡位置、同欄排序與摺疊，採 spec 暫訂規則可接受嗎？</td><td>A 照 G-1：整體上緣、段間不算事件、點任一段展開同卡（建議）<br>B 段間也視為事件範圍，段間不摺疊<br>C 每段拆一張卡（違反 002 R-07）</td><td>決定插卡位置、摺疊行為與該驗收條件的樣本；B／C 需改 FR-017、FR-019</td><td>來源缺口 G-1；FR-017、FR-019</td></tr>
+<tr><td>2</td><td>S3-26 要維持 002 的合併卡（壅塞 1），還是回到來源的兩張卡（壅塞 2）？</td><td>A 維持合併，登記 D-1 回寫（建議，002 決策 #6、#10 已定）<br>B 照 v7 拆兩張，需改 002 CR-03、R-07</td><td>B 會動件數、播報摘要與 0.2.0 既有測試；A 只需 S3-26 比對差異核准</td><td>偏離登記 D-1；SC-003</td></tr>
+<tr><td>3</td><td>設計系統採模式 A（沿用 001 token）是否確認？</td><td>A 沿用，縱向新樣式對應現有 token，對不到登記偏離（建議）<br>B 自 v7 Prototype 重新萃取 token</td><td>B 會牽動全站視覺並擴大回歸（SC-007）；A 只在新元件登記偏離</td><td>規格來源「設計系統模式」</td></tr>
+</table></div>
+
+<h3>次要疑點</h3>
+<div class="box"><table>
+<tr><th>疑點</th><th>出處</th></tr>
+<tr><td>FR-028 不設上限、不虛擬化，與 SC-006（國 1 全線 ≤ 2 秒、無明顯卡頓）並存；超標時的處置與卡頓門檻 spec 未定義</td><td>FR-028、SC-006</td></tr>
+<tr><td>0.2.0 是否已符合〔回歸〕與 FR-A1～A7，待 plan 影響分析，spec 未定義</td><td>Assumptions</td></tr>
+<tr><td>後端與資料是否足夠支撐縱向示意（交流道資料），spec 未預設</td><td>Assumptions</td></tr>
+</table></div>
+</main>
