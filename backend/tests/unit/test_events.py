@@ -542,6 +542,12 @@ def test_cr03_1_alias_work_becomes_surface_point_event():
     assert [m.event_id for m in messages] == [ev.id]
 
 
+def test_cr04_alias_event_summary_keeps_alias():
+    """CR-04（R-07）：別名事件的摘要保留別名原字「建國高架」，不被截成「建國」。"""
+    (ev,), _ = _status((board("1", "S", 22.55), ALIAS_TEXT))
+    assert "建國高架" in ev.summary
+
+
 def test_cr03_2_two_boards_merge_and_take_longer_text():
     """CR-03-2：18.25K「施工維護 …」與 22.55K 同方向同層別 → 1 件、sources 兩筆、原文取較長者。"""
     longer = "施工維護 " + ALIAS_TEXT

@@ -1,6 +1,8 @@
 """T013：summarize 判讀摘要（spec 偏離 D-5 i；research R-3）。
 
 Prototype 的 EV[].sum 為人工撰寫；只保證 fixture 逐字相符，真實訊息只要求不含國道、方向、里程、類別詞。
+004 CR-04（R-07）：別名表（place_aliases）字串在摘要中原樣保留，不被層別詞「高架」等截斷；
+fixture（無別名字樣）與不含別名的原文維持基準摘要（CR-04-3／4）。
 """
 
 from __future__ import annotations
@@ -68,6 +70,21 @@ def test_summarize_examples(text, expected):
     ],
 )
 def test_summarize_removes_empty_brackets(text, expected):
+    assert summarize(text) == expected
+
+
+# CR-04（R-07）：別名表字串原樣保留；不含別名者與基準相同
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("施工維護 濱江街往建國高架封閉施工", "維護濱江街往建國高架封閉"),  # CR-04-1
+        ("濱江街往建國高架封閉施工", "濱江街往建國高架封閉"),  # CR-04-2
+        ("(國1)高架18至13壅塞", ""),  # CR-04-3 無別名，「高架」照常去除
+        ("國1汐五高架北向15K 事故", ""),  # CR-04-3 無別名，「汐五高架」照常去除
+        ("國1建國高架北向15K 事故", "建國高架"),  # 別名與層別詞重疊時別名優先
+    ],
+)
+def test_summarize_keeps_place_alias(text, expected):
     assert summarize(text) == expected
 
 

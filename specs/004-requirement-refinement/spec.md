@@ -191,6 +191,9 @@
 | 2026-12-14 | CR-02 審查（sdd-code-reviewer） | APPROVE（MUST-FIX 0、SHOULD-FIX 0）：括號只配同種成對、巢狀與去除後新形成的空括號皆移除、以空白替換不黏數字、迴圈收斂 |
 | 2026-12-14 | CR-03 驗收（sdd-feature-validator） | PASS：CR-03-1～10 共 10/10、R-05（日期時間樣式與 21 個關鍵字逐條、回溯反例「18-22K」「2-13車道」）、R-06、Edge Cases 皆符合；live 134 則訊息與基準相比只有濱江街兩則改變，合併成 1 件國 1 南向圓山（23.2K）平面施工事件、sources 2 面看板；`uv run pytest` 544 passed、1 skipped；前端 682 passed（API 快照不變）；fixtures 無別名字樣 |
 | 2026-12-14 | CR-03 審查（sdd-code-reviewer） | APPROVE（MUST-FIX 0、SHOULD-FIX 1：工作 StoryBoard 升 v9，已於本 commit 補上） |
+| 2026-12-14 | CR-04 驗收（sdd-feature-validator） | PASS：CR-04-1～4 共 4/4、R-07 符合；fixture 233 個字串摘要與基準逐字相同；live 430 個字串只有 2 句含別名者摘要改變（「…往建國高架封閉」），事件歸屬與 id 不變；`uv run pytest` 550 passed、1 skipped；前端 682 passed |
+| 2026-12-14 | CR-04 審查（sdd-code-reviewer） | APPROVE（MUST-FIX 0、SHOULD-FIX 0） |
+| 2026-12-14 | Cloud Run 預覽（revision `00010-nej`，tag `cr01`，含 CR-01～03） | live 國 1 南向濱江街兩則併為 1 件圓山 23.2K 平面施工事件；摘要無空括號 |
 | — | 部署與 live 實機確認（S-02～S-04） | 待使用者部署後回報 |
 
 ## 決策紀錄
