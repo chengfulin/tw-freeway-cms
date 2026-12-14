@@ -1,12 +1,12 @@
 {
   "feature": "freeway-cms-web",
   "title": "國道即時路況查詢 Web App",
-  "currentVersion": 3,
+  "currentVersion": 7,
   "stage": "handed-off",
   "mockup": {
     "artifactUrl": "https://claude.ai/artifact/GgRjBJNsVnNbAQzEiRywCC",
     "source": "mockup-src/index.html",
-    "currentBuild": "v3-b01",
+    "currentBuild": "v7-b01",
     "slug": "7efa535b-0ca0-4a3b-87ba-42cc218759c1"
   },
   "claudeDesign": null,
@@ -61,6 +61,71 @@
       "handoff": {
         "date": "2026-12-12",
         "sha256": "9b326ccd26e3807fd20870dbfd0cf67afd9bf020f59a32cd6e1c3f3fefa9e46e",
+        "targetRepo": null,
+        "targetPath": null
+      }
+    },
+    {
+      "v": 4,
+      "storyboardDate": "2026-12-13",
+      "brief": "briefs/v4-design-brief.md",
+      "publishedAt": "2026-12-13T16:06:16Z",
+      "mockup": "mockups/v4/index.html",
+      "sourceFile": "https://claude.ai/artifact/GgRjBJNsVnNbAQzEiRywCC",
+      "sourceVersion": "1797208131-cc07",
+      "build": "v4-b03",
+      "sha256": "a39919fa63a4fdf0828b6a096acd50eec0cb7419dd262c3677958765bc083175",
+      "review": "reviews/v4-consistency.md",
+      "feedback": null,
+      "commit": null,
+      "handoff": null
+    },
+    {
+      "v": 5,
+      "storyboardDate": "2026-12-14",
+      "brief": "briefs/v5-design-brief.md",
+      "publishedAt": "2026-12-14T01:51:28Z",
+      "mockup": "mockups/v5/index.html",
+      "sourceFile": "https://claude.ai/artifact/GgRjBJNsVnNbAQzEiRywCC",
+      "sourceVersion": "1797213088-1939",
+      "build": "v5-b01",
+      "sha256": "100f2cf19263a076f92b39d8caecdf49e2c8f08ce1360a230ba07c124a91318f",
+      "review": "reviews/v5-consistency.md",
+      "feedback": null,
+      "commit": null,
+      "handoff": null
+    },
+    {
+      "v": 6,
+      "storyboardDate": "2026-12-14",
+      "brief": "briefs/v6-design-brief.md",
+      "publishedAt": "2026-12-14T03:11:55Z",
+      "mockup": "mockups/v6/index.html",
+      "sourceFile": "https://claude.ai/artifact/GgRjBJNsVnNbAQzEiRywCC",
+      "sourceVersion": "1797217915-3008",
+      "build": "v6-b01",
+      "sha256": "9d298e634790d9a13f464077adda55d1078c2cecd14b46631897a5aa69e7f401",
+      "review": "reviews/v6-consistency.md",
+      "feedback": null,
+      "commit": null,
+      "handoff": null
+    },
+    {
+      "v": 7,
+      "storyboardDate": "2026-12-14",
+      "brief": "briefs/v7-design-brief.md",
+      "publishedAt": "2026-12-14T04:40:03Z",
+      "mockup": "mockups/v7/index.html",
+      "sourceFile": "https://claude.ai/artifact/GgRjBJNsVnNbAQzEiRywCC",
+      "sourceVersion": "1797223203-b1fc",
+      "build": "v7-b01",
+      "sha256": "9d298e634790d9a13f464077adda55d1078c2cecd14b46631897a5aa69e7f401",
+      "review": "reviews/v7-consistency.md",
+      "feedback": null,
+      "commit": null,
+      "handoff": {
+        "date": "2026-12-14",
+        "sha256": "9d298e634790d9a13f464077adda55d1078c2cecd14b46631897a5aa69e7f401",
         "targetRepo": null,
         "targetPath": null
       }
