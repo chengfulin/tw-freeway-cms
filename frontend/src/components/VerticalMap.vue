@@ -150,5 +150,78 @@ defineSlots<{ card?: (props: { item: VItem; side: Side }) => unknown }>()
   .vmap.m-d .vr {
     column-gap: var(--ds-space-4);
   }
+  /*
+   * 示意旁事件卡精簡樣式（T085；Prototype `.vc .ev*`、`.vmap.m-d .vc .ev*`，FR-019、FR-027、AC-P26，S3-40）。
+   * 只作用於卡片欄（.vc）內的卡，更前方卡（ahead-beyond）不受影響；選擇器層級高於 EventCard scoped 規則。
+   * 單向：類別 15px、位置與摘要 14px、徽章 26px。
+   */
+  .vmap .vc .ev {
+    padding: var(--ds-pad-ev-narrow);
+    border-radius: var(--ds-radius-control);
+  }
+  .vmap .vc .ev-h {
+    gap: var(--ds-space-4);
+  }
+  .vmap .vc .ev-cat {
+    font-size: var(--ds-fs-control);
+  }
+  .vmap .vc .ev-pos {
+    font-size: var(--ds-fs-body-sm);
+    margin-top: var(--ds-space-3);
+  }
+  .vmap .vc .ev-sum {
+    font-size: var(--ds-fs-body-sm);
+    line-height: var(--ds-lh-ev-sum-narrow);
+  }
+  .vmap .vc .cat-badge {
+    width: var(--ds-sz-badge-narrow);
+    height: var(--ds-sz-badge-narrow);
+  }
+  .vmap .vc .cat-badge .icon {
+    width: var(--ds-sz-badge-ic-narrow);
+    height: var(--ds-sz-badge-ic-narrow);
+  }
+  .vmap .vc .src li {
+    font-size: var(--ds-fs-body-sm);
+  }
+  .vmap .vc .bpos {
+    display: block;
+    margin: 0;
+  }
+  /* 雙向：卡片欄更窄——類別 14px、位置與摘要 12px、徽章 22px；收合時位置與摘要單行截斷，展開後換行 */
+  .vmap.m-d .vc .ev {
+    padding: var(--ds-pad-ev-dual-narrow);
+  }
+  .vmap.m-d .vc .ev-h {
+    gap: var(--ds-space-3);
+  }
+  .vmap.m-d .vc .ev-cat {
+    font-size: var(--ds-fs-body-sm);
+  }
+  .vmap.m-d .vc .cat-badge {
+    width: var(--ds-sz-badge-dual-narrow);
+    height: var(--ds-sz-badge-dual-narrow);
+  }
+  .vmap.m-d .vc .cat-badge .icon {
+    width: var(--ds-sz-badge-ic-dual-narrow);
+    height: var(--ds-sz-badge-ic-dual-narrow);
+  }
+  .vmap.m-d .vc .ev:not(.open) .ev-pos,
+  .vmap.m-d .vc .ev:not(.open) .ev-sum {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vmap.m-d .vc .ev-pos,
+  .vmap.m-d .vc .ev-sum {
+    font-size: var(--ds-fs-sm);
+  }
+  .vmap.m-d .vc .ev-x {
+    font-size: var(--ds-fs-note);
+  }
+  .vmap.m-d .vc .src li {
+    font-size: var(--ds-fs-sm);
+    overflow-wrap: anywhere;
+  }
 }
 </style>

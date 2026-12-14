@@ -76,6 +76,84 @@ describe('60 s auto update (FR-012)', () => {
   })
 })
 
+describe('AC-U1 60 s auto update then restart the count after completion (003 T041)', () => {
+  // 003 T041（AC-U1）：既有 :38「updates every 60 s after initial load」與 :51「manual refresh restarts the 60 s count」
+  // 的 FakeApi 立即回應，無法分辨「觸發時起算」與「完成後起算」；本案讓自動更新取數 5 秒才完成。
+  it('slow auto update: next auto update is 60 s after completion, not after the trigger', async () => {
+    const { cycle, store, results } = setup()
+    await cycle.start()
+    api.pause()
+    await tick(UPDATE_INTERVAL_MS)
+    expect(api.count('status')).toBe(2)
+    expect(store.state).toMatchObject({ kind: 'ready', updating: true })
+    await tick(5_000)
+    api.release()
+    await flushPromises()
+    expect(results.map((r) => r.source)).toEqual(['auto'])
+    // 若自觸發時起算，第 3 次會在 55 s 後發生
+    await tick(UPDATE_INTERVAL_MS - 1)
+    expect(api.count('status')).toBe(2)
+    await tick(1)
+    expect(api.count('status')).toBe(3)
+    cycle.stop()
+  })
+})
+
+describe('beforeApply hook (003 T046, FR-022 anchor capture before data changes)', () => {
+  /** 回呼當下的狀態快照：仍為 updating、資料尚未換新 */
+  function hooked() {
+    const seen: { source: string; updating: boolean; events: number }[] = []
+    const s = setup({
+      beforeApply: (source) => {
+        const st = s.store.state
+        seen.push({ source, updating: st.kind === 'ready' && st.updating, events: st.kind === 'ready' ? st.data.events.length : -1 })
+      },
+    }, '3')
+    return { ...s, seen }
+  }
+
+  it('called once per accepted auto/manual update, before the new data is applied', async () => {
+    const { cycle, store, seen } = hooked()
+    await cycle.start()
+    expect(seen).toEqual([]) // 初次載入不呼叫
+    const before = store.state.kind === 'ready' ? store.state.data.events.length : -1
+    api.includeLate = true // 下一次多一件事件
+    await tick(UPDATE_INTERVAL_MS)
+    await cycle.refresh()
+    expect(seen).toEqual([
+      { source: 'auto', updating: true, events: before },
+      { source: 'manual', updating: true, events: before + 1 },
+    ])
+    cycle.stop()
+  })
+
+  it('also called before a failed update is applied (banner appears above the anchor)', async () => {
+    const { cycle, seen } = hooked()
+    await cycle.start()
+    api.failNext('status', 503)
+    await cycle.refresh()
+    expect(seen.map((x) => [x.source, x.updating])).toEqual([['manual', true]])
+    cycle.stop()
+  })
+
+  it('not called for ignored triggers, retry, or results discarded after stop', async () => {
+    const { cycle, seen } = hooked()
+    api.failNext('status', 503)
+    await cycle.start()
+    expect(await cycle.refresh()).toBe(false) // error 時忽略
+    await cycle.retry()
+    expect(seen).toEqual([])
+    api.pause()
+    const p = cycle.refresh()
+    await flushPromises()
+    expect(await cycle.refresh()).toBe(false) // updating 時忽略
+    cycle.stop()
+    api.release()
+    await p
+    expect(seen).toEqual([])
+  })
+})
+
 describe('stale backend cache (FR-015, staleFromCache)', () => {
   it('200 with staleFromCache shows update-failed banner and reports ok=false; fresh data clears it', async () => {
     const { cycle, store, results } = setup()

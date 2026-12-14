@@ -12,8 +12,13 @@
 // - 資料狀態（US3 T086，FR-011／FR-042；003 T034 FR-029、G-2）：banners 依序「定位失敗，顯示 n 分鐘前的位置」
 //   「更新失敗，顯示 n 分鐘前的資料」「資料可能過舊」，同區同樣式可並存；「現在」讀 cycle.now（逐分刷新，
 //   view 不自建計時器），n 與頁首括號同步；錯誤狀態頁首無「重新整理」。
+// - 主資料取不到（003 T050，FR-039、G-4）：resultStore 處理載入／重試／手動重新整理的主資料；已取得路況卻查不到目前國道的
+//   主資料時顯示錯誤狀態（不停在骨架），「重試」重抓主資料。
 // - 事件卡：展開狀態以 Event.id 保存於 useResultUi（跨更新、篩選與距離切換保留；消失事件丟棄），新事件底色，
-//   點示意色段 → 展開並高亮對應卡（FR-021、FR-026、FR-017）；點摺疊列：錨點 capture → foldOpen → restore（R-4）。
+//   點示意色段 → 展開並高亮對應卡，卡片未完整在視窗內才捲動（FR-021、FR-026、FR-017，T044）。
+// - 視野維持（T045、T046，FR-022、research R-4）：點摺疊列、自動更新／手動重新整理套用資料（useUpdateCycle beforeApply）、
+//   類別篩選（@toggle、「全選」）、前方距離切換皆在改資料前 anchor.capture()、改後 anchor.restore()；
+//   scrollY 為 0 時不記錄（進入與自動更新不捲到車輛標記，FR-011）；CSS overflow-anchor 維持預設 auto（輔助）。
 // - category-tags（US5 T098）：CategoryTagBar 接 prefsStore selectedCats，件數只計主範圍（不含更前方，FR-043）；
 //   更前方先篩選再取最近一件。
 // - broadcast（US6 T105）：BroadcastBar＋BroadcastController；播報中切篩選、切前方距離、離開結果頁（含「← 結束前方路況」，
@@ -52,7 +57,7 @@ import { dataTimeText } from '@/domain/format'
 import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
 import { composeSummary } from '@/domain/summary'
 import { verticalLayout, type VerticalView } from '@/domain/vertical'
-import type { AheadKm } from '@/domain/types'
+import type { AheadKm, Category } from '@/domain/types'
 import { ROUTE_NAMES } from '@/router'
 import { createBroadcastController } from '@/services/broadcastController'
 import { services } from '@/services/registry'
@@ -82,6 +87,7 @@ const cycle = useUpdateCycle({
     const r = await locate.relocate()
     if (r.effects.some((e) => e.type === 'stopCycle')) leaveToLocate()
   },
+  beforeApply: () => anchor.capture(),
   onUpdated,
 })
 
@@ -103,6 +109,7 @@ watch(
 )
 
 function onUpdated(r: UpdateResult): void {
+  void anchor.restore()
   if (bc.isDisposed()) return
   const v = view.value
   const text = v && prefs.autoSpeak && bc.isSupported() ? autoSpeakText(aheadSummaryInput(v), r, prefs.selectedCats) : null
@@ -141,7 +148,9 @@ const now = computed(() => {
   return services().clock.now()
 })
 const display = computed(() => resultDisplay(result.state, now.value))
-const isError = computed(() => display.value.kind === 'error')
+/** 已取得路況但主資料查不到目前國道（FR-039、G-4）：不停在骨架，改顯示錯誤狀態，「重試」重抓主資料。 */
+const masterMissing = computed(() => display.value.kind === 'ready' && !!pos.value && !highway.value)
+const isError = computed(() => display.value.kind === 'error' || masterMissing.value)
 const banners = computed<BannerInfo[]>(() => (display.value.kind === 'ready' ? display.value.banners : []))
 const stale = computed(() => display.value.kind === 'ready' && display.value.stale)
 const dataTime = computed(() => (display.value.kind === 'ready' ? dataTimeText(display.value.data.dataTime, now.value) : '—'))
@@ -169,12 +178,23 @@ function selectSegment(id: string): void {
   void cards.select(id)
 }
 
-/** 點摺疊列：錨點 capture → 加入該列全部名稱 → restore（research R-4；FR-017 就地展開） */
+/** 視野維持（research R-4）：改資料前 capture、改後 restore */
 const anchor = useScrollAnchor({ root: () => resultEl.value })
-async function unfold(names: string[]): Promise<void> {
+function keepView(change: () => void): void {
   anchor.capture()
-  cards.openFold(names)
-  await anchor.restore()
+  change()
+  void anchor.restore()
+}
+/** 點摺疊列：加入該列全部名稱（FR-017 就地展開） */
+function unfold(names: string[]): void {
+  keepView(() => cards.openFold(names))
+}
+/** 類別篩選切換、全取消時「全選」（FR-022） */
+function toggleCategory(c: Category): void {
+  keepView(() => prefs.toggleCategory(c))
+}
+function selectAllCategories(): void {
+  keepView(() => prefs.selectAll())
 }
 
 /** 縱向示意檢視模型（data-model §3；前方模式單向，narrowDual 恆為 false） */
@@ -212,8 +232,9 @@ function toggleBroadcast(): void {
   bc.toggle(summary.value)
 }
 
+/** 前方距離切換（FR-022） */
 function setAheadKm(km: AheadKm): void {
-  prefs.setAheadKm(km)
+  keepView(() => prefs.setAheadKm(km))
 }
 
 function end(): void {
@@ -229,7 +250,8 @@ function refresh(): void {
 
 function retry(): void {
   cards.reset() // data-model §4：按「重試」清空展開／摺疊狀態
-  void cycle.retry()
+  if (masterMissing.value) void master.reload()
+  else void cycle.retry() // resultStore.retry()：先 masterData.reload() 再取 status（FR-039、G-4）
 }
 </script>
 
@@ -296,7 +318,7 @@ function retry(): void {
         <CategoryTagBar
           :counts="view.counts"
           :selected="prefs.selectedCats"
-          @toggle="prefs.toggleCategory"
+          @toggle="toggleCategory"
         />
         <BroadcastBar
           :status="bc.status.value"
@@ -324,7 +346,7 @@ function retry(): void {
           <EmptyState
             :message="ROUTE_EMPTY_TEXT.noneSelected"
             action-label="全選"
-            @action="prefs.selectAll"
+            @action="selectAllCategories"
           />
         </div>
         <VerticalMap

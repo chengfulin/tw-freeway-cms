@@ -156,6 +156,17 @@
   --ds-w-car: 28px;
   --ds-radius-fold: 8px;
   --ds-radius-bar: 5px;
+  /*
+   * < 960px 示意旁事件卡精簡樣式（003 T085；Prototype `@media (max-width:959px)` 的 `.vc .ev*` 與 `.vmap.m-d .vc .ev*`；
+   * FR-019、FR-027、AC-P26，S3-40）：單向卡片內距、摘要行高、類別徽章（圓）與其圖示邊長；雙向（.vmap.m-d）再縮。
+   */
+  --ds-pad-ev-narrow: 8px 10px;
+  --ds-pad-ev-dual-narrow: 6px 7px;
+  --ds-lh-ev-sum-narrow: 1.4;
+  --ds-sz-badge-narrow: 26px;
+  --ds-sz-badge-ic-narrow: 16px;
+  --ds-sz-badge-dual-narrow: 22px;
+  --ds-sz-badge-ic-dual-narrow: 14px;
   /* 斷點：@media 不能用自訂屬性，CSS 端以字面值 960px／420px 並列（見下方 @media 與 tokens.ts） */
   --ds-bp-wide: 960px;
   --ds-bp-narrow: 420px;

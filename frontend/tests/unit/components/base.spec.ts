@@ -7,7 +7,6 @@ import AppButton from '@/components/AppButton.vue'
 import IconButton from '@/components/IconButton.vue'
 import HintText from '@/components/HintText.vue'
 import Spinner from '@/components/Spinner.vue'
-import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import FootNote from '@/components/FootNote.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -77,7 +76,7 @@ describe('IconButton', () => {
   })
 })
 
-describe('HintText, Spinner, SkeletonLoader', () => {
+describe('HintText, Spinner', () => {
   it('hint renders slot', () => {
     expect(mount(HintText, { slots: { default: '請先選擇國道' } }).text()).toBe('請先選擇國道')
   })
@@ -86,11 +85,6 @@ describe('HintText, Spinner, SkeletonLoader', () => {
     expect(w.attributes('role')).toBe('progressbar')
     expect(w.attributes('aria-label')).toBe('更新中')
     expect(w.classes()).toContain('spinner--sm')
-  })
-  it('skeleton is busy', () => {
-    const w = mount(SkeletonLoader)
-    expect(w.attributes('aria-busy')).toBe('true')
-    expect(w.attributes('aria-label')).toBe('載入中')
   })
 })
 

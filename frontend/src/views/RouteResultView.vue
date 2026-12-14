@@ -19,8 +19,13 @@
 // 取數經 resultStore，自動與手動更新由 useUpdateCycle（T046）負責；「現在」讀 cycle.now（逐分刷新，view 不自建計時器）。
 // 資料狀態（US3 T086，FR-011／FR-042）：banners「更新失敗，顯示 n 分鐘前的資料」（fail 在上）＋「資料可能過舊」可並存，
 // n 與頁首括號同步；錯誤狀態 ErrorState 取代 tags 以下、頁首無「重新整理」。
+// 主資料取不到（003 T050，FR-039、G-4）：進入時取不到 → 錯誤狀態，「重試」重走 enter()；手動「重新整理」一併重抓主資料、
+// 失敗時整次視同更新失敗（resultStore 處理，沿用上次示意＋「更新失敗」橫幅）。
 // 事件卡：展開狀態以 Event.id 保存於 useResultUi（跨更新與篩選保留，消失事件一併丟棄，FR-026、S3-22）；
-// 新事件底色（FR-017）；點示意色段 → 展開並高亮對應卡（FR-021）。點摺疊列：錨點 capture → foldOpen 加入該列名稱 → restore（R-4）。
+// 新事件底色（FR-017）；點示意色段 → 展開並高亮對應卡，卡片未完整在視窗內才捲動（FR-021，T044）。
+// 視野維持（T045、T046，FR-022、research R-4）：點摺疊列、自動更新／手動重新整理套用資料（useUpdateCycle beforeApply）、
+// 類別篩選（CategoryTagBar @toggle、EmptyState「全選」）皆在改資料前 anchor.capture()、改後 anchor.restore()；
+// CSS overflow-anchor 維持瀏覽器預設 auto（輔助；restore 量測的是瀏覽器調整後的位置，不會雙重位移）。
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/AppButton.vue'
@@ -56,6 +61,7 @@ import { dataTimeText, directionLabel } from '@/domain/format'
 import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
 import { isValidRouteQuery, routeLabel, routeQueryFromParams, routeSummaryInput, routeView } from '@/domain/route'
 import { composeSummary } from '@/domain/summary'
+import type { Category } from '@/domain/types'
 import { verticalLayout, type VerticalView } from '@/domain/vertical'
 import { ROUTE_NAMES } from '@/router'
 import { createBroadcastController } from '@/services/broadcastController'
@@ -79,7 +85,11 @@ const query = computed(() => routeQueryFromParams(route.query))
 const highway = computed(() => (query.value ? master.highway(query.value.highway) : undefined))
 const masterFailed = shallowRef(false)
 
-const cycle = useUpdateCycle({ highway: () => query.value?.highway ?? null, onUpdated })
+const cycle = useUpdateCycle({
+  highway: () => query.value?.highway ?? null,
+  beforeApply: () => anchor.capture(),
+  onUpdated,
+})
 
 /** 播報（FR-045、FR-046、FR-049）：切篩選立即 cancel；離開結果頁（route leave／unmount）dispose。 */
 const bc = createBroadcastController({ speech: services().speech, disabled: () => prefs.noneSelected })
@@ -95,6 +105,7 @@ watch(
 )
 
 function onUpdated(r: UpdateResult): void {
+  void anchor.restore()
   if (bc.isDisposed()) return
   const v = view.value
   const text = v && prefs.autoSpeak && bc.isSupported() ? autoSpeakText(routeSummaryInput(v), r, prefs.selectedCats) : null
@@ -187,12 +198,23 @@ function selectSegment(id: string): void {
   void cards.select(id)
 }
 
-/** 點摺疊列：錨點 capture → 加入該列全部名稱 → restore（research R-4；FR-017 就地展開） */
+/** 視野維持（research R-4）：改資料前 capture、改後 restore */
 const anchor = useScrollAnchor({ root: () => resultEl.value })
-async function unfold(names: string[]): Promise<void> {
+function keepView(change: () => void): void {
   anchor.capture()
-  cards.openFold(names)
-  await anchor.restore()
+  change()
+  void anchor.restore()
+}
+/** 點摺疊列：加入該列全部名稱（FR-017 就地展開） */
+function unfold(names: string[]): void {
+  keepView(() => cards.openFold(names))
+}
+/** 類別篩選切換、全取消時「全選」（FR-022） */
+function toggleCategory(c: Category): void {
+  keepView(() => prefs.toggleCategory(c))
+}
+function selectAllCategories(): void {
+  keepView(() => prefs.selectAll())
 }
 
 /** 視窗寬 ≥ BREAKPOINTS.wide（960px）；不支援 matchMedia 的環境視為寬螢幕（標字）。 */
@@ -242,9 +264,17 @@ function refresh(): void {
   void cycle.refresh('manual')
 }
 
+/**
+ * 錯誤狀態「重試」（data-model §4）：清空展開／摺疊狀態；進入時主資料就取不到 → 重走 enter()（先載入主資料、驗證條件再取路況）；
+ * 否則交 resultStore.retry()（先 masterData.reload() 再取 status，FR-039、G-4）。
+ */
 function retry(): void {
-  if (masterFailed.value) void enter()
-  else void cycle.retry()
+  if (masterFailed.value) {
+    void enter()
+    return
+  }
+  cards.reset()
+  void cycle.retry()
 }
 
 /* 收藏（US7，FR-050～FR-053） */
@@ -359,7 +389,7 @@ function saveFavorite(name: string): void {
         <CategoryTagBar
           :counts="view.counts"
           :selected="prefs.selectedCats"
-          @toggle="prefs.toggleCategory"
+          @toggle="toggleCategory"
         />
         <BroadcastBar
           :status="bc.status.value"
@@ -381,7 +411,7 @@ function saveFavorite(name: string): void {
           <EmptyState
             :message="ROUTE_EMPTY_TEXT.noneSelected"
             action-label="全選"
-            @action="prefs.selectAll"
+            @action="selectAllCategories"
           />
         </div>
         <VerticalMap

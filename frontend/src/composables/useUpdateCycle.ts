@@ -6,6 +6,8 @@
  * - 離開結果頁（元件 unmount／effect scope dispose）或 stop() 清除計時（FR-059）。
  * - beforeFetch 掛點：S4 注入重新定位，自動與手動都先執行（FR-033、research R-8 #2）。
  * - onUpdated 回報觸發來源 auto／manual 與新事件，供 US6 自動播報判斷（FR-048）。
+ * - beforeApply 掛點（003 T046，FR-022）：自動／手動更新取數完成、套用新資料（或失敗狀態）**之前**呼叫，
+ *   view 於此 capture 捲動錨點、於 onUpdated restore；初次載入、重試、離開後遲到的結果不呼叫。
  * - `now`：只讀的「現在」，在資料時間分鐘數變動的時刻（dataTime＋整數分鐘）刷新，讓頁首「n 分鐘前」與
  *   更新失敗橫幅的 n 逐分遞增（FR-011、AC-P19、AC-P22）；與取數排程無關，stop()／離開結果頁時一併清除。
  *   view 與 store 不自建計時器，一律讀此值。
@@ -39,6 +41,8 @@ export interface UpdateCycleOptions {
   beforeFetch?: (source: TriggerSource) => unknown
   /** 每次自動／手動更新完成時呼叫 */
   onUpdated?: (r: UpdateResult) => void
+  /** 自動／手動更新取數完成、套用到畫面資料之前呼叫（捲動錨點 capture） */
+  beforeApply?: (source: TriggerSource) => void
   intervalMs?: number
   store?: ResultStore
   clock?: ClockPort
@@ -133,6 +137,9 @@ export function useUpdateCycle(opts: UpdateCycleOptions) {
     const o = await store.trigger(source, {
       onAccepted: clearTimer,
       beforeFetch: opts.beforeFetch ? () => opts.beforeFetch?.(source) : undefined,
+      beforeApply: () => {
+        if (active) opts.beforeApply?.(source)
+      },
     })
     if (!o) return false
     finish(o)

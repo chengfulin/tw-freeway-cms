@@ -12,7 +12,10 @@
  * - highlighted：最近一次點色段的卡 id（高亮由 flashKey 控制播放）。
  * - fresh：自動更新新出現的事件（底色提示，FR-017），取自 resultStore.freshIds。
  * - flash：點示意條色段 → 展開並高亮對應卡；seq 遞增讓同一張卡再點也重播。
- *   zone 為選用的分區鍵（路段雙向時為方向），高亮只限該區的同 id 卡；前方模式不分區。
+ *   zone 為選用的分區鍵，傳入時高亮只限該區的同 id 卡；003 結果頁一律不傳（雙向同 id 兩張卡皆展開並 flash，
+ *   data-model「US3 實作決策」）。
+ * - 捲動（003 T044，FR-021）：nextTick 後取 root 內符合 cardSelector 的卡，只對「第一張未完整在視窗內
+ *   （rect.top < 0 或 rect.bottom > innerHeight）」的卡 scrollIntoView；全部已入鏡則不捲。
  * - bannerText：資料狀態橫幅文案（FR-011／FR-042）。
  *
  * 捲動目標由呼叫端以 cardSelector 決定（各頁 DOM 結構不同），composable 只在 nextTick 後查詢 root 內的元素。
@@ -40,7 +43,7 @@ export interface ResultUi {
   /** 結果頁根元素（template ref），供捲動查詢 */
   root: Ref<HTMLElement | null>
   toggle: (id: string) => void
-  /** 點色段：展開＋高亮＋捲動到卡片 */
+  /** 點色段：展開＋高亮；卡片未完整在視窗內才捲動 */
   select: (id: string, zone?: string) => Promise<void>
   /** EventCard 的 flashKey：不是目前高亮的卡回 0 */
   flashKey: (id: string, zone?: string) => number
@@ -52,6 +55,12 @@ export interface ResultUi {
 
 export function bannerText(b: BannerInfo): string {
   return b.tone === 'fail' ? `更新失敗，顯示 ${b.minutes} 分鐘前的資料` : '資料可能過舊'
+}
+
+/** 卡片未完整在視窗內（上緣在視窗上方或下緣超出視窗下緣）——FR-021 只在此時捲動 */
+function notFullyInView(el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect()
+  return r.top < 0 || r.bottom > window.innerHeight
 }
 
 export function useResultUi(opts: UseResultUiOptions): ResultUi {
@@ -77,8 +86,9 @@ export function useResultUi(opts: UseResultUiOptions): ResultUi {
     expanded.value = withId(expanded.value, id)
     flash.value = { id, zone, seq: ++flashSeq }
     await nextTick()
-    const card = root.value?.querySelector<HTMLElement>(opts.cardSelector(CSS.escape(id), zone))
-    card?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    const cards = root.value?.querySelectorAll<HTMLElement>(opts.cardSelector(CSS.escape(id), zone)) ?? []
+    const target = Array.from(cards).find(notFullyInView)
+    target?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
   }
 
   function flashKey(id: string, zone?: string): number {

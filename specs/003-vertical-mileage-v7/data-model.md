@@ -224,3 +224,9 @@ interface ResultUiState {
 - `axis.aheadKm` 型別為 `number`。`RouteZone` 保留 `startKm`／`endKm`（行進方向起訖，既有測試斷言）；`AheadView` 的 `startKm`／`endKm` 由 `axis.meKm`／`axis.endKm`（取 0.1K）取代。
 - 重疊標籤固定一位小數（例「平面／高架重疊（11.7–69.3K）」）；鄰接摺疊列的虛線區間不畫子車道；兩段重疊落在同一區間時標籤以「、」串接（同 Prototype）。
 - §3.6 性質 4 措辭修正：「展開」指使用者點開摺疊列時把該列**全部**名稱加入 `foldOpen`（實際操作路徑）；任意加入單一中間名稱可能把一個摺疊列拆成兩個，不在性質範圍內（同 Prototype 演算法）。
+
+### US3 實作決策（2026-12-14，Fable 判斷與主對話建議一致）
+
+- **主資料重載時機（FR-039、G-4、US3 #21）**：僅在使用者按「重新整理」（手動）時一併強制重抓交流道主資料；自動更新不重抓（後端 24h 快取）。重抓失敗時**不**改 `highwaysStatus`、**不**清 `highways`（首頁不受影響），整次手動更新視同失敗：事件與示意沿用上次，顯示「更新失敗，顯示 n 分鐘前的資料」，不得出現「新事件＋失敗橫幅」的混合狀態。
+- **雙向同 id 卡片（FR-021）**：不改 `select` emit 契約、不分側。同 id 兩張卡皆展開並 flash、同 id 色段皆 `hl`（同 Prototype `focusCard` 對同 id 色段全亮）；捲動只在「第一張未完整在視窗內（`top<0` 或 `bottom>innerHeight`）的卡片」存在時對它 `scrollIntoView`，全部已入鏡則不捲。`useResultUi` 的 `zone` 參數維持不傳。
+- **主資料與 status 的發送順序（T050 實作）**：「重試」與「手動重新整理」時主資料 `reload()` 與 status 請求**同時發出**（主資料先發），兩者都成功才套用 status；主資料失敗即整次視同失敗、不套用 status。效果等同 §4「先重載主資料再取 status」，差別僅在 status 請求仍會送出（保留 `updateCycle.spec.ts`「更新中／載入中忽略觸發」既有案例的前提）。
