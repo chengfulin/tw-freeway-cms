@@ -205,7 +205,7 @@ select:disabled,input:disabled{opacity:.55}
 .ev-pos{font-weight:700;margin-top:6px}
 .ev-sum{color:var(--muted)}
 .ev-x{background:none;border:0;color:var(--accent);font-weight:700;min-height:44px;min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:4px}
-.ev.dual:not(.open) .ev-pos{display:none}
+.vc .ev:not(.open) .ev-pos{display:none}
 .ev-x .ic{transition:transform .15s}
 .ev-x[aria-expanded="true"] .ic{transform:rotate(180deg)}
 .src{margin:4px 0 0;padding:0;list-style:none;border-top:1px dashed var(--line)}
@@ -274,6 +274,7 @@ select:disabled,input:disabled{opacity:.55}
   .vmap.m-d .nlab,.vmap.m-d .nlab b{font-size:12px}
   .vmap.m-d .nlab span{font-size:11px}
   .vmap.m-d .vseg .ic{width:10px;height:10px}
+  .vmap.m-d .vseg .lt{display:none}
   .vmap.m-d .vc .ev{padding:6px 7px}
   .vmap.m-d .vc .ev-cat{font-size:14px}
   .vmap.m-d .vc .badge{width:22px;height:22px}
@@ -814,7 +815,7 @@ function segHTML(it,top,hgt,isDot){
   var txt=it.e.cat+' '+fmtPos(it.e)+(it.layer?'（'+it.layer+'）':'');
   var st='left:'+pct(cx)+';--c:'+m.c+';--ci:'+m.i+';';
   st+=isDot?'top:'+pct(top)+';width:max(16px,calc(var(--lw)*'+wf+'));':'top:'+pct(top)+';height:'+pct(hgt)+';width:calc(var(--lw)*'+wf+');';
-  var inner=it.layer?(it.layer==='高架'?'高':'平'):icon(m.k);
+  var inner=it.layer?'<span class="lt">'+(it.layer==='高架'?'高':'平')+'</span>':icon(m.k);
   return '<button class="vseg'+(isDot?' dot':'')+(it.fresh?' fresh':'')+'" data-act="seg" data-id="'+it.e.id+'" style="'+st+'" title="'+esc(txt)+'" aria-label="'+esc(txt)+'">'+inner+'</button>';
 }
 /* c：{hw,nodes,items:[{e,side}],sides:{L,R},v,cardFn(it),car:{side}|null} */
@@ -825,8 +826,8 @@ function vmapHTML(c){
     var ta=Math.max(Math.min(t1,t2),tA),tb=Math.min(Math.max(t1,t2),tB);
     return {e:e,side:it.side,ta:ta,tb:Math.max(ta,tb),ci:CATS.indexOf(e.cat),sd:it.side==='L'?0:1,ly:e.layer==='高架'?1:0,layer:e.layer||'',fresh:v.fresh.has(e.id),slot:0,k:1};
   });
-  // 排序：色段上緣由上到下 → 類別優先序 → 左車道欄先於右 → 平面先於高架
-  items.sort(function(a,b){return (a.ta-b.ta)||(a.ci-b.ci)||(a.sd-b.sd)||(a.ly-b.ly);});
+  // 排序（左右卡片欄各自排序，兩欄不互比）：色段上緣由上到下 → 類別優先序 → 平面先於高架
+  items.sort(function(a,b){return (a.ta-b.ta)||(a.ci-b.ci)||(a.ly-b.ly);});
   // 同一車道（含同層）內互相重疊者並排
   var groups={};
   items.forEach(function(it){var g=it.side+'|'+it.layer;(groups[g]=groups[g]||[]).push(it);});
@@ -1187,7 +1188,7 @@ function filterChanged(){
 
 /* ============ S5 對話框 ============ */
 function openDlg(d){
-  S.dlg=d;d.opener=document.activeElement;
+  S.dlg=d;d.opener=S.trig||document.activeElement;d.openSel=openerSel(d.opener);
   $('#s5').hidden=false;
   var isDel=d.mode==='delete';
   $('#s5name').hidden=isDel;$('#s5del').hidden=!isDel;
@@ -1199,10 +1200,23 @@ function openDlg(d){
     setTimeout(function(){$('#s5in').focus();$('#s5in').select();},0);
   }
 }
+/* 關閉後焦點回到開啟按鈕（滑鼠點擊時 Safari／Firefox 不會讓按鈕成為 activeElement，故以點擊目標記錄；
+   按鈕若在關閉後重繪，改以 data-act＋data-id／data-fk 重新找；刪除後該列已不存在則落到常用路段第一個按鈕） */
+function openerSel(o){
+  if(!o||!o.getAttribute)return '';
+  var a=o.getAttribute('data-act'),id=o.getAttribute('data-id'),fk=o.getAttribute('data-fk');
+  if(a&&id)return '[data-act="'+a+'"][data-id="'+id+'"]';
+  if(fk)return '[data-fk="'+fk+'"]';
+  return '';
+}
 function closeDlg(){
   $('#s5').hidden=true;
-  var o=S.dlg&&S.dlg.opener;S.dlg=null;
-  if(o&&document.contains(o)&&!o.disabled)o.focus();
+  var d=S.dlg,o=d&&d.opener,sel=d&&d.openSel;S.dlg=null;
+  setTimeout(function(){ // 等呼叫端重繪完成後再還原焦點
+    var x=o&&document.contains(o)?o:(sel?document.querySelector(sel):null);
+    if(!x||x.disabled)x=document.querySelector('#favList .fav-main');
+    if(x&&!x.disabled)x.focus();
+  },0);
 }
 function saveDlg(){
   var d=S.dlg;if(!d)return;
@@ -1232,6 +1246,7 @@ function focusCard(id){
 }
 document.addEventListener('click',function(ev){
   var t=ev.target.closest('[data-act]');if(!t)return;
+  S.trig=t;
   var a=t.dataset.act,v;
   switch(a){
     case 'tab':go(t.dataset.t);break;
