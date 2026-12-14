@@ -133,6 +133,8 @@
 
   --ds-shadow-dialog: 0 8px 30px rgba(0, 0, 0, 0.35);
   --ds-c-jam-ink: #2b1d00;
+  /* 障礙類前景（#EF6C00 上白字僅約 3.1:1，未達 AA；與 jam-ink 同值但獨立命名） */
+  --ds-c-obs-ink: #2b1d00;
   --ds-c-on-cat: #ffffff;
   --ds-count-bg: rgba(255, 255, 255, 0.28);
   /* 點色段時色段光暈（003 v7 @keyframes glow；深淺色同值） */

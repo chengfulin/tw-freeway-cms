@@ -11,6 +11,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { advanceClock, expect, setFixture, setGeoSteps, test, useScenario, type GeoStep } from './helpers/fixture'
 import { API, ApiRoute } from './helpers/apiRoute'
+import { at } from './helpers/time'
 import type { ApiEvent, BoardMessage } from '../src/domain/types'
 
 const AUTO_MS = 60_000
@@ -53,8 +54,6 @@ const others = (page: Page) => page.locator('[data-region="other-messages"]')
 const othersHead = (page: Page) => others(page).locator('button.boards-h')
 const tag = (page: Page, name: string) => page.locator('[data-region="category-tags"] button', { hasText: name })
 const distGroup = (page: Page) => page.locator('[data-region="ahead-distance"]').getByRole('group', { name: '前方距離' })
-
-const at = (hhmmss: string) => `2026-12-12T${hhmmss}+08:00`
 
 function statusRequests(api: ApiRoute): number {
   return api.requests.filter((p) => p.endsWith('/status')).length
@@ -413,6 +412,72 @@ test.describe('route result (S3)', () => {
     await expect(leftCards(page).and(page.locator('.ev--flash'))).toHaveCount(1)
     await expect(leftCards(page).and(page.locator('.ev--flash'))).toBeInViewport()
     await expect(rightCards(page).and(page.locator('.ev--flash'))).toHaveCount(0)
+  })
+
+  // Polish（US3 審查 S3）：雙向同 id（direction null）事件兩側各一張卡、各一段色段；點任一色段兩張卡皆展開並 flash、
+  // 兩側色段皆 .hl；捲動只對「第一張未完整在視窗內」的卡，全部已入鏡則不捲（data-model「US3 實作決策」，FR-021）
+  test('FR-021 both directions same-id event: one click flashes both cards and highlights both segments', async ({ page }) => {
+    const api = await ApiRoute.install(page)
+    const both: ApiEvent = {
+      id: 'e2e-both-dir-work',
+      category: 'work',
+      highway: '1',
+      direction: null,
+      level: null,
+      kmFrom: 101,
+      kmTo: 102,
+      nearFrom: '新竹系統',
+      nearTo: null,
+      segments: [{ kmFrom: 101, kmTo: 102, nearFrom: '新竹系統', nearTo: null }],
+      summary: '雙向道路施工',
+      sources: [{ boardId: 'CMS-E2E-BOTH', boardDirection: 'N', boardLevel: null, boardKm: 104.9, text: '國1雙向101-102K 道路施工' }],
+    }
+    api.addEvent(both)
+    await openRoute(page, ROUTE_1B)
+    const pair = card(page, both.id)
+    const segs = seg(page, both.id)
+    await expect(pair).toHaveCount(2)
+    await expect(leftCards(page).and(pair)).toHaveCount(1)
+    await expect(rightCards(page).and(pair)).toHaveCount(1)
+    await expect(vmap(page).locator(`.ln-l .vseg[data-id="${both.id}"]`)).toHaveCount(1)
+    await expect(vmap(page).locator(`.ln-r .vseg[data-id="${both.id}"]`)).toHaveCount(1)
+    // 1) 兩張卡皆已入鏡：點左側色段不捲動
+    await segs.first().scrollIntoViewIfNeeded()
+    await frames(page)
+    expect(await fullyInView(pair.first())).toBe(true)
+    expect(await fullyInView(pair.last())).toBe(true)
+    const y0 = await page.evaluate(() => window.scrollY)
+    await segs.first().click()
+    for (const i of [0, 1]) {
+      await expect(pair.nth(i)).toHaveClass(/ev--flash/)
+      await expect(pair.nth(i).locator('.ev-x')).toHaveAttribute('aria-expanded', 'true')
+      await expect(segs.nth(i)).toHaveClass(/\bhl\b/)
+    }
+    await frames(page)
+    expect(await page.evaluate(() => window.scrollY)).toBe(y0)
+    // 2) 展開其餘卡片後，左卡（文件順序第一張）仍完整入鏡、右卡超出視窗下緣：點左側色段只捲向右卡（第一張未完整入鏡者），
+    //    兩張仍皆 flash、兩段皆 .hl
+    await expect(pair.first()).not.toHaveClass(/ev--flash/, { timeout: 5_000 })
+    // 兩張同 id 卡已展開，不再點以免收合
+    const closed = vmap(page).locator('article.ev .ev-x[aria-expanded="false"]')
+    // 以初始收合數為上限（每次點擊必須讓收合數減 1，否則以斷言失敗而非逾時）
+    for (let left = await closed.count(); left > 0; left--) {
+      await closed.first().click()
+      await expect(closed).toHaveCount(left - 1)
+    }
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await frames(page)
+    await expect(segs.first()).toBeInViewport()
+    expect(await fullyInView(pair.first())).toBe(true)
+    expect(await fullyInView(pair.last())).toBe(false)
+    const y1 = await page.evaluate(() => window.scrollY)
+    await segs.first().click()
+    for (const i of [0, 1]) {
+      await expect(pair.nth(i)).toHaveClass(/ev--flash/)
+      await expect(segs.nth(i)).toHaveClass(/\bhl\b/)
+    }
+    await expect.poll(() => fullyInView(pair.last())).toBe(true)
+    expect(await page.evaluate(() => window.scrollY)).not.toBe(y1)
   })
 })
 
@@ -836,7 +901,10 @@ test.describe('v7 vertical map (S3)', () => {
     }
     // 不設節點／卡片上限：摺疊列全部展開後 17 個節點、5 張卡全部畫出
     await openRoute(page, `/route?hw=1&from=${enc('基隆端')}&to=${enc('新竹')}&both=1`)
-    while ((await folds(page).count()) > 0) await folds(page).first().click()
+    for (let left = await folds(page).count(); left > 0; left--) {
+      await folds(page).first().click()
+      await expect(folds(page)).toHaveCount(left - 1)
+    }
     await expect(nodeLabels(page)).toHaveCount(17)
     await expect(cards(page)).toHaveCount(5)
     await noHorizontalScroll(page)
@@ -957,6 +1025,38 @@ test.describe('FR-039 主資料取不到（T040）', () => {
     await page.getByRole('button', { name: '重試' }).click()
     await expect(vmap(page)).toBeVisible()
     await expect(header(page).getByRole('button', { name: '重新整理' })).toBeVisible()
+  })
+
+  // Polish（US3 審查 S1）：AheadResultView `masterMissing`——路況已取得（ready）但主資料清單沒有定位所在國道。
+  // 可達：定位只用折線（/api/v1/geometry）判定國道，主資料（/api/v1/highways）缺國 3 時仍會 located 並進入前方結果頁。
+  test('ahead: status ready but master data lacks the located highway → error; retry reloads master data and shows the map', async ({ page }) => {
+    const api = await ApiRoute.install(page)
+    let dropHw3 = true
+    // 後註冊者先處理：改寫 /api/v1/highways 回應（移除國 3），其餘交給 ApiRoute
+    await page.route(API.highways, async (route) => {
+      if (!dropHw3) return route.fallback()
+      const res = await route.fetch()
+      const body = (await res.json()) as { highways: { id: string }[] }
+      await route.fulfill({ response: res, json: { ...body, highways: body.highways.filter((h) => h.id !== '3') } })
+    })
+    await locateAhead(page)
+    await expect(page.getByText('目前無法取得路況資料')).toBeVisible()
+    await expect(page.getByRole('button', { name: '重試' })).toBeVisible()
+    await expect(header(page).getByRole('button', { name: '重新整理' })).toHaveCount(0)
+    await expect(page.locator('[data-region="result-grid"]')).toHaveCount(0)
+    await expect(page.locator('.vskel')).toHaveCount(0)
+    // 路況本身已成功取得（不是 status 失敗）
+    expect(statusRequests(api)).toBeGreaterThan(0)
+    dropHw3 = false
+    const before = highwaysRequests(api)
+    await page.getByRole('button', { name: '重試' }).click()
+    await expect(vmap(page)).toBeVisible()
+    // 定位當下主資料沒有國 3，位置的「最近交流道」為空；下一次自動更新重新定位後補上
+    await expect(title(page)).toHaveText('國 3 南向 約 31.2K')
+    expect(highwaysRequests(api)).toBeGreaterThan(before)
+    await expect(header(page).getByRole('button', { name: '重新整理' })).toBeVisible()
+    await advanceClock(page, AUTO_MS)
+    await expect(title(page)).toHaveText('國 3 南向 約 31.2K（安坑附近）')
   })
 
   test('route: manual refresh with master data failing keeps last map and events with update-failed banner', async ({ page }) => {

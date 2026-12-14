@@ -27,6 +27,14 @@ const ERROR_BODY: Record<503 | 429, { code: string; message: string }> = {
   429: { code: 'RATE_LIMITED', message: '請求過於頻繁' },
 }
 
+/** 測試結束（page／context 關閉）時仍在途的攔截會丟這類錯誤；不影響斷言，直接忽略。 */
+const TEARDOWN_ERROR = /Test ended|Target page, context or browser has been closed|Target closed|Request context disposed|Response has been disposed/i
+
+function ignoreTeardown(err: unknown): void {
+  if (err instanceof Error && TEARDOWN_ERROR.test(err.message)) return
+  throw err
+}
+
 export class ApiRoute {
   /** 經過攔截的 API 請求路徑（含被改寫與失敗者） */
   readonly requests: string[] = []
@@ -38,7 +46,7 @@ export class ApiRoute {
   /** 在 page 上安裝攔截（須在 page.goto 前）。 */
   static async install(page: Page): Promise<ApiRoute> {
     const r = new ApiRoute(page)
-    await page.route(API.any, (route) => r.handle(route))
+    await page.route(API.any, (route) => r.handle(route).catch(ignoreTeardown))
     return r
   }
 

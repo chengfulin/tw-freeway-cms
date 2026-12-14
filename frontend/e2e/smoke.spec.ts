@@ -4,6 +4,10 @@
  * - US1 交流道查詢頭份→新竹；US4 里程查詢國 5 南向 15–30K；US2 情境 A 開始定位到前方結果；US7 收藏後從首頁重查。
  * SC-002：先打一次 status 預熱共用快取，再量測「按下查詢（或點收藏）到結果內容（events 或空狀態）呈現」≤ 2 s。
  * 行動裝置模擬僅為冒煙；FR-019／SC-006 手機驗收以 T121 實機清單為準。
+ * 003 T077 改寫（E2E 改寫守則、research R-8）：`[data-region="events"]` 已移除，事件卡改在縱向示意內；
+ * 類別優先序排列改為縱向欄位排序（依上緣里程）。改寫處以「0.2.0 smoke.spec.ts:<行號>」註解標原行號。
+ * SC-004 的 @smoke 案例在 scroll-anchor.spec.ts（category filter folds interchanges above the anchor），同樣於
+ * webkit／pixel7／iphone14 project 執行。
  */
 import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, setFixture, test, useScenario } from './helpers/fixture'
@@ -14,11 +18,12 @@ async function warm(request: APIRequestContext, highways: string[]): Promise<voi
   for (const hw of highways) expect((await request.get(`/api/v1/highways/${hw}/status`)).status()).toBe(200)
 }
 
-/** 動作到結果內容（events 區塊）可見的耗時。 */
+/** 動作到結果內容（縱向示意）可見的耗時。 */
 async function timeToResult(page: Page, action: () => Promise<void>): Promise<number> {
   const t0 = Date.now()
   await action()
-  await expect(page.locator('[data-region="events"]').first()).toBeVisible({ timeout: 10_000 })
+  // 0.2.0 smoke.spec.ts:21 events 區塊 → v7 縱向示意（事件卡與空狀態皆在示意／方向小標列，ui-contracts §3.1）
+  await expect(page.locator('[data-region="vertical-map"]').first()).toBeVisible({ timeout: 10_000 })
   return Date.now() - t0
 }
 
@@ -38,7 +43,8 @@ test.describe('cross-browser smoke @smoke', () => {
     const ms = await timeToResult(page, () => page.getByRole('button', { name: '查詢', exact: true }).click())
     expect(ms, 'SC-002 query → result (ms)').toBeLessThanOrEqual(LIMIT_MS)
     await expect(page.getByRole('heading', { level: 2 })).toHaveText('國 1 北向 頭份→新竹')
-    await expect(page.locator('[data-region="events"] article')).toHaveCount(3)
+    // 0.2.0 smoke.spec.ts:41 → v7 示意內事件卡
+    await expect(page.locator('[data-region="vertical-map"] article.ev')).toHaveCount(3)
     await expect(page.locator('[data-region="foot"]')).toBeVisible()
   })
 
@@ -54,7 +60,9 @@ test.describe('cross-browser smoke @smoke', () => {
     const ms = await timeToResult(page, () => form.getByRole('button', { name: '查詢', exact: true }).click())
     expect(ms, 'SC-002 query → result (ms)').toBeLessThanOrEqual(LIMIT_MS)
     await expect(page.getByRole('heading', { level: 2 })).toHaveText('國 5 南向 15–30K')
-    await expect(page.locator('[data-region="events"] article .ev-cat')).toHaveText(['事故', '壅塞']) // 002 CR-03：E14＋E15 合併
+    // 0.2.0 smoke.spec.ts:57 類別優先序 ['事故', '壅塞'] → v7 縱向欄位排序（上緣里程：壅塞 15K、事故 18.4K、障礙 26K；
+    // 南向卡片在左欄；D-1 E14＋E15 合併為一張兩段壅塞卡；v7 fixture 新增 E18 障礙）
+    await expect(page.locator('[data-region="vertical-map"] .vc.cl article.ev .ev-cat')).toHaveText(['壅塞', '事故', '障礙'])
   })
 
   test('US2 情境 A locate to ahead result', async ({ page, request }) => {
@@ -67,7 +75,8 @@ test.describe('cross-browser smoke @smoke', () => {
     expect(ms, 'start locating → result (ms)').toBeLessThanOrEqual(LIMIT_MS)
     await expect(page).toHaveURL(/\/ahead\/result$/)
     await expect(page.getByRole('heading', { level: 2 })).toHaveText('國 3 南向 約 31.2K（安坑附近）')
-    await expect(page.locator('[data-region="events"] article .dist')).toHaveText(['前方 0.8 公里'])
+    // 0.2.0 smoke.spec.ts:70 → v7 示意內事件卡
+    await expect(page.locator('[data-region="vertical-map"] article.ev .dist')).toHaveText(['前方 0.8 公里'])
     await expect(page.locator('[data-region="ahead-beyond"] article .ev-cat')).toHaveText('壅塞')
   })
 
@@ -91,6 +100,7 @@ test.describe('cross-browser smoke @smoke', () => {
     expect(ms, 'SC-002 favorite → result (ms)').toBeLessThanOrEqual(LIMIT_MS)
     await expect(page.getByRole('heading', { level: 2 })).toHaveText('國 1 北向 頭份→新竹')
     await expect(fav).toHaveText('已收藏')
-    await expect(page.locator('[data-region="events"] article')).toHaveCount(3)
+    // 0.2.0 smoke.spec.ts:94 → v7 示意內事件卡
+    await expect(page.locator('[data-region="vertical-map"] article.ev')).toHaveCount(3)
   })
 })

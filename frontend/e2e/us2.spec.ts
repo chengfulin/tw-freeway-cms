@@ -24,6 +24,7 @@ import {
 } from './helpers/fixture'
 import { API, ApiRoute, type Failure } from './helpers/apiRoute'
 import { childRegions, regionSequence } from './helpers/regions'
+import { at } from './helpers/time'
 
 const AUTO_MS = 60_000
 const FIX_INTERVAL_MS = 6_000
@@ -90,6 +91,14 @@ async function expectHoldsFor(windowMs: number, check: () => Promise<boolean>): 
     )
     .toMatch(/^(held|broken)$/)
   expect(broken, `condition broke within ${String(windowMs)} ms`).toBe(false)
+}
+
+/**
+ * 等這次自動更新完成（「更新中」消失）。重新定位（beforeFetch）的結果——標題、定位失敗橫幅——會在路況取數完成前
+ * 就出現，而下一次 60 s 計時要等取數完成才重新起算；在此之前推進 FakeClock 不會觸發下一次更新（Polish 偶發修正）。
+ */
+async function updateSettled(page: Page): Promise<void> {
+  await expect(page.locator('[data-region="result-header"]').getByRole('progressbar', { name: '更新中' })).toHaveCount(0)
 }
 
 async function expectSummaryStart(page: Page, first: string): Promise<void> {
@@ -351,16 +360,32 @@ test('AC-P15 both checked, denied → 改用路段查詢 resets form (S1-08)', a
   await expect(page.locator('[data-region="ic-form"] .hint')).toHaveText('請先選擇國道')
 })
 
+// Polish（偶發修正）：原寫法以真實 1500 ms 取位延遲與真實操作速度賽跑，且未等「路段查詢」導向完成就點回
+// 「前方路況」——點擊落在尚未離開的 /ahead 頁（onTab → reset），延遲載入的 `/` 隨後才完成，結果停在 `/`。
+// 改為確定性：Playwright page.clock 暫停頁面計時器（FakeGeolocation 的 delayMs 用 globalThis.setTimeout；
+// app 的 60 s 週期走 FakeClock，不受影響），確認已發出取位（calls=1）後才切分頁；回到未定位後再以 runFor 推進
+// 3.5 s 讓延遲的取位結果完成，之後仍停在未定位。
 test('AC-P16 leaving tab while locating cancels; no auto jump after 3.5 s', async ({ page }) => {
   await setup(page, 'A', { delayMs: 1500 })
+  const t0 = new Date(at('08:45:00'))
+  await page.clock.install({ time: t0 })
+  await page.clock.pauseAt(t0)
   await page.goto('/ahead')
   await startBtn(page).click()
   await expect(panel(page)).toContainText('正在取得位置…')
+  // 取位已發出、1500 ms 延遲在暫停的頁面時鐘上等待（不會在切分頁前完成）
+  await expect.poll(() => geoCalls(page)).toBe(1)
   await tab(page, '路段查詢').click()
+  await expect(page).toHaveURL(/\/$/)
   await tab(page, '前方路況').click()
+  await expect(page).toHaveURL(/\/ahead$/)
+  await expect(panel(page)).toContainText(IDLE_TEXT)
+  // 0.2.0／003 us2.spec.ts:361 的 3.5 s 時間窗：以頁面時鐘推進 3.5 s（延遲取位於 1.5 s 完成），之後仍停在未定位
+  await page.clock.runFor(3500)
   await expectHoldsFor(3500, async () => /\/ahead$/.test(page.url()))
   await expect(page).toHaveURL(/\/ahead$/)
   await expect(panel(page)).toContainText(IDLE_TEXT)
+  expect(await geoCalls(page)).toBe(1)
 })
 
 test('AC-P17 no heading: 正在取得位置… → 正在判定行進方向… → result', async ({ page }) => {
@@ -384,6 +409,7 @@ test('AC-P18 auto update moves position to 32.0K then 32.2K (S4-06)', async ({ p
   await expect(vcards(page).locator('.dist')).toHaveText(['位於此段內'])
   await expect.poll(async () => (await summary(page).textContent()) ?? '').toContain('你正位於 32K 安坑的事故路段。')
   await setGeoSteps(page, [{ kind: 'along', dkm: 1.0 }])
+  await updateSettled(page)
   await advanceClock(page, AUTO_MS)
   await expect(title(page)).toContainText('約 32.2K')
   // 0.2.0 us2.spec.ts:343 → v7 空狀態文字在方向小標列（FR-012、FR-024），示意內無事件卡
@@ -415,9 +441,11 @@ test('AC-S2 relocation timeout keeps position with 定位失敗 banner; next suc
   await expect(title(page)).toHaveText('國 3 南向 約 31.2K（安坑附近）')
   // 0.2.0 us2.spec.ts:367 → v7 示意旁事件卡
   await expect(vcards(page).locator('.dist')).toHaveText(['前方 0.8 公里'])
+  await updateSettled(page)
   await advanceClock(page, AUTO_MS)
   await expect(banners(page).getByRole('alert')).toHaveText('定位失敗，顯示 2 分鐘前的位置')
   await setGeoSteps(page, [{ kind: 'along', dkm: 0.3 }])
+  await updateSettled(page)
   await advanceClock(page, AUTO_MS)
   await expect(title(page)).toContainText('約 31.5K')
   // 0.2.0 us2.spec.ts:373 → v7 banners 無標示時整區不輸出
@@ -443,6 +471,8 @@ test('AC-S3 two consecutive off-road fixes → offRoad screen (first keeps resul
   await advanceClock(page, AUTO_MS)
   await expect(banners(page).getByRole('alert')).toHaveText('定位失敗，顯示 1 分鐘前的位置')
   await expect(page).toHaveURL(/\/ahead\/result$/)
+  // Polish 偶發修正（原 us2.spec.ts:447 收不到第二次離道）：第一次更新的取數完成、下一次計時重新起算後才推進
+  await updateSettled(page)
   await advanceClock(page, AUTO_MS)
   await expect(page).toHaveURL(/\/ahead$/)
   await expect(panel(page)).toContainText('目前不在支援的國道上')
@@ -471,6 +501,7 @@ test('AC-S9 standing still keeps 南向 without pickDirection', async ({ page })
   await setGeoSteps(page, [{ kind: 'along', dkm: 0.05 }])
   await advanceClock(page, AUTO_MS)
   await expect(title(page)).toHaveText('國 3 南向 約 31.3K（安坑附近）')
+  await updateSettled(page)
   await advanceClock(page, AUTO_MS)
   await expect(page).toHaveURL(/\/ahead\/result$/)
   await expect(title(page)).toContainText('國 3 南向')
@@ -733,7 +764,7 @@ test('FR-011 entering and auto update do not scroll to the car marker (情境 J,
 test('US2-11 G-2 定位失敗＋更新失敗＋資料可能過舊 share the banners region, 定位失敗 first (FR-029)', async ({ page }) => {
   const api = await ApiRoute.install(page)
   // 資料時間 08:34（起點 08:45 → 11 分鐘前，已過舊）
-  api.rewriteStatus((r) => ({ ...r, dataTime: '2026-12-12T08:34:00+08:00' }))
+  api.rewriteStatus((r) => ({ ...r, dataTime: at('08:34:00') }))
   await setup(page, 'A')
   await locateTo(page, '31.2K')
   await expect(banners(page).getByRole('alert')).toHaveText(['資料可能過舊'])

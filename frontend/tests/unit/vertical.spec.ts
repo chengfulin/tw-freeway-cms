@@ -268,6 +268,38 @@ describe('色段片段（data-model §3.5，FR-018）', () => {
     expect([dot.dot, dot.top, dot.height]).toEqual([true, 0.5, 0])
     expect(i1!.lanes.L!.pieces.some((p) => p.item.event.id === 'p')).toBe(false)
   })
+  // Polish（US5 審查 R1）：每件事件畫出的 `.vseg` 數＝各列各側 pieces 中屬於該事件者的總數（LaneTrack 逐 piece 渲染）。
+  // 跨多個區間列的事件每列一段、跨過的節點列各一段；同列不重複（多段事件同時跨過同一節點也只畫一段）。
+  it('每件事件的色段數：跨列事件逐列一段、節點列一段，同列不重複', () => {
+    const h4 = syn([10, 20, 30, 40])
+    const v = verticalLayout(input({
+      hw: h4, axis: { kind: 'ic', lo: 10, hi: 40 }, lanes: ['S', 'N'],
+      items: [
+        item('span3', 'congestion', 'S', [[12, 35]]), // 區間 0、1、2＋節點 20、30 → 5
+        item('edge', 'work', 'S', [[10, 30]]), // 起迄落在節點上：區間 0、1＋節點 20 → 3（端點節點不畫）
+        item('multi', 'congestion', 'N', [[12, 22], [18, 25]]), // 兩段重疊跨節點 20：區間 0 兩段、區間 1 兩段＋節點 20 只一段 → 5
+        item('gap', 'accident', 'N', [[12, 14], [32, 34]]), // 兩段不相鄰：區間 0、2 各一段 → 2
+        item('dot', 'obstacle', 'S', [[25, 25]]), // 單點：只在其 row → 1
+      ],
+    }))
+    // FoldRow 沒有車道；只有節點列與區間列會畫色段
+    const painted = [...nodeRows(v), ...intervals(v)]
+    expect(painted).toHaveLength(v.rows.length)
+    const pieces = painted.flatMap((r) => (['L', 'R'] as const).flatMap((side) => r.lanes[side]?.pieces ?? []))
+    const count = (id: string) => pieces.filter((p) => p.item.event.id === id).length
+    expect(Object.fromEntries(['span3', 'edge', 'multi', 'gap', 'dot'].map((id) => [id, count(id)]))).toEqual({
+      span3: 5, edge: 3, multi: 5, gap: 2, dot: 1,
+    })
+    // 事件只在其方向那一側
+    expect(painted.flatMap((r) => r.lanes.R?.pieces ?? []).every((p) => p.item.dir === 'N')).toBe(true)
+    // 同列同側同一件事件的片段不重複（top／height 互異）
+    for (const r of painted) {
+      for (const side of ['L', 'R'] as const) {
+        const keys = (r.lanes[side]?.pieces ?? []).map((p) => `${p.item.event.id}@${String(p.top)}/${String(p.height)}`)
+        expect(new Set(keys).size).toBe(keys.length)
+      }
+    }
+  })
   it('層別字「平」「高」；未分層 null；narrowDual 時一律 null（FR-018）', () => {
     const items = [item('s', 'congestion', 'S', [[12, 14]], 'surface'), item('e', 'work', 'S', [[12, 14]], 'elevated'), item('n', 'weather', 'S', [[12, 14]])]
     const lab = (v: VerticalView) => intervals(v)[0]!.lanes.L!.pieces.map((p) => [p.item.event.id, p.label])

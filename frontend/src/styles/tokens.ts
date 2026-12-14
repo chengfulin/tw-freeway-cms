@@ -67,7 +67,7 @@ export interface CategoryStyle {
 
 export const CATEGORY_STYLES: Readonly<Record<CategoryName, CategoryStyle>> = {
   事故: { key: 'acc', name: '事故', api: 'accident', bgVar: 'var(--c-acc)', inkVar: 'var(--ds-c-on-cat)' },
-  障礙: { key: 'obs', name: '障礙', api: 'obstacle', bgVar: 'var(--c-obs)', inkVar: 'var(--ds-c-on-cat)' },
+  障礙: { key: 'obs', name: '障礙', api: 'obstacle', bgVar: 'var(--c-obs)', inkVar: 'var(--ds-c-obs-ink)' },
   壅塞: { key: 'jam', name: '壅塞', api: 'congestion', bgVar: 'var(--c-jam)', inkVar: 'var(--ds-c-jam-ink)' },
   施工封閉管制: { key: 'con', name: '施工封閉管制', api: 'work', bgVar: 'var(--c-con)', inkVar: 'var(--ds-c-on-cat)' },
   天候: { key: 'wx', name: '天候', api: 'weather', bgVar: 'var(--c-wx)', inkVar: 'var(--ds-c-on-cat)' },

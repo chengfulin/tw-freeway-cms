@@ -121,6 +121,9 @@
   - 收藏 `toBeDisabled`：`us7.spec.ts:78,143,152,187,224` → `toHaveAttribute('aria-disabled','true')`。
   - 其他看板訊息預設收合（FR-025，補充 001 FR-006）：`us1.spec.ts:85-87`（標題 `heading`「其他看板訊息」→ `button.boards-h`「其他看板訊息（2）」，原文列需先展開再斷言，兩列逐字不變）、`us2.spec.ts:146`（先展開再斷言原文列，逐字不變）；`us1.spec.ts:114` 已含於雙向兩區。
   - 單元：`tests/unit/components/mileStrip.spec.ts`（刪除，改 `verticalMap.spec.ts`）、`segments.spec.ts`（保留 `stripSegments` 部分）、`eventCard.spec.ts`、`queryStore.spec.ts`（FR-035）、`favorites.spec.ts`（版本遷移）。
+- **實作期補登（T080 稽核，2026-12-14）**：下列改寫皆落在 spec「對 001／002 的影響」表條目、斷言數未減、無降級，實作時未逐行列入本節，於此補登；逐列依據見 `e2e-rewrite-audit.md` §5、§5a：
+  - `us7.spec.ts:38,280-281,302,337`；`us5.spec.ts:83,90,98-121,108,175-182`；`us3.spec.ts:124,186,232,245,317` 與 `us2.spec.ts:361,373`（banners 無標示時整區不輸出）；`us2.spec.ts:130-132,136,163,167,194,241,272,338,343,367,464`、`us1.spec.ts:150`、`us6.spec.ts:43,80,134`、`smoke.spec.ts:21,41,70,94`、`responsive.spec.ts:19-22,119`（區塊改址）；`us4.spec.ts:61-65`（端點展開後顯示）；`no-credentials.spec.ts:76,78,89`（區塊改址；:89 因 E18 2→3）。
+  - 單元：`segments.spec.ts` US3-7a（AC-U4，T061）、`useEventCards.spec.ts`→`useResultUi.spec.ts`（改名、案例保留）、`route.spec.ts` 刻度改節點、`ahead.spec.ts:194-202`、`filter.spec.ts:79,81,121,126`（`aheadEmptyText` 移除）、`base.spec.ts` SkeletonLoader 案例移除；後端 `test_transport.py` 新增 J／K 測試。
 - **不改**：後端測試斷言全部不改，只把 fixture 路徑顯式化——`FakeTdxTransport` 預設改讀 v7 後，以預設值建構的 `tests/unit/test_fake_tdx.py:22`、`:59` 與 `tests/integration/test_fixture_end_to_end.py:53` 改為顯式傳入 `fixtures/prototype-v3`（其期望值本即讀 v3 檔）；`test_transport.py:24` 維持預設（v7，情境 J／K 需要）；`test_events`、`test_interpret`、`test_summarize`、`differential/` 已顯式讀 v3，不動。前端 `summary／autoSpeak／filter／ahead（距離與取件）／locateMachine／resultMachine／updateCycle` 單元測試不改。
 - **前端快照重產**：`api-snapshots` 改由 v7 重產（T006）後執行 `npm run test`，列出實際失敗案例逐案具名登記（預期 0 件），不做概括容許（SC-007）。
   - **實際登記（T006，2026-12-14）1 件**：`frontend/tests/unit/route.spec.ts`「routeView 國 5 南向 15–30K」— v7 新增 E18（國 5 南向 26K 障礙，S3-26 來源即為「障礙 1」），`counts.obstacle` 0→1、`visible` 序列加入 `obstacle`；斷言改為 v7 期望值，案例數與斷言數不變。
@@ -188,7 +191,7 @@
 ## R-12 效能量測（SC-006）
 
 - **通過條件**（自動化）：`frontend/e2e/perf.spec.ts`（chromium、1440×900、不節流、`vite build --mode test` 產物由 FastAPI 提供、`TDX_MODE=fixture`）：
-  1. 先以 `request.get('/api/v1/status?highway=1')` 與 `/api/v1/highways` 暖快取（「命中共用快取」前提，沿用 001 SC-002 量法）。
+  1. 先以 `request.get('/api/v1/highways/1/status')` 與 `/api/v1/highways` 暖快取（「命中共用快取」前提，沿用 001 SC-002 量法）。
   2. `page.goto('/route?hw=1&from=基隆端&to=高雄端')`；`page.waitForFunction` 等到 `[data-region="vertical-map"]` 內最後一個節點列（`[data-anc]` 最末者）存在且 `document.fonts.status==='loaded'`，回傳當下 `performance.now()`（以 navigation start 為 0）。
   3. 連跑 3 次取中位數，≤ 2000 ms 通過；結果寫入 `test-results/perf/sc006.json`（含瀏覽器版本）。
 - **觀察項**（不擋驗收）：同頁以 Chrome DevTools Performance 錄製捲動 10 秒（或 `perf.spec.ts` 的 `@observe` 案例：`PerformanceObserver('longtask')` 記最長任務、`requestAnimationFrame` 計最低 1 秒 fps，`window.scrollBy` 每 16ms 捲 40px 至底再回頂）；記錄機器、瀏覽器版本、最長任務 ms、最低 fps；> 200ms 或 < 30fps 登記效能問題另議。

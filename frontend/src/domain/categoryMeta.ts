@@ -26,7 +26,7 @@ export interface CategoryMeta {
 
 export const CATEGORY_META: Readonly<Record<Category, CategoryMeta>> = {
   accident: { category: 'accident', key: 'acc', name: '事故', bgVar: 'var(--c-acc)', inkVar: 'var(--ds-c-on-cat)', icon: 'acc', verb: '有事故', call: '事故' },
-  obstacle: { category: 'obstacle', key: 'obs', name: '障礙', bgVar: 'var(--c-obs)', inkVar: 'var(--ds-c-on-cat)', icon: 'obs', verb: '有障礙', call: '障礙' },
+  obstacle: { category: 'obstacle', key: 'obs', name: '障礙', bgVar: 'var(--c-obs)', inkVar: 'var(--ds-c-obs-ink)', icon: 'obs', verb: '有障礙', call: '障礙' },
   congestion: { category: 'congestion', key: 'jam', name: '壅塞', bgVar: 'var(--c-jam)', inkVar: 'var(--ds-c-jam-ink)', icon: 'jam', verb: '塞車', call: '壅塞' },
   work: { category: 'work', key: 'con', name: '施工封閉管制', bgVar: 'var(--c-con)', inkVar: 'var(--ds-c-on-cat)', icon: 'con', verb: '施工封閉', call: '施工' },
   weather: { category: 'weather', key: 'wx', name: '天候', bgVar: 'var(--c-wx)', inkVar: 'var(--ds-c-on-cat)', icon: 'wx', verb: '', call: '' },

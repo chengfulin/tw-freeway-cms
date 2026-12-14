@@ -36,6 +36,7 @@ const meta = computed(() => CATEGORY_META[props.category])
 }
 .cat-obs {
   background: var(--c-obs);
+  color: var(--ds-c-obs-ink);
 }
 .cat-jam {
   background: var(--c-jam);
