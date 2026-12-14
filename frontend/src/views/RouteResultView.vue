@@ -3,8 +3,11 @@
 // 區塊（003 ui-contracts §3.1）：result-header（含 fav-hint）→ banners（有則）→ result-grid〔result-left：category-tags → broadcast；
 // result-right：direction-bar → none-selected（全取消時）→ vertical-map → other-messages（≥1 則）〕→ foot。
 // 載入中：result-header → loading（VerticalSkeleton）→ foot；錯誤：result-header → error → foot。
-// 縱向示意（003 T023）：routeView 的縱向輸入交 verticalLayout（foldOpen／fresh 取自 useResultUi）；雙向仍是一張共用示意
-// （FR-003），方向小標列與空狀態文字由 DirectionBar 顯示（FR-024）；其他看板訊息兩向合併為一個區塊（FR-025）。
+// 縱向示意（003 T023、T027）：routeView 的縱向輸入交 verticalLayout（foldOpen／fresh 取自 useResultUi）；雙向是一張共用示意
+// （FR-003，lanes 兩方向、mode 'd'，左南右北／國 2 左西右東），DirectionBar 依 L、R 順序兩格；單向依 sideOf 放固定側
+// （右側時 cell 靠右 `.dcell.sr`，FR-015）；方向小標列與空狀態文字由 DirectionBar 顯示（FR-024）；其他看板訊息兩向合併為一個區塊（FR-025）。
+// 雙向（T028，FR-018、FR-019）：事件卡傳方向標籤 dirTag（directionLabel：「南向」「北向」，國 2「西向」「東向」）；
+// 視窗寬 < BREAKPOINTS.wide（960px）時 narrowDual＝true，子車道不標「平」「高」（matchMedia 監聽，unmount 時移除）。
 // category-tags（US5 T098）：CategoryTagBar 接 prefsStore selectedCats，件數只計主範圍、雙向兩向合計（FR-043）；
 // 全取消「未選擇任何類別」附「全選」，雙向也只有一組（FR-031）。
 // broadcast（US6 T105）：BroadcastBar＋BroadcastController（播報／停止、全取消 disabled、不支援語音隱藏）；
@@ -49,7 +52,7 @@ import {
   favoriteLabel,
 } from '@/domain/favorites'
 import { ROUTE_EMPTY_TEXT } from '@/domain/filter'
-import { dataTimeText } from '@/domain/format'
+import { dataTimeText, directionLabel } from '@/domain/format'
 import { resultDisplay, type BannerInfo } from '@/domain/resultMachine'
 import { isValidRouteQuery, routeLabel, routeQueryFromParams, routeSummaryInput, routeView } from '@/domain/route'
 import { composeSummary } from '@/domain/summary'
@@ -62,6 +65,7 @@ import { useMasterDataStore } from '@/stores/masterData'
 import { usePrefsStore } from '@/stores/prefs'
 import { useQueryStore } from '@/stores/query'
 import { useResultStore } from '@/stores/result'
+import { BREAKPOINTS } from '@/styles/tokens'
 
 const route = useRoute()
 const router = useRouter()
@@ -191,7 +195,24 @@ async function unfold(names: string[]): Promise<void> {
   await anchor.restore()
 }
 
-/** 縱向示意檢視模型（data-model §3）；narrowDual（< 960px 雙向不標平／高）於 T028 接上。 */
+/** 視窗寬 ≥ BREAKPOINTS.wide（960px）；不支援 matchMedia 的環境視為寬螢幕（標字）。 */
+const wideMql = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  ? window.matchMedia(`(min-width: ${BREAKPOINTS.wide}px)`)
+  : null
+const isWide = ref(wideMql?.matches ?? true)
+function onWideChange(e: MediaQueryListEvent): void {
+  isWide.value = e.matches
+}
+wideMql?.addEventListener('change', onWideChange)
+onBeforeUnmount(() => {
+  wideMql?.removeEventListener('change', onWideChange)
+})
+/** 雙向查詢（lanes 兩方向）：卡片帶方向標籤（FR-019） */
+const isDual = computed(() => view.value?.lanes.length === 2)
+/** < 960px 且雙向 → 子車道不標「平／高」（FR-018）；單向不受寬度影響 */
+const narrowDual = computed(() => isDual.value && !isWide.value)
+
+/** 縱向示意檢視模型（data-model §3）；雙向 lanes 兩方向 → mode 'd'（T027）。 */
 const vmap = computed<VerticalView | null>(() => {
   const v = view.value
   const hw = highway.value
@@ -204,7 +225,7 @@ const vmap = computed<VerticalView | null>(() => {
     emptyByDir: v.emptyByDir,
     foldOpen: foldOpen.value,
     fresh: fresh.value,
-    narrowDual: false,
+    narrowDual: narrowDual.value,
   })
 })
 /** 其他看板訊息：雙向也只有一個區塊（FR-025） */
@@ -374,6 +395,7 @@ function saveFavorite(name: string): void {
               variant="beside"
               :event="item.event"
               :short-label="view.shortLabel"
+              :dir-tag="isDual ? directionLabel(item.dir) : undefined"
               :open="expanded.has(item.event.id)"
               :fresh="fresh.has(item.event.id)"
               :flash-key="cards.flashKey(item.event.id)"

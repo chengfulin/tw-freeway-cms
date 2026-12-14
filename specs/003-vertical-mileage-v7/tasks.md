@@ -84,13 +84,13 @@ description: "Task list for 003-vertical-mileage-v7（需求來源升版 v7：�
 
 ### Tests for User Story 1（先寫、先失敗）
 
-- [ ] T025 [US1] 改寫 `frontend/e2e/us1.spec.ts`（R-8 行號：區塊順序 `62-69`、橫向示意 `74-77`、類別優先序 `80-81,112,125`、雙向兩區 `99-115`；遵守 E2E 改寫守則）：AC-01（S1-03、S3-02 標題「國 1 北向 頭份→新竹」、北向）、AC-02（S1-05 同交流道不可按＋提示）〔回歸〕原斷言強度不變；AC-03 同一張 `vertical-map` 左南向、右北向（S3-09，ui-contracts §3.2 `direction-bar`「南向 ↓｜北向 ↑」）；US1 情境 7「← 修改查詢」還原國 1 汐止→林口（S1-21、S1-22）
-- [ ] T026 [P] [US1] 新增 v7 情境於 `frontend/e2e/us1.spec.ts`：AC-P26（375×812、雙向 頭份↔新竹：左欄只有壅塞〔南向〕，右欄依序事故、壅塞、施工封閉管制；兩欄頂端對齊；每張卡有方向標籤；收合無位置；全展開後 `scrollWidth ≤ innerWidth`，對照 S3-40）、AC-P27（375×812、南向 汐止→林口左欄上緣依 23、30.5、35.2、38、39K；改雙向後子車道不標「平」「高」、「平面／高架重疊」標籤仍在、北向格「此範圍目前沒有狀況」）、AC-P29（1728 寬、雙向 頭份↔新竹：南向卡在示意左、北向卡在右、無橫捲、收合無位置）
+- [X] T025 [US1] 改寫 `frontend/e2e/us1.spec.ts`（R-8 行號：區塊順序 `62-69`、橫向示意 `74-77`、類別優先序 `80-81,112,125`、雙向兩區 `99-115`；遵守 E2E 改寫守則）：AC-01（S1-03、S3-02 標題「國 1 北向 頭份→新竹」、北向）、AC-02（S1-05 同交流道不可按＋提示）〔回歸〕原斷言強度不變；AC-03 同一張 `vertical-map` 左南向、右北向（S3-09，ui-contracts §3.2 `direction-bar`「南向 ↓｜北向 ↑」）；US1 情境 7「← 修改查詢」還原國 1 汐止→林口（S1-21、S1-22）
+- [X] T026 [P] [US1] 新增 v7 情境於 `frontend/e2e/us1.spec.ts`：AC-P26（375×812、雙向 頭份↔新竹：左欄只有壅塞〔南向〕，右欄依序事故、壅塞、施工封閉管制；兩欄頂端對齊；每張卡有方向標籤；收合無位置；全展開後 `scrollWidth ≤ innerWidth`，對照 S3-40）、AC-P27（375×812、南向 汐止→林口左欄上緣依 23、30.5、35.2、38、39K；改雙向後子車道不標「平」「高」、「平面／高架重疊」標籤仍在、北向格「此範圍目前沒有狀況」）、AC-P29（1728 寬、雙向 頭份↔新竹：南向卡在示意左、北向卡在右、無橫捲、收合無位置）
 
 ### Implementation for User Story 1
 
-- [ ] T027 [US1] `frontend/src/views/RouteResultView.vue` 雙向：`lanes` 傳兩方向給 `verticalLayout`（`mode='d'`），`DirectionBar` 依 L、R 順序兩格；單向依 `sideOf` 放固定側（單向在右側時 cell 靠右，Prototype `.dcell.sr`）（FR-003、FR-015，ui-contracts §3.2 S3-08／S3-09）
-- [ ] T028 [US1] 雙向卡片方向標籤與窄螢幕子車道：`frontend/src/views/RouteResultView.vue` 以 `matchMedia('(min-width: 960px)')`（`tokens.ts BREAKPOINTS`）計算 `narrowDual` 傳入 `verticalLayout`；`EventCard` 雙向傳 `dirtag`「南向」「北向」（國 2「西向」「東向」）（FR-018、FR-019，AC-P26、AC-P27）
+- [X] T027 [US1] `frontend/src/views/RouteResultView.vue` 雙向：`lanes` 傳兩方向給 `verticalLayout`（`mode='d'`），`DirectionBar` 依 L、R 順序兩格；單向依 `sideOf` 放固定側（單向在右側時 cell 靠右，Prototype `.dcell.sr`）（FR-003、FR-015，ui-contracts §3.2 S3-08／S3-09）
+- [X] T028 [US1] 雙向卡片方向標籤與窄螢幕子車道：`frontend/src/views/RouteResultView.vue` 以 `matchMedia('(min-width: 960px)')`（`tokens.ts BREAKPOINTS`）計算 `narrowDual` 傳入 `verticalLayout`；`EventCard` 雙向傳 `dirtag`「南向」「北向」（國 2「西向」「東向」）（FR-018、FR-019，AC-P26、AC-P27）
 
 **Checkpoint**: `npx playwright test e2e/us1.spec.ts` 全綠；US1 可獨立展示（MVP）。
 
@@ -143,6 +143,7 @@ description: "Task list for 003-vertical-mileage-v7（需求來源升版 v7：�
 - [ ] T049 [US3] 載入骨架：結果頁 `loading` 區塊改用 `VerticalSkeleton`（縱向軸線＋卡片佔位），首次查詢頁首資料時間「—」、無「重新整理」（001 D-10）；`SkeletonLoader` 若無其他用處則移除其結果頁用法（FR-030、G-3，S3-01）
 - [ ] T050 [US3] 主資料取不到（FR-039、G-4，data-model §4）：`frontend/src/stores/result.ts`（及 `frontend/src/stores/masterData.ts` 視需要加 `reload()`）——`loading` 時主資料失敗轉 `error`；`error` 下「重試」先 `masterData.reload()` 再取 status；`ready` 後主資料重載失敗沿用上次 `Highway` 與示意、`failedSince ??= now`；`frontend/tests/unit/resultMachine.spec.ts` 或 `frontend/tests/unit/stores.spec.ts` 加對應單元案例（FakeApi）
 - [ ] T051 [US3] 960px 版面與無橫捲（FR-027、FR-028）：兩個結果 view CSS 依 ui-contracts §2；車道欄 `--ds-w-lane`、中軸 `--ds-w-axis`；不設節點／卡片上限、不虛擬化；360px 起 `scrollWidth ≤ innerWidth`
+- [ ] T085 [US3] 窄螢幕卡片精簡樣式（US1 驗收觀察補任務，2026-12-14）：依 Prototype `@media (max-width:959px)` 的 `.vmap.m-d .vc .ev*`（雙向：類別 14px、摘要與位置 12px、徽章 22px、padding 6px 7px，收合時摘要與位置單行 `nowrap`＋`ellipsis`）與單向 `.vc .ev*`（15px／14px）規則，於 `frontend/src/components/EventCard.vue`／`VerticalMap.vue` 以 token 實作（新增所需 token 於 `tokens.css`）；e2e 補 375px 雙向卡片單行截斷斷言，並補國 2 雙向方向標籤「西向」「東向」斷言（US1 審查 R1）（FR-019、FR-027、AC-P26，對照 S3-40）
 
 **Checkpoint**: `npx playwright test e2e/us3.spec.ts e2e/scroll-anchor.spec.ts` 與 `npm run test` 全綠；US1～US3 各自獨立可測。
 
