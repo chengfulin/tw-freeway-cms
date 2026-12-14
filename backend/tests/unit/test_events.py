@@ -6,10 +6,11 @@ import hashlib
 import json
 from pathlib import Path
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from app.domain.events import build_events, build_status, event_id, make_message
+from app.domain.events import build_events, build_status, event_id, has_datetime, make_message
 from app.domain.models import Board
 from app.domain.places import menu_stops, sections_of
 
@@ -50,7 +51,7 @@ def test_located_five_categories_become_events():
 
 def test_non_event_messages():
     evs = build_events(msgs(
-        (board("1", "N", 101.3), "新竹出口車多 請提早變換車道"),  # D-5 d：只命中單一出口
+        (board("1", "N", 101.3), "新竹出口車多 請提早變換車道"),  # D-5 d：只命中單一出口（無「壅塞」，004 R-01 外）
         (board("1", "N", 103.0), "國3南向31-34K壅塞 車速20以下"),  # D-5 e：別條國道
         (board("1", "N", 105.0), "天雨路滑 減速慢行"),  # 無里程
         (board("1", "N", 109.0), "往新竹 8分鐘"),  # 旅行時間
@@ -418,6 +419,237 @@ def test_event_id_stable_across_builds():
     (b,) = build_events(msgs(*rows), PLACES)
     assert a.id == b.id == event_id("accident", "1", "N", None, "新竹~新竹系統")
     assert len(a.id) == 12
+
+
+# ---------- 004 CR-01：「某出口壅塞」成為壅塞事件 ----------
+
+def _status(*rows, places=PLACES):
+    built = [make_message(b, t, None, places) for b, t in rows]
+    return build_status([m for m in built if m is not None], places)
+
+
+def test_cr01_1_exit_congestion_becomes_point_event():
+    """CR-01-1：國 1 北向看板「竹北出口壅塞」→ 單點壅塞事件，里程＝竹北，摘要含「出口」，不列其他看板訊息。"""
+    b = board("1", "N", 93.0)
+    (ev,), messages = _status((b, "竹北出口壅塞"))
+    assert (ev.category, ev.highway, ev.direction, ev.level) == ("congestion", "1", "N", None)
+    assert ev.km_from == ev.km_to == PLACES["1"]["竹北"]
+    assert "出口" in ev.summary
+    assert [s.board_id for s in ev.sources] == [b.id]
+    assert [m.event_id for m in messages] == [ev.id]  # 只剩事件來源（「已通過」用），不是其他看板訊息
+
+
+def test_cr01_2_exit_congestion_with_surrounding_words():
+    (ev,), _ = _status((board("1", "N", 86.0), "交通壅塞 湖口出口壅塞請小心駕駛"))
+    assert (ev.category, ev.direction, ev.km_from, ev.km_to) == ("congestion", "N", 83.7, 83.7)
+    assert ev.km_from == PLACES["1"]["湖口"]
+    assert "出口" in ev.summary
+
+
+def test_cr01_3_highway_3_exit_takes_board_direction():
+    (ev,), _ = _status((board("3", "S", 33.0), "交通壅塞 中和出口壅塞請小心駕駛"))
+    assert (ev.category, ev.highway, ev.direction) == ("congestion", "3", "S")
+    assert ev.km_from == ev.km_to == PLACES["3"]["中和"]
+
+
+def test_cr01_4_direction_word_in_text_wins():
+    (ev,), _ = _status((board("1", "S", 20.0), "圓山北向出口壅塞"))
+    assert (ev.direction, ev.km_from, ev.km_to) == ("N", 23.4, 23.4)
+    assert ev.km_from == PLACES["1"]["圓山"]
+
+
+def test_cr01_5_same_exit_on_multiple_boards_merges_without_mileage_in_id():
+    """CR-01-5：同方向同層別多塊看板 → 1 件，sources 各看板；id 以交流道區間為錨點（002 R-03～R-05）。"""
+    b1, b2 = board("1", "N", 93.0, bid="a"), board("1", "N", 95.0, bid="b")
+    (ev,), _ = _status((b1, "竹北出口壅塞"), (b2, "交通壅塞 竹北出口壅塞請小心駕駛"))
+    assert [s.board_id for s in ev.sources] == ["a", "b"]
+    assert ev.id == event_id("congestion", "1", "N", None, "湖口~竹北")
+
+
+@pytest.mark.parametrize("text", [
+    "三重出入口壅塞",  # 出入口
+    "三重北入口壅塞",  # 入口
+    "圓山出口故障車",  # 障礙
+    "封閉圓山北向出口",  # 施工
+    "圓山出口 事故 壅塞",  # 類別為事故
+    "新竹出口車多 請提早變換車道",  # 無「壅塞」
+    "台北出口 回堵",  # 「回堵」不算（DEC-6）
+    "三重北入 車多",  # 單字「入」
+    "新竹出 壅塞",  # 單字「出」
+    "三重入口 圓山出口壅塞",  # 已知限制：只取第一個命中（入口）→ 漏判
+])
+def test_cr01_6_counter_examples_stay_other_messages(text):
+    events, messages = _status((board("1", "N", 30.0), text))
+    assert events == []
+    assert [(m.text, m.event_id) for m in messages] == [(text, None)]
+
+
+@pytest.mark.parametrize("text", ["三重出口 車多 前方壅塞", "圓山出口無壅塞", "圓山出口壅塞解除"])
+def test_cr01_known_limits_still_become_events(text):
+    """Edge Cases 已知限制：沿用基準判讀（壅塞指前方、無否定判斷）仍成事件；以測試固定行為。"""
+    (ev,), _ = _status((board("1", "N", 30.0), text))
+    assert ev.category == "congestion" and ev.km_from == ev.km_to
+
+
+def test_cr01_mileage_and_range_take_precedence():
+    (ev,), _ = _status((board("1", "N", 30.0), "23K 圓山出口壅塞"))
+    assert ev.km_from == ev.km_to == 23.0  # 里程優先（RE_POINT）
+    (ev,), _ = _status((board("1", "S", 20.0), "內湖至圓山 圓山出口壅塞"))
+    assert (ev.km_from, ev.km_to) == (17.0, 23.4)  # 「甲至乙」優先
+
+
+def test_cr01_unknown_place_is_not_event():
+    events, _ = _status((board("1", "N", 30.0), "不存在出口壅塞"))
+    assert events == []
+
+
+def test_cr01_service_area_exit_uses_place_mileage():
+    """DEC-7：服務區出口壅塞同樣成事件，里程取該地點（判讀用全量地點）。"""
+    places = {"1": {"基隆端": 0.0, "林口": 41.5, "中壢服務區": 55.1, "內壢": 57.0, "中壢": 62.4, "高雄端": 374.4}}
+    (ev,), _ = _status((board("1", "S", 50.0), "中壢服務區出口壅塞"), places=places)
+    assert (ev.category, ev.direction, ev.km_from, ev.km_to) == ("congestion", "S", 55.1, 55.1)
+    assert "出口" in ev.summary
+
+
+def test_cr01_7_exit_bridges_adjacent_ranges_southbound():
+    """CR-01-7：南向出口單點在湖口交流道上同屬兩側區間 → 與兩段範圍併為 1 件 1 段；摘要取範圍最長者、無「出口」。"""
+    rows = [(board("1", "S", 70.0, bid="r1"), "楊梅至湖口壅塞"), (board("1", "S", 85.0, bid="r2"), "湖口至新竹壅塞")]
+    (ev,), _ = _status(*rows, (board("1", "S", 80.0, bid="x"), "湖口出口壅塞"))
+    assert (ev.direction, ev.km_from, ev.km_to) == ("S", 69.3, 95.6)
+    assert len(ev.sources) == 3
+    assert [(sg.km_from, sg.km_to) for sg in ev.segments] == [(69.3, 95.6)]
+    assert "出口" not in ev.summary
+    # 出口看板為北向 → 方向不同，不合併
+    events, _ = _status(*rows, (board("1", "N", 86.0, bid="x"), "湖口出口壅塞"))
+    assert sorted(e.direction for e in events) == ["N", "S"]
+    (north,) = [e for e in events if e.direction == "N"]
+    assert north.km_from == north.km_to == 83.7 and "出口" in north.summary
+
+
+# ---------- 004 CR-03：無日期時間的施工訊息以別名表定位成事件 ----------
+
+ALIAS_TEXT = "濱江街往建國高架封閉施工"
+YUANSHAN = PLACES["1"]["圓山"]
+
+
+def test_cr03_1_alias_work_becomes_surface_point_event():
+    """CR-03-1：國 1 南向平面看板 22.55K → 1 件施工事件，圓山單點、平面，不再是其他看板訊息。"""
+    b = board("1", "S", 22.55, bid="s1")
+    (ev,), messages = _status((b, ALIAS_TEXT))
+    assert (ev.category, ev.highway, ev.direction, ev.level) == ("work", "1", "S", "surface")
+    assert ev.km_from == ev.km_to == YUANSHAN
+    assert [s.board_id for s in ev.sources] == ["s1"]
+    assert [m.event_id for m in messages] == [ev.id]
+
+
+def test_cr04_alias_event_summary_keeps_alias():
+    """CR-04（R-07）：別名事件的摘要保留別名原字「建國高架」，不被截成「建國」。"""
+    (ev,), _ = _status((board("1", "S", 22.55), ALIAS_TEXT))
+    assert "建國高架" in ev.summary
+
+
+def test_cr03_2_two_boards_merge_and_take_longer_text():
+    """CR-03-2：18.25K「施工維護 …」與 22.55K 同方向同層別 → 1 件、sources 兩筆、原文取較長者。"""
+    longer = "施工維護 " + ALIAS_TEXT
+    (ev,), _ = _status((board("1", "S", 18.25, bid="a"), longer), (board("1", "S", 22.55, bid="b"), ALIAS_TEXT))
+    assert [s.board_id for s in ev.sources] == ["a", "b"]
+    assert ev.text == longer
+
+
+@pytest.mark.parametrize("text", [
+    "14-17日22-6封濱江街往建國高架",
+    "22-6 封濱江街往建國高架",
+    "今晚 23 時起 濱江街往建國高架封閉",
+    "濱江街往建國高架封閉預告",
+    "22點至6點 濱江街往建國高架封閉",
+    "明起 濱江街往建國高架封閉",
+    "12/14 濱江街往建國高架封閉",
+    "22:00 濱江街往建國高架封閉",
+    "夜間 濱江街往建國高架封閉施工",
+])
+def test_cr03_3_text_with_date_or_time_stays_other_message(text):
+    events, messages = _status((board("1", "S", 22.55), text))
+    assert events == []
+    assert [(m.text, m.event_id) for m in messages] == [(text, None)]
+
+
+@pytest.mark.parametrize("text", ["濱江街出口壅塞", "濱江街往建國高架事故"])
+def test_cr03_4_non_work_alias_stays_other_message(text):
+    events, messages = _status((board("1", "S", 22.55), text))
+    assert events == []
+    assert [(m.text, m.event_id) for m in messages] == [(text, None)]
+
+
+def test_cr03_5_place_hit_follows_baseline():
+    """CR-03-5：命中圓山出口（施工、只命中地名）→ 依 D-5 d 不成事件，別名表不介入。"""
+    events, messages = _status((board("1", "S", 22.55), "濱江街往圓山出口封閉"))
+    assert events == [] and messages[0].event_id is None
+
+
+def test_cr03_6_elevated_board_takes_alias_level():
+    (ev,), _ = _status((board("1", "S", 22.0, elevated=True), ALIAS_TEXT))
+    assert (ev.level, ev.km_from) == ("surface", YUANSHAN)
+
+
+def test_cr03_7_alias_target_missing_is_not_event():
+    places = {"1": {k: v for k, v in PLACES["1"].items() if k != "圓山"}}
+    events, messages = _status((board("1", "S", 22.55), ALIAS_TEXT), places=places)
+    assert events == [] and [m.event_id for m in messages] == [None]
+
+
+@pytest.mark.parametrize("text", [
+    "濱江街往建國高架 外側2車道封閉",
+    "濱江街往建國高架 外側2-3車道封閉",
+    "即日起 濱江街往建國高架封閉",
+])
+def test_cr03_8_numbers_that_are_not_datetime_become_events(text):
+    (ev,), _ = _status((board("1", "S", 22.55), text))
+    assert (ev.category, ev.level, ev.km_from, ev.km_to) == ("work", "surface", YUANSHAN, YUANSHAN)
+
+
+def test_cr03_9_surface_and_elevated_boards_merge_with_same_id():
+    (only,), _ = _status((board("1", "S", 22.55, bid="s"), ALIAS_TEXT))
+    (ev,), _ = _status((board("1", "S", 22.55, bid="s"), ALIAS_TEXT),
+                       (board("1", "S", 21.0, elevated=True, bid="h"), ALIAS_TEXT))
+    assert ev.level == "surface" and ev.id == only.id
+    assert [s.board_id for s in ev.sources] == ["s", "h"]
+
+
+@pytest.mark.parametrize(("b", "text"), [
+    (board("3", "S", 22.0), ALIAS_TEXT),
+    (board("1", "S", 22.55), "台62 往建國高架封閉施工"),
+    (board("1", "S", 22.55), "國3 " + ALIAS_TEXT),
+])
+def test_cr03_10_other_highway_or_road_not_aliased(b, text):
+    events, _ = _status((b, text))
+    assert events == []
+
+
+def test_cr03_northbound_board_keeps_board_direction():
+    """Edge Case：北向看板 → 另一件北向事件。"""
+    events, _ = _status((board("1", "S", 22.55), ALIAS_TEXT), (board("1", "N", 25.0), ALIAS_TEXT))
+    assert sorted(e.direction for e in events) == ["N", "S"]
+
+
+def test_cr03_alias_point_merges_with_surface_range_covering_interchange():
+    """Edge Case：別名單點在圓山上同屬兩側區間，與同方向同層別的範圍施工合併；層別不同則不合併。"""
+    (ev,), _ = _status((board("1", "S", 20.0, bid="r"), "平面 內湖至圓山 施工"),
+                       (board("1", "S", 22.55, bid="x"), ALIAS_TEXT))
+    assert (ev.level, ev.km_from, ev.km_to, len(ev.sources)) == ("surface", 17.0, YUANSHAN, 2)
+    events, _ = _status((board("1", "S", 20.0, bid="r"), "內湖至圓山 施工"),
+                        (board("1", "S", 22.55, bid="x"), ALIAS_TEXT))
+    assert sorted(str(e.level) for e in events) == ["None", "surface"]
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("14-17日", True), ("22-6 封", True), ("22~6封", True), ("22至6", True), ("23 時起", True), ("22點", True),
+    ("22:30", True), ("12/14", True), ("3月", True), ("今晚", True), ("預告", True), ("凌晨", True), ("週末", True),
+    ("18-22K", False), ("18 - 22 K", False), ("18-22公里", False), ("2-13車道", False), ("2-3線道", False),
+    ("1-2線", False), ("18.5-22.5K", False), ("外側2車道", False), ("即日起", False), ("國道1號", False), ("", False),
+])
+def test_cr03_has_datetime(text, expected):
+    """R-05 (d)：時段 lookahead 防回溯（「18-22K」「2-13車道」不得以縮短數字命中）。"""
+    assert has_datetime(text) is expected
 
 
 # ---------- Source ----------

@@ -1,0 +1,35 @@
+{
+  "feature": "004-requirement-refinement",
+  "flow": "lite",
+  "baseline": {
+    "feature": "001-freeway-road-status＋002-requirement-refinement",
+    "ref": "0.2.0",
+    "note": "規則屬 001／002（凍結於 0.2.0）；程式基底 main e8a3527（含 003 v7）"
+  },
+  "changes": {
+    "CR-01": {
+      "approved": true,
+      "validated": true,
+      "reviewed": true,
+      "committed": true
+    },
+    "CR-02": {
+      "approved": true,
+      "validated": true,
+      "reviewed": true,
+      "committed": true
+    },
+    "CR-03": {
+      "approved": true,
+      "validated": true,
+      "reviewed": true,
+      "committed": true
+    },
+    "CR-04": {
+      "approved": true,
+      "validated": true,
+      "reviewed": true,
+      "committed": true
+    }
+  }
+}

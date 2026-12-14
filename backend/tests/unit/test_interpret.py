@@ -143,6 +143,32 @@ def test_direction_hint_next_to_place():
     assert (w.place, w.direction, w.place_only) == ("三重", "N", True)
 
 
+# ---------- 004 CR-01：出入口種類（place_kind）----------
+
+@pytest.mark.parametrize(
+    ("text", "kind"),
+    [("竹北出口壅塞", "exit"), ("圓山北向出口壅塞", "exit"), ("新竹交流道出口 壅塞", "exit"),
+     ("三重出入口壅塞", "both"), ("三重北入口壅塞", "entrance"), ("三重北入 車多", None), ("新竹出 車多", None),
+     ("三重入口 圓山出口壅塞", "entrance")],  # 只取第一個命中（已知限制）
+)
+def test_place_kind(text, kind):
+    w = where(text, board("1", "N", 30.0))
+    assert w.place_only is True
+    assert w.place_kind == kind
+
+
+def test_place_kind_none_without_single_place():
+    assert where("內湖至圓山 壅塞", board("1", "S", 20.0)).place_kind is None
+    assert where("23K 圓山出口壅塞", board("1", "N", 30.0)).place_kind is None  # 里程優先
+    assert where("天雨路滑", board("1", "N", 30.0)).place_kind is None
+
+
+def test_match_places_appends_kind_keeping_indexes():
+    hit = match_places("圓山北向出口壅塞", PLACES["1"])
+    assert hit == ("圓山", 23.4, 23.4, "N", True, "exit")
+    assert match_places("內湖至圓山 壅塞", PLACES["1"])[4:] == (False, None)
+
+
 def test_match_places_prefers_interchange_over_system():
     assert match_places("新竹出口 壅塞", PLACES["1"])[0] == "新竹"
     assert match_places("新竹系統出口 壅塞", PLACES["1"])[0] == "新竹系統"
@@ -181,8 +207,8 @@ def test_direction_mismatch_drops_highway():
 
 TOKENS = st.sampled_from([
     "國1", "國3", "國5", "國2", "國3甲", "台62", "北向", "南向", "東向", "西向", "雙向", "北上", "高架", "平面",
-    "96K", "39-41K", "15至24K", "106-100K", "3km", "新竹出口", "內湖至圓山", "三重北入", "事故", "壅塞",
-    "車多", "施工", "強風", "天雨路滑", " ", "前方", "車速30以下",
+    "96K", "39-41K", "15至24K", "106-100K", "3km", "新竹出口", "內湖至圓山", "三重北入", "三重出入口",
+    "圓山北向出口", "事故", "壅塞", "車多", "施工", "強風", "天雨路滑", " ", "前方", "車速30以下",
 ])
 BOARDS = st.builds(board, st.sampled_from(["1", "2", "3", "5"]), st.sampled_from(["N", "S", "E", "W", None]),
                    st.floats(0, 400), st.booleans())
@@ -194,9 +220,90 @@ def test_interpret_properties(text, b):
     if w.place_only:
         assert w.place is not None and w.km_from == w.km_to is not None
         assert "至" not in w.place
+    # 004 CR-01：出入口種類只在命中單一出入口時有值
+    assert w.place_kind in (None, "exit", "entrance", "both")
+    if w.place_kind is not None:
+        assert w.place_only
+        # 種類須與文字相符
+        assert {"exit": "出口", "entrance": "入口", "both": "出入口"}[w.place_kind] in text
     if w.other_highway:
         assert w.highway != b.highway
     if w.level is not None:
         assert w.level in ("surface", "elevated")
     if w.km_from is None:
         assert w.km_to is None
+
+
+# ---------- 004 CR-03：別名表定位（R-05、R-06）----------
+
+ALIAS_TEXT = "濱江街往建國高架封閉施工"
+
+
+def test_cr03_alias_locates_interchange_point():
+    """CR-03-1：別名命中 → 圓山單點、place_alias、非 place_only；層別取表值平面（不因「建國高架」判高架）。"""
+    w = where(ALIAS_TEXT, board("1", "S", 22.55))
+    assert (w.highway, w.direction, w.level) == ("1", "S", "surface")
+    assert w.km_from == w.km_to == PLACES["1"]["圓山"]
+    assert (w.place, w.place_alias, w.place_only, w.place_kind, w.other_highway) == ("圓山", True, False, None, False)
+
+
+def test_cr03_alias_direction_word_and_northbound_board():
+    """Edge Case：北向看板沿用看板方向；原文方向字優先（基準規則）。"""
+    assert where(ALIAS_TEXT, board("1", "N", 25.0)).direction == "N"
+    assert where("南向 " + ALIAS_TEXT, board("1", "N", 25.0)).direction == "S"
+
+
+def test_cr03_6_alias_level_overrides_elevated_board():
+    """CR-03-6：高架看板（無國道前綴，基準判高架）→ 層別仍取別名表的平面。"""
+    w = where(ALIAS_TEXT, board("1", "S", 22.0, elevated=True))
+    assert (w.level, w.place_alias, w.km_from) == ("surface", True, PLACES["1"]["圓山"])
+
+
+def test_cr03_alias_level_none_rejudges_text_without_alias(monkeypatch):
+    """R-05：別名表層別為空 → 以去除別名字串的原文依基準判讀（「建國高架」不算寫了高架）。"""
+    from app.domain import place_aliases
+    monkeypatch.setitem(place_aliases.PLACE_ALIASES, "1", {"濱江街": ("圓山", None), "建國高架": ("圓山", None)})
+    w = where(ALIAS_TEXT, board("1", "S", 22.0))
+    assert (w.place_alias, w.level) == (True, None)  # 交由 D-5 j 平面推定（make_message）
+    assert where("高架 " + ALIAS_TEXT, board("1", "S", 22.0)).level == "elevated"
+    assert where(ALIAS_TEXT, board("1", "S", 22.0, elevated=True)).level == "elevated"  # 高架看板（基準）
+
+
+@pytest.mark.parametrize("text", [
+    "23K " + ALIAS_TEXT,  # 里程優先
+    "內湖至圓山 " + ALIAS_TEXT,  # 「甲至乙」優先
+    "濱江街往圓山出口封閉",  # 命中交流道地名（CR-03-5）
+])
+def test_cr03_5_baseline_hits_take_precedence(text):
+    w = where(text, board("1", "S", 22.0))
+    assert not w.place_alias and w.km_from is not None
+
+
+def test_cr03_5_place_hit_keeps_place_only():
+    w = where("濱江街往圓山出口封閉", board("1", "S", 22.0))
+    assert (w.place, w.place_only, w.place_alias) == ("圓山", True, False)
+
+
+def test_cr03_7_alias_target_missing_from_table_is_miss():
+    places = {"1": {k: v for k, v in PLACES["1"].items() if k != "圓山"}}
+    w = interpret(ALIAS_TEXT, board("1", "S", 22.0), places)
+    assert (w.place_alias, w.km_from, w.km_to, w.place) == (False, None, None, None)
+    assert w.level == "elevated"  # 未命中時層別維持基準判讀（原文含「高架」）
+
+
+@pytest.mark.parametrize(("text", "b"), [
+    (ALIAS_TEXT, board("3", "S", 22.0)),  # 國 3 看板
+    ("台62 往建國高架封閉施工", board("1", "S", 22.0)),  # 省道
+    ("國3 " + ALIAS_TEXT, board("1", "S", 22.0)),  # 別條國道
+])
+def test_cr03_10_alias_only_for_its_highway(text, b):
+    w = where(text, b)
+    assert not w.place_alias and w.km_from is None
+
+
+def test_cr03_alias_lookup_returns_none_when_target_missing():
+    from app.domain.place_aliases import find_alias
+    assert find_alias(ALIAS_TEXT, "1", {"圓山": 23.4}) == ("圓山", "surface")
+    assert find_alias(ALIAS_TEXT, "1", {}) is None
+    assert find_alias(ALIAS_TEXT, "3", {"圓山": 23.4}) is None
+    assert find_alias("圓山出口", "1", {"圓山": 23.4}) is None

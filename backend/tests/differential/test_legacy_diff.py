@@ -27,9 +27,10 @@ from hypothesis import strategies as st
 
 from app.domain.classify import classify
 from app.domain.events import Candidate, build_events, make_message, merge_candidates, travel_order
-from app.domain.interpret import interpret
+from app.domain.interpret import interpret, match_places
 from app.domain.mileage import norm_text, parse_mile
 from app.domain.models import EVENT_CATEGORIES, Board, Where
+from app.domain.place_aliases import PLACE_ALIASES
 from app.domain.places import menu_stops, near_places
 
 EXPECTED_PATH = Path(__file__).resolve().parent / "legacy_expected.json"
@@ -51,7 +52,8 @@ KNOWN_DEVIATIONS: dict[str, tuple[str, str]] = {
     "event.weather_located": (
         "D-5 c", "天候也判讀位置；判得出里程者成為天候事件（舊檔天候不成事件）"),
     "event.place_only": (
-        "D-5 d", "只命中單一出入口的訊息不成事件（舊檔以交流道里程成為單點事件）"),
+        "D-5 d", "只命中單一出入口的訊息不成事件（舊檔以交流道里程成為單點事件）；004 R-01 起，"
+                 "壅塞類、命中單一「出口」且全文含「壅塞」者成事件、與舊檔一致，不在此差異內"),
     "event.other_highway": (
         "D-5 e", "內容講別條國道（或國道支線）的訊息不成事件（舊檔成為該國道事件）"),
     "event.level_surface": (
@@ -61,6 +63,9 @@ KNOWN_DEVIATIONS: dict[str, tuple[str, str]] = {
                      "舊檔只併範圍重疊、單點不併"),
     "event.travel_order": (
         "D-5 k", "事件 km_from／km_to 依行進方向排序（北／西向遞減，南／東向與雙向遞增）；舊檔保留首筆原文順序"),
+    "event.place_alias": (
+        "004 CR-03", "無日期時間的施工訊息含別名表地名（如國 1「濱江街」「建國高架」→ 圓山）時以該交流道成為單點事件"
+                     "（舊檔無別名表、判不出里程而不成事件）；期望檔 case 不含別名字樣，以內嵌句觸發"),
 }
 
 RE_ACCIDENT = re.compile(r"事故|火燒車|車禍")
@@ -106,6 +111,19 @@ def legacy_surface(w: dict, board_road: str) -> bool:
 
 def legacy_place_only(w: dict) -> bool:
     return w["place"] is not None and "至" not in w["place"]
+
+
+def legacy_exit_congestion(w: dict, text: str, cat: str) -> bool:
+    """004 R-01（以舊判讀結果與原文推導）：壅塞類、單一地名緊接（可夾方向字）「出口」、全文含「壅塞」。
+
+    地名與壅塞類別取自舊工具判讀（獨立推導）；「是不是出口」的判定與產品碼 `match_places` 同規則，
+    且以指定地名搜尋（產品碼取第一個命中），此部分不具獨立性。
+    """
+    if cat != "congestion" or not legacy_place_only(w) or "壅塞" not in text:
+        return False
+    core = re.escape(re.sub(r"(交流道|系統|端)$", "", w["place"]))
+    m = re.search(rf"{core}(?:交流道|系統)?[南北東西]?向?(出入口|出口|入口|出|入)", text)
+    return m is not None and m.group(1) == "出口"
 
 
 def legacy_other_highway(w: dict, board_road: str) -> bool:
@@ -263,7 +281,7 @@ def test_build_events_matches_legacy_except_known_deviations(group):
             continue
         if not w["road"]:
             continue
-        if legacy_place_only(w):
+        if legacy_place_only(w) and not legacy_exit_congestion(w, case["text"], cat):
             used["event.place_only"] += 1
             continue
         level = w["level"]
@@ -342,7 +360,51 @@ def test_known_deviations_cover_boundary_cases():
     assert len(merge_candidates(pair)) == 2
     assert len(merge_candidates(pair, {"1": [("五股", 33.1), ("林口", 41.5)]})) == 1
     hit.add("event.segment_merge")
+    # 004 CR-03：期望檔無別名字樣（守門見 test_expected_cases_have_no_place_alias），以內嵌句觸發。
+    # 推導依據：舊工具無別名表，此句無里程、無「甲至乙」、不命中交流道出入口（match_places 為 None）
+    # → 舊 interpret 的 km_from 為 None、不成事件；新管線以別名表定位為圓山單點平面施工事件。
+    alias_text = "濱江街往建國高架封閉施工"
+    b = to_board({"road": "1", "dir": "S", "km": 22.55, "elevated": False})
+    assert match_places(alias_text, places["1"]) is None
+    m = make_message(b, alias_text, None, places, ELEVATED_RANGES)
+    assert m is not None and m.where is not None and m.where.place_alias
+    (ev,) = build_events([m], places)
+    assert (ev.category, ev.highway, ev.direction, ev.level, ev.km_from, ev.km_to) == (
+        "work", "1", "S", "surface", places["1"]["圓山"], places["1"]["圓山"])
+    hit.add("event.place_alias")
     assert hit == set(KNOWN_DEVIATIONS)
+
+
+def test_expected_cases_have_no_place_alias():
+    """守門：期望檔 case 的原文不含別名表字樣，否則舊工具比對會出現未經 event.place_alias 排除的差異。"""
+    words = {alias for table in PLACE_ALIASES.values() for alias in table}
+    bad = [(group, c["id"], c["text"]) for group in GROUPS for c in expected()["groups"][group]["cases"]
+           if any(w in c["text"] for w in words)]
+    assert bad == [], f"期望檔含別名字樣，需依 KNOWN_DEVIATIONS['event.place_alias'] 排除：{bad}"
+
+
+def test_exit_congestion_matches_legacy():
+    """004 R-01：HAND:B03「新竹出口 車多壅塞」由不成事件改為事件，須與舊工具一致（單點、交流道里程）；
+    B02（無「壅塞」）、B35（回堵）仍屬 event.place_only。"""
+    cases = {c["id"]: c for c in expected()["groups"]["boundary"]["cases"]}
+    places = group_places("boundary")
+    old_events = expected()["groups"]["boundary"]["build_events"]
+    b03 = cases["HAND:B03"]
+    w = b03["interpret"]
+    assert legacy_exit_congestion(w, b03["text"], adjusted_category(b03["text"], b03["type"], b03["classify"]))
+    (old,) = [ev for ev in old_events if ev["text"] == b03["text"]]
+    m = make_message(to_board(b03["board"]), b03["raw"], b03["type"], places, ELEVATED_RANGES)
+    assert m is not None
+    (ev,) = build_events([m], places)
+    assert (ev.category, ev.highway, ev.direction, ev.km_from, ev.km_to, ev.text) == (
+        old["category"], old["road"], old["dir"], old["km_from"], old["km_to"], old["text"])
+    for cid in ("HAND:B02", "HAND:B35"):
+        c = cases[cid]
+        cat = adjusted_category(c["text"], c["type"], c["classify"])
+        assert legacy_place_only(c["interpret"]) and not legacy_exit_congestion(c["interpret"], c["text"], cat)
+        m = make_message(to_board(c["board"]), c["raw"], c["type"], places, ELEVATED_RANGES)
+        assert m is not None and m.where is not None and m.where.place_only
+        assert build_events([m], places) == []
 
 
 def test_near_places_extra_matches_legacy():
