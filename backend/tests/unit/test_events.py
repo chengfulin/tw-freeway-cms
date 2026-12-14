@@ -10,7 +10,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from app.domain.events import build_events, build_status, event_id, make_message
+from app.domain.events import build_events, build_status, event_id, has_datetime, make_message
 from app.domain.models import Board
 from app.domain.places import menu_stops, sections_of
 
@@ -524,6 +524,126 @@ def test_cr01_7_exit_bridges_adjacent_ranges_southbound():
     assert sorted(e.direction for e in events) == ["N", "S"]
     (north,) = [e for e in events if e.direction == "N"]
     assert north.km_from == north.km_to == 83.7 and "出口" in north.summary
+
+
+# ---------- 004 CR-03：無日期時間的施工訊息以別名表定位成事件 ----------
+
+ALIAS_TEXT = "濱江街往建國高架封閉施工"
+YUANSHAN = PLACES["1"]["圓山"]
+
+
+def test_cr03_1_alias_work_becomes_surface_point_event():
+    """CR-03-1：國 1 南向平面看板 22.55K → 1 件施工事件，圓山單點、平面，不再是其他看板訊息。"""
+    b = board("1", "S", 22.55, bid="s1")
+    (ev,), messages = _status((b, ALIAS_TEXT))
+    assert (ev.category, ev.highway, ev.direction, ev.level) == ("work", "1", "S", "surface")
+    assert ev.km_from == ev.km_to == YUANSHAN
+    assert [s.board_id for s in ev.sources] == ["s1"]
+    assert [m.event_id for m in messages] == [ev.id]
+
+
+def test_cr03_2_two_boards_merge_and_take_longer_text():
+    """CR-03-2：18.25K「施工維護 …」與 22.55K 同方向同層別 → 1 件、sources 兩筆、原文取較長者。"""
+    longer = "施工維護 " + ALIAS_TEXT
+    (ev,), _ = _status((board("1", "S", 18.25, bid="a"), longer), (board("1", "S", 22.55, bid="b"), ALIAS_TEXT))
+    assert [s.board_id for s in ev.sources] == ["a", "b"]
+    assert ev.text == longer
+
+
+@pytest.mark.parametrize("text", [
+    "14-17日22-6封濱江街往建國高架",
+    "22-6 封濱江街往建國高架",
+    "今晚 23 時起 濱江街往建國高架封閉",
+    "濱江街往建國高架封閉預告",
+    "22點至6點 濱江街往建國高架封閉",
+    "明起 濱江街往建國高架封閉",
+    "12/14 濱江街往建國高架封閉",
+    "22:00 濱江街往建國高架封閉",
+    "夜間 濱江街往建國高架封閉施工",
+])
+def test_cr03_3_text_with_date_or_time_stays_other_message(text):
+    events, messages = _status((board("1", "S", 22.55), text))
+    assert events == []
+    assert [(m.text, m.event_id) for m in messages] == [(text, None)]
+
+
+@pytest.mark.parametrize("text", ["濱江街出口壅塞", "濱江街往建國高架事故"])
+def test_cr03_4_non_work_alias_stays_other_message(text):
+    events, messages = _status((board("1", "S", 22.55), text))
+    assert events == []
+    assert [(m.text, m.event_id) for m in messages] == [(text, None)]
+
+
+def test_cr03_5_place_hit_follows_baseline():
+    """CR-03-5：命中圓山出口（施工、只命中地名）→ 依 D-5 d 不成事件，別名表不介入。"""
+    events, messages = _status((board("1", "S", 22.55), "濱江街往圓山出口封閉"))
+    assert events == [] and messages[0].event_id is None
+
+
+def test_cr03_6_elevated_board_takes_alias_level():
+    (ev,), _ = _status((board("1", "S", 22.0, elevated=True), ALIAS_TEXT))
+    assert (ev.level, ev.km_from) == ("surface", YUANSHAN)
+
+
+def test_cr03_7_alias_target_missing_is_not_event():
+    places = {"1": {k: v for k, v in PLACES["1"].items() if k != "圓山"}}
+    events, messages = _status((board("1", "S", 22.55), ALIAS_TEXT), places=places)
+    assert events == [] and [m.event_id for m in messages] == [None]
+
+
+@pytest.mark.parametrize("text", [
+    "濱江街往建國高架 外側2車道封閉",
+    "濱江街往建國高架 外側2-3車道封閉",
+    "即日起 濱江街往建國高架封閉",
+])
+def test_cr03_8_numbers_that_are_not_datetime_become_events(text):
+    (ev,), _ = _status((board("1", "S", 22.55), text))
+    assert (ev.category, ev.level, ev.km_from, ev.km_to) == ("work", "surface", YUANSHAN, YUANSHAN)
+
+
+def test_cr03_9_surface_and_elevated_boards_merge_with_same_id():
+    (only,), _ = _status((board("1", "S", 22.55, bid="s"), ALIAS_TEXT))
+    (ev,), _ = _status((board("1", "S", 22.55, bid="s"), ALIAS_TEXT),
+                       (board("1", "S", 21.0, elevated=True, bid="h"), ALIAS_TEXT))
+    assert ev.level == "surface" and ev.id == only.id
+    assert [s.board_id for s in ev.sources] == ["s", "h"]
+
+
+@pytest.mark.parametrize(("b", "text"), [
+    (board("3", "S", 22.0), ALIAS_TEXT),
+    (board("1", "S", 22.55), "台62 往建國高架封閉施工"),
+    (board("1", "S", 22.55), "國3 " + ALIAS_TEXT),
+])
+def test_cr03_10_other_highway_or_road_not_aliased(b, text):
+    events, _ = _status((b, text))
+    assert events == []
+
+
+def test_cr03_northbound_board_keeps_board_direction():
+    """Edge Case：北向看板 → 另一件北向事件。"""
+    events, _ = _status((board("1", "S", 22.55), ALIAS_TEXT), (board("1", "N", 25.0), ALIAS_TEXT))
+    assert sorted(e.direction for e in events) == ["N", "S"]
+
+
+def test_cr03_alias_point_merges_with_surface_range_covering_interchange():
+    """Edge Case：別名單點在圓山上同屬兩側區間，與同方向同層別的範圍施工合併；層別不同則不合併。"""
+    (ev,), _ = _status((board("1", "S", 20.0, bid="r"), "平面 內湖至圓山 施工"),
+                       (board("1", "S", 22.55, bid="x"), ALIAS_TEXT))
+    assert (ev.level, ev.km_from, ev.km_to, len(ev.sources)) == ("surface", 17.0, YUANSHAN, 2)
+    events, _ = _status((board("1", "S", 20.0, bid="r"), "內湖至圓山 施工"),
+                        (board("1", "S", 22.55, bid="x"), ALIAS_TEXT))
+    assert sorted(str(e.level) for e in events) == ["None", "surface"]
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("14-17日", True), ("22-6 封", True), ("22~6封", True), ("22至6", True), ("23 時起", True), ("22點", True),
+    ("22:30", True), ("12/14", True), ("3月", True), ("今晚", True), ("預告", True), ("凌晨", True), ("週末", True),
+    ("18-22K", False), ("18 - 22 K", False), ("18-22公里", False), ("2-13車道", False), ("2-3線道", False),
+    ("1-2線", False), ("18.5-22.5K", False), ("外側2車道", False), ("即日起", False), ("國道1號", False), ("", False),
+])
+def test_cr03_has_datetime(text, expected):
+    """R-05 (d)：時段 lookahead 防回溯（「18-22K」「2-13車道」不得以縮短數字命中）。"""
+    assert has_datetime(text) is expected
 
 
 # ---------- Source ----------

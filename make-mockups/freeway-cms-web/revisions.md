@@ -13,6 +13,7 @@
 | v6 | 2026-12-14 | v5 一致性檢核採納 | US-04 收合內容總述精確化；US-02 里程錯誤 touched 顯示時機；brief：收藏／刪除焦點落點、刪除確認初始焦點、BG1–2 | US-02、US-04 | S1, S3, S5 | briefs/v6-design-brief.md | mockups/v6/index.html | reviews/v6-consistency.md |
 | v7 | 2026-12-14 | v6 一致性檢核採納 | US-02 touched 重置限系統清空或還原（文字精確化，mockup 沿用 v6）；已交付開發（2026-12-14） | US-02 | S1 | briefs/v7-design-brief.md | mockups/v7/index.html | reviews/v7-consistency.md |
 | v8 | 2026-12-14 | 使用者裁決（Cloud Run 實測） | 資料關聯：「某出口壅塞」成為壅塞事件（限含「壅塞」）；文字變更，mockup 沿用 v7；開發端已實作（specs/004 CR-01） | 資料關聯 | 無（S3、S4 呈現沿用既有單點事件） | 沿用 briefs/v7-design-brief.md | 沿用 mockups/v7/index.html | — |
+| v9 | 2026-12-14 | 使用者裁決（Cloud Run 實測） | 資料關聯：無日期時間的施工訊息依人工別名表定位成施工事件（國 1 濱江街、建國高架 → 圓山）；出口車多／回堵維持不成事件；文字變更，mockup 沿用 v7；開發端已實作（specs/004 CR-03） | 資料關聯、全域規則 | 無（S3、S4 呈現沿用既有單點事件） | 沿用 briefs/v7-design-brief.md | 沿用 mockups/v7/index.html |
 
 ## 回饋原文索引
 
@@ -25,3 +26,4 @@
 | 2026-12-14 | v5 一致性檢核 | 規格需修正 1、規格未寫 4、操作 FAIL 1、brief 落差 2 | reviews/v5-consistency.md | v6 |
 | 2026-12-14 | v6 一致性檢核 | 規格需修正 1（US-02 重置時機字面） | reviews/v6-consistency.md | v7 |
 | 2026-12-14 | 使用者裁決（對話） | 「出口壅塞也算在壅塞事件裡面（如：圓山出口壅塞）」；先不納入「回堵」；接受更新 storyboard | specs/004-requirement-refinement/spec.md CR-01 | v8 |
+| 2026-12-14 | 使用者裁決（對話） | 「濱江街往建國高架封閉施工」並非預告，應當作施工管制事件；選人工別名表＋只限無日期時間；出口車多與回堵維持不納入出口壅塞 | specs/004-requirement-refinement/spec.md CR-03 | v9 |

@@ -27,9 +27,10 @@ from hypothesis import strategies as st
 
 from app.domain.classify import classify
 from app.domain.events import Candidate, build_events, make_message, merge_candidates, travel_order
-from app.domain.interpret import interpret
+from app.domain.interpret import interpret, match_places
 from app.domain.mileage import norm_text, parse_mile
 from app.domain.models import EVENT_CATEGORIES, Board, Where
+from app.domain.place_aliases import PLACE_ALIASES
 from app.domain.places import menu_stops, near_places
 
 EXPECTED_PATH = Path(__file__).resolve().parent / "legacy_expected.json"
@@ -62,6 +63,9 @@ KNOWN_DEVIATIONS: dict[str, tuple[str, str]] = {
                      "舊檔只併範圍重疊、單點不併"),
     "event.travel_order": (
         "D-5 k", "事件 km_from／km_to 依行進方向排序（北／西向遞減，南／東向與雙向遞增）；舊檔保留首筆原文順序"),
+    "event.place_alias": (
+        "004 CR-03", "無日期時間的施工訊息含別名表地名（如國 1「濱江街」「建國高架」→ 圓山）時以該交流道成為單點事件"
+                     "（舊檔無別名表、判不出里程而不成事件）；期望檔 case 不含別名字樣，以內嵌句觸發"),
 }
 
 RE_ACCIDENT = re.compile(r"事故|火燒車|車禍")
@@ -356,7 +360,27 @@ def test_known_deviations_cover_boundary_cases():
     assert len(merge_candidates(pair)) == 2
     assert len(merge_candidates(pair, {"1": [("五股", 33.1), ("林口", 41.5)]})) == 1
     hit.add("event.segment_merge")
+    # 004 CR-03：期望檔無別名字樣（守門見 test_expected_cases_have_no_place_alias），以內嵌句觸發。
+    # 推導依據：舊工具無別名表，此句無里程、無「甲至乙」、不命中交流道出入口（match_places 為 None）
+    # → 舊 interpret 的 km_from 為 None、不成事件；新管線以別名表定位為圓山單點平面施工事件。
+    alias_text = "濱江街往建國高架封閉施工"
+    b = to_board({"road": "1", "dir": "S", "km": 22.55, "elevated": False})
+    assert match_places(alias_text, places["1"]) is None
+    m = make_message(b, alias_text, None, places, ELEVATED_RANGES)
+    assert m is not None and m.where is not None and m.where.place_alias
+    (ev,) = build_events([m], places)
+    assert (ev.category, ev.highway, ev.direction, ev.level, ev.km_from, ev.km_to) == (
+        "work", "1", "S", "surface", places["1"]["圓山"], places["1"]["圓山"])
+    hit.add("event.place_alias")
     assert hit == set(KNOWN_DEVIATIONS)
+
+
+def test_expected_cases_have_no_place_alias():
+    """守門：期望檔 case 的原文不含別名表字樣，否則舊工具比對會出現未經 event.place_alias 排除的差異。"""
+    words = {alias for table in PLACE_ALIASES.values() for alias in table}
+    bad = [(group, c["id"], c["text"]) for group in GROUPS for c in expected()["groups"][group]["cases"]
+           if any(w in c["text"] for w in words)]
+    assert bad == [], f"期望檔含別名字樣，需依 KNOWN_DEVIATIONS['event.place_alias'] 排除：{bad}"
 
 
 def test_exit_congestion_matches_legacy():

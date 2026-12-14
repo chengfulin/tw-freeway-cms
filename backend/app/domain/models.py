@@ -61,6 +61,7 @@ class Where:
     place_only: bool = False  # 只命中單一出入口（D-5 d）
     place_kind: PlaceKind | None = None  # 只命中單一出入口時的種類；單字「出」「入」為 None（004 R-01）
     other_highway: bool = False  # 內容講別條國道或國道支線（D-5 e）
+    place_alias: bool = False  # 以人工別名表定位到交流道（004 CR-03，R-05）
 
 
 @dataclass(frozen=True, slots=True)

@@ -4,6 +4,8 @@
 - place_only（D-5 d）：只命中單一出入口（無里程、非「甲至乙」）；place_kind 記其種類（出口／入口／出入口，
   004 CR-01），供 build_events 判斷「某出口壅塞」是否成事件（004 R-01）。
 - other_highway（D-5 e）：文字開頭寫的國道（含支線，如「國3甲」）不是看板所在國道。
+- place_alias（004 CR-03）：里程、「甲至乙」、出入口皆未命中，以人工別名表（place_aliases）定位到交流道；
+  層別取別名表值（表值為 None 時以去除別名字串的原文重判）。是否成事件另由 build_events 依 R-05 判斷。
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from __future__ import annotations
 import re
 
 from app.domain.models import DEC_DIR, INC_DIR, ZH_DIR, Board, Direction, Level, PlaceKind, Where
+from app.domain.place_aliases import alias_words, find_alias
 
 RE_ROAD = re.compile(r"(國|台|快)\s*(\d+)\s*(甲|乙)?")
 RE_RANGE = re.compile(
@@ -68,11 +71,7 @@ def interpret(text: str, board: Board, places: dict[str, dict[str, float]]) -> W
         road_label, road = "國" + board.highway, board.highway
         other_highway = False
     same_road = road == board.highway
-    level: Level = None
-    if road == "1":
-        level = "elevated" if "高架" in text else "surface" if "平面" in text else None
-    if level is None and same_road and not m and board.elevated:
-        level = "elevated"
+    level = _level(text, road, same_road and not m, board)
 
     both_dirs = "雙向" in text
     dm = None if both_dirs else _RE_DIR.search(text)
@@ -85,6 +84,7 @@ def interpret(text: str, board: Board, places: dict[str, dict[str, float]]) -> W
     place: str | None = None
     place_only = False
     place_kind: PlaceKind | None = None
+    place_alias = False
     rest = text[m.end():] if m else text
     r = RE_RANGE.search(rest)
     if r:
@@ -101,6 +101,19 @@ def interpret(text: str, board: Board, places: dict[str, dict[str, float]]) -> W
                 place, km_from, km_to, hint, place_only, place_kind = hit
                 if direction is None and hint in (INC_DIR[road], DEC_DIR[road]):
                     direction = hint
+            elif same_road:  # 004 CR-03：別名只在國道＝別名所屬國道＝看板所在國道時生效
+                alias = find_alias(text, road, places.get(road, {}))
+                if alias:
+                    place, alias_level = alias
+                    km_from = km_to = places[road][place]  # 須在方向回填（看板方向）之前設
+                    place_alias = True
+                    if alias_level is not None:
+                        level = alias_level
+                    else:
+                        stripped = text
+                        for word in alias_words(road):
+                            stripped = stripped.replace(word, "")
+                        level = _level(stripped, road, same_road and not m, board)
     if direction is None and road and km_from is not None and km_to is not None and km_from != km_to \
             and not both_dirs:
         direction = INC_DIR[road] if km_to > km_from else DEC_DIR[road]
@@ -117,4 +130,15 @@ def interpret(text: str, board: Board, places: dict[str, dict[str, float]]) -> W
         place_only=place_only,
         place_kind=place_kind,
         other_highway=other_highway,
+        place_alias=place_alias,
     )
+
+
+def _level(text: str, road: str | None, board_level_applies: bool, board: Board) -> Level:
+    """層別：國 1 原文寫「高架」「平面」者依原文；否則未寫國道前綴的同國道訊息沿用高架看板。"""
+    level: Level = None
+    if road == "1":
+        level = "elevated" if "高架" in text else "surface" if "平面" in text else None
+    if level is None and board_level_applies and board.elevated:
+        level = "elevated"
+    return level
