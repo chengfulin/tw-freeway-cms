@@ -7,13 +7,15 @@
  * - 已通過：身後 0–3 km（不含目前位置）的看板訊息，含事件來源原文；API 只出五類，宣導與旅行時間不列（D-6）。
  * - 國 1 平面／高架兩層事件都列（FR-003）；API direction＝null 的事件與訊息兩向都列。
  * - 前方模式的顯示字串（位置、距離、看板位置）放在此檔，不改共用 format.ts。
+ * - 縱向示意（003）：輸出 axis／lanes／items／emptyByDir 交 vertical.ts `verticalLayout`；距離、主範圍與更前方取件不變（002 R-07）。
  */
 import { CATS } from './categoryMeta'
 import { directionLabel, formatKmFixed, levelLabel, num1, round1, segmentsOf } from './format'
 import { isOverlap } from './geometry'
 import { isIncreasing } from './direction'
 import { countByCategory, emptyKind, filterByCategory, nearestBeyond, type ZoneEmpty } from './filter'
-import { stripSegments, type StripSegmentModel, type StripTick, type ZoneEvent } from './route'
+import { stripSegments, type ZoneEvent } from './route'
+import type { VerticalAxis, VerticalItem } from './vertical'
 import type { AheadSummaryInput, SummaryEvent } from './summary'
 import type { ApiEvent, BoardMessage, Category, Direction, EventSegment, Highway, HighwayId, Snapshot } from './types'
 
@@ -84,12 +86,15 @@ export interface AheadView {
   km: number
   aheadKm: number
   overlap: boolean
-  /** 示意條左端（目前位置）與右端（前方 N km）里程 */
-  startKm: number
-  endKm: number
-  ticks: StripTick[]
-  /** 篩選後主範圍事件的色段 */
-  segments: StripSegmentModel[]
+  /* ---- 縱向示意輸入（003 data-model §3.1；交 verticalLayout） ---- */
+  /** 軸：目前位置與前方 N km（0.1 km）；端點節點依 G-5 */
+  axis: Extract<VerticalAxis, { kind: 'ahead' }>
+  /** 車道：目前行進方向 */
+  lanes: Direction[]
+  /** 篩選後主範圍事件與其落在目前位置～前方 N km 內的各段（002 R-07，已通過段不列） */
+  items: VerticalItem[]
+  /** 方向小標列空狀態 */
+  emptyByDir: Partial<Record<Direction, ZoneEmpty>>
   /** 主範圍全部事件（未篩選），CATS、再由近到遠 */
   events: AheadEvent[]
   /** 篩選後主範圍事件（事件卡） */
@@ -112,9 +117,6 @@ export function aheadView(snap: Snapshot, pos: Position, aheadKm: number, select
   const inc = isIncreasing(pos.highway, pos.direction)
   const sign: 1 | -1 = inc ? 1 : -1
   const km = pos.km
-  const startKm = km
-  const endKm = km + sign * aheadKm
-  const frac = (x: number) => Math.min(1, Math.max(0, ((x - km) * sign) / aheadKm))
 
   const candidates = snap.events
     .filter((e) => e.highway === pos.highway && inDirection(e.direction, pos.direction))
@@ -141,19 +143,10 @@ export function aheadView(snap: Snapshot, pos: Position, aheadKm: number, select
     .sort((a, b) => a.distance - b.distance)
 
   // 002 R-07：只畫落在目前位置～前方 N km 內的各段
-  const segments = stripSegments(
-    visible,
-    (seg) => {
-      const d = aheadDist(seg.kmFrom, seg.kmTo, km, sign)
-      return d >= 0 && d <= aheadKm
-    },
-    frac,
-  )
-  const ticks = hw.interchanges
-    .map((x) => ({ name: x.name, km: x.km, f: ((x.km - km) * sign) / aheadKm }))
-    .filter((t) => t.f > 0.001 && t.f <= 1.001)
-    .map((t) => ({ ...t, f: Math.min(1, t.f) }))
-    .sort((a, b) => a.f - b.f)
+  const items = stripSegments(visible, (seg) => {
+    const d = aheadDist(seg.kmFrom, seg.kmTo, km, sign)
+    return d >= 0 && d <= aheadKm
+  })
 
   const counts = countByCategory(events)
   const empty: ZoneEmpty = emptyKind(events, selected)
@@ -166,10 +159,10 @@ export function aheadView(snap: Snapshot, pos: Position, aheadKm: number, select
     km,
     aheadKm,
     overlap: isOverlap(pos.highway, km, hw.elevatedRanges),
-    startKm,
-    endKm,
-    ticks,
-    segments,
+    axis: { kind: 'ahead', meKm: km, endKm: round1(km + sign * aheadKm), aheadKm, dir: pos.direction },
+    lanes: [pos.direction],
+    items,
+    emptyByDir: { [pos.direction]: empty },
     events,
     visible,
     beyond,
@@ -231,29 +224,6 @@ export function boardPositionText(shortLabel: string, m: Pick<BoardMessage, 'dir
   const layer = m.level === 'elevated' ? levelLabel(m.level) : ''
   const dir = m.direction ? `${layer}${directionLabel(m.direction)}` : layer
   return [shortLabel, dir, formatKmFixed(m.km)].filter(Boolean).join(' ')
-}
-
-/** 示意條端點：「目前位置 31.2K」。 */
-export function currentKmText(km: number): string {
-  return `目前位置 ${formatKmFixed(km)}`
-}
-
-/** 示意條端點：「前方 1 公里 32.2K」。 */
-export function aheadEndText(aheadKm: number, endKm: number): string {
-  return `前方 ${aheadKm} 公里 ${num1(endKm)}K`
-}
-
-/** 主區小標：「前方 1 公里內」。 */
-export function mainHeadingText(aheadKm: number): string {
-  return `前方 ${aheadKm} 公里內`
-}
-
-/** 主區空狀態（FR-041、FR-044）；noneSelected 由呼叫端顯示「未選擇任何類別」＋「全選」。 */
-export function aheadEmptyText(view: Pick<AheadView, 'aheadKm' | 'empty'>): string {
-  if (view.empty === 'noEvents') return `前方 ${view.aheadKm} 公里內沒有狀況`
-  if (view.empty === 'filtered') return `前方 ${view.aheadKm} 公里內，篩選的類別目前沒有狀況`
-  if (view.empty === 'noneSelected') return '未選擇任何類別'
-  return ''
 }
 
 /** 選方向畫面：「已定位在國 3 約 31.2K，但無法判定行進方向，請選擇：」（UIC §S2）。 */

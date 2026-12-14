@@ -227,6 +227,33 @@ def test_scenario_header_effective_in_test_fixture() -> None:
         assert scenario_texts(c, None) == base  # 情境請求不影響其他請求
 
 
+@pytest.mark.parametrize("scn", ["J", "K"])
+def test_scenario_header_accepts_v7_scenarios_j_k(scn: str) -> None:
+    """003 T005：v7 fixture 情境 J、K 為允許值（大小寫不拘）；非 test 環境一律不認（見下一測試）。"""
+    with make_client() as c:
+        ds = c.app.state.services.datasets
+        assert scn in ds.scenarios
+        assert ds.normalize_scenario(scn) == scn
+        for header in (scn, scn.lower()):
+            r = c.get("/api/v1/highways/1/status", headers={"X-Fixture-Scenario": header})
+            assert r.status_code == 200
+
+
+@pytest.mark.parametrize("overrides", [
+    {"app_env": "development"},
+    {"app_env": "production", "tdx_mode": "live", **LIVE_CREDS},
+    {"app_env": "test", "tdx_mode": "live", **LIVE_CREDS},
+], ids=["development-fixture", "production-live", "test-live"])
+@pytest.mark.parametrize("scn", ["J", "K"])
+def test_scenario_header_j_k_rejected_outside_test_fixture(overrides: dict, scn: str) -> None:
+    with make_client(**overrides) as c:
+        assert c.app.state.services.datasets.normalize_scenario(scn) is None
+        r0 = c.get("/api/v1/highways/1/status")
+        r1 = c.get("/api/v1/highways/1/status", headers={"X-Fixture-Scenario": scn})
+    assert r0.status_code == r1.status_code == 200
+    assert r0.json() == r1.json()
+
+
 @pytest.mark.parametrize("overrides", [
     {"app_env": "development"},
     {"app_env": "production", "tdx_mode": "live", **LIVE_CREDS},

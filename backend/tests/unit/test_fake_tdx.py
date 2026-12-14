@@ -14,12 +14,13 @@ from app.infrastructure.tdx_adapters import parse_cms_live, parse_cms_static, pa
 
 REPO = Path(__file__).resolve().parents[3]
 LEGACY_GEOMETRY = REPO / "frontend" / "tests" / "unit" / "fixtures" / "legacy_geometry_expected.json"
-HW = json.loads((REPO / "fixtures" / "prototype-v3" / "hw.json").read_text(encoding="utf-8"))["data"]
+V3 = REPO / "fixtures" / "prototype-v3"  # 003 T084：預設改 v7 後，本檔期望值仍綁 v3，建構時顯式傳入
+HW = json.loads((V3 / "hw.json").read_text(encoding="utf-8"))["data"]
 
 
 @pytest.fixture(scope="module")
 def fake() -> FakeTdxTransport:
-    return FakeTdxTransport()
+    return FakeTdxTransport(V3)
 
 
 def test_label_and_mile_helpers() -> None:
@@ -56,7 +57,7 @@ async def test_live_has_fixture_time_and_no_late_event_by_default(fake) -> None:
     assert live.data_time is not None and live.data_time.isoformat() == FIXTURE_DATA_TIME
     texts = [r.text for r in live.records]
     assert "國3南向32.3-33.6K壅塞 車速20以下" not in texts  # N1（late）預設不出
-    late = FakeTdxTransport(include_late=True)
+    late = FakeTdxTransport(V3, include_late=True)
     live2 = parse_cms_live(await late.fetch("cms_live"), parse_cms_static(await late.fetch("cms_static")))
     assert "國3南向32.3-33.6K壅塞 車速20以下" in [r.text for r in live2.records]
 

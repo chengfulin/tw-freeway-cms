@@ -59,7 +59,7 @@ const meta = computed(() => CATEGORY_META[props.category])
 }
 .cat-obs {
   --c: var(--c-obs);
-  --ci: var(--ds-c-on-cat);
+  --ci: var(--ds-c-obs-ink);
 }
 .cat-jam {
   --c: var(--c-jam);

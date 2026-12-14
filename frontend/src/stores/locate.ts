@@ -236,7 +236,7 @@ export const useLocateStore = defineStore('locate', () => {
     return locFailMinutesOf(state.value, now)
   }
 
-  /** 「改用路段查詢」（FR-035）：重設首頁表單（已判定國道則帶入）並回未定位。導向 `/` 由 view 處理。 */
+  /** 「改用路段查詢」（FR-035）：重設首頁交流道子模式（已判定國道則帶入；里程子模式不變，003 FR-004）並回未定位。導向 `/` 由 view 處理。 */
   function switchToRouteQuery(): void {
     useQueryStore().resetForRouteQuery(determinedHighway.value)
     reset()

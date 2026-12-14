@@ -9,11 +9,32 @@ export const BREAKPOINTS = {
   narrow: 420,
 } as const
 
-/** 版面寬度（px）。 */
+/** 版面寬度（px）。resLeft／resRightMax：結果頁雙欄（003 v7，research R-10）。 */
 export const WIDTHS = {
   narrow: 600,
   wrap: 1120,
-  resLeft: 440,
+  resLeft: 320,
+  resRightMax: 760,
+} as const
+
+/**
+ * 縱向里程示意尺寸（px；003 v7，research R-10；--ds-w-lane、--ds-w-axis、--ds-h-*、--ds-w-car、--ds-radius-fold／bar）。
+ * lane／axis 於 ≥ BREAKPOINTS.wide 取 wide 值；< BREAKPOINTS.wide 且雙向取 dualNarrow 值。
+ */
+export const VERTICAL = {
+  lane: 40,
+  laneWide: 64,
+  axis: 66,
+  axisWide: 120,
+  /** < BREAKPOINTS.wide 且雙向（--ds-w-lane-dual-narrow／--ds-w-axis-dual-narrow） */
+  laneDualNarrow: 28,
+  axisDualNarrow: 58,
+  nodeMinH: 40,
+  intervalMinH: 56,
+  segMinH: 12,
+  car: 28,
+  radiusFold: 8,
+  radiusBar: 5,
 } as const
 
 /** 新事件底色淡出時間（FR-017；--ds-dur-new）。 */
@@ -46,7 +67,7 @@ export interface CategoryStyle {
 
 export const CATEGORY_STYLES: Readonly<Record<CategoryName, CategoryStyle>> = {
   事故: { key: 'acc', name: '事故', api: 'accident', bgVar: 'var(--c-acc)', inkVar: 'var(--ds-c-on-cat)' },
-  障礙: { key: 'obs', name: '障礙', api: 'obstacle', bgVar: 'var(--c-obs)', inkVar: 'var(--ds-c-on-cat)' },
+  障礙: { key: 'obs', name: '障礙', api: 'obstacle', bgVar: 'var(--c-obs)', inkVar: 'var(--ds-c-obs-ink)' },
   壅塞: { key: 'jam', name: '壅塞', api: 'congestion', bgVar: 'var(--c-jam)', inkVar: 'var(--ds-c-jam-ink)' },
   施工封閉管制: { key: 'con', name: '施工封閉管制', api: 'work', bgVar: 'var(--c-con)', inkVar: 'var(--ds-c-on-cat)' },
   天候: { key: 'wx', name: '天候', api: 'weather', bgVar: 'var(--c-wx)', inkVar: 'var(--ds-c-on-cat)' },

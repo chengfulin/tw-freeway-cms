@@ -123,6 +123,34 @@ describe('main flow (FR-030, FR-034)', () => {
     expect(seen).toEqual(['acquiring:position', 'acquiring:direction', 'located'])
   })
 
+  // 003 T030（Setup 審查 R1）：v7 情境 J、K 座標鎖定——bearing 判向（一次取位）與 fix1→fix2 位移判向（兩次取位）
+  // J：國 1 北向 約 106.4K（頭份附近，里程遞減方向）；K：國 2 東向 約 9.2K（機場系統附近，里程遞增方向）
+  for (const [scenario, text] of [
+    ['J', '國 1 北向 約 106.4K（頭份附近）'],
+    ['K', '國 2 東向 約 9.2K（機場系統附近）'],
+  ] as const) {
+    it(`scenario ${scenario} with heading: bearing decides direction → ${text}`, async () => {
+      const geo = useGeo({ scenario, heading: true })
+      const store = useLocateStore()
+      await store.start()
+      expect(store.state.kind).toBe('located')
+      expect(geo.calls).toBe(1)
+      expect(posText(store)).toBe(text)
+    })
+
+    it(`scenario ${scenario} without heading: fix1 → fix2 displacement decides direction → ${text}`, async () => {
+      const geo = useGeo({ scenario })
+      const store = useLocateStore()
+      void store.start()
+      await flushPromises()
+      expect(kind(store.state)).toBe('acquiring:direction')
+      await tick(FIX_INTERVAL_MS)
+      expect(geo.calls).toBe(2)
+      expect(store.state.kind).toBe('located')
+      expect(posText(store)).toBe(text)
+    })
+  }
+
   it('insufficient displacement retries once more, then succeeds', async () => {
     const geo = useGeo({ steps: [{ kind: 'along', dkm: 0 }, { kind: 'along', dkm: 0.05 }, { kind: 'along', dkm: 0.15 }] })
     const store = useLocateStore()

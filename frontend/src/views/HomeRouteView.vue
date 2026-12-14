@@ -169,13 +169,12 @@ function askRemove(id: string): void {
 const favPanel = ref<InstanceType<typeof FavoritesPanel> | null>(null)
 
 async function confirmRemove(): Promise<void> {
-  const index = favorites.items.findIndex((f) => f.id === favorites.pendingRemovalId)
   const res = favorites.confirmRemove()
   removeError.value = !res.ok && res.reason === 'writeFailed' ? FAVORITE_SAVE_FAILED_TEXT : null
   if (!res.ok) return
-  // 被刪項目的「刪除」按鈕已不在 DOM：焦點移到同位置的下一筆名稱，無收藏時移到列表標題
+  // 被刪項目的「刪除」按鈕已不在 DOM：焦點落新的第一筆主按鈕，無收藏時落「常用路段」標題（003 FR-037）
   await nextTick()
-  favPanel.value?.focusItem(index)
+  favPanel.value?.focusItem(0)
 }
 
 function cancelRemove(): void {

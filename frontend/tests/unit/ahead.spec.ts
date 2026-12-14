@@ -13,6 +13,7 @@ import {
 } from '@/domain/ahead'
 import { makePosition } from '@/domain/locateMachine'
 import { composeSummary } from '@/domain/summary'
+import { verticalLayout, type NodeRow } from '@/domain/vertical'
 import { snapshotFromStatus, type Category, type Direction, type Highway, type HighwayId, type HighwaysResponse, type Snapshot } from '@/domain/types'
 import { FakeApi, loadSnapshot } from '../fakes/fakeApi'
 
@@ -191,14 +192,24 @@ describe('filtering, counts and empty states (FR-043, FR-044)', () => {
 
 describe('strip and labels', () => {
   const snap = scn('A')
-  it('strip ends and ticks follow travel direction', () => {
+  // 003 T016：原 :194-202 橫向示意條（startKm／endKm、segments、ticks）改為縱向示意輸入（axis／items）＋verticalLayout 節點，等價斷言如下
+  it('vertical axis ends, items and interchange nodes follow travel direction', () => {
     const v = view(snap, 31.2, 1)
-    expect(v.startKm).toBeCloseTo(31.2)
-    expect(v.endKm).toBeCloseTo(32.2)
-    expect(v.segments.map((s) => s.event.id)).toEqual([E9])
-    expect(v.segments[0]?.l).toBeCloseTo(0.8)
+    // 原 :196-197 startKm／endKm
+    expect(v.axis.meKm).toBeCloseTo(31.2)
+    expect(v.axis.endKm).toBeCloseTo(32.2)
+    expect([v.axis.kind, v.axis.aheadKm, v.axis.dir]).toEqual(['ahead', 1, 'S'])
+    // 原 :198 segments 事件
+    expect(v.items.map((s) => s.event.id)).toEqual([E9])
+    // 原 :199 色段位於前方 0.8（l≈0.8）→ 該段里程距目前位置 0.8 km
+    expect((v.items[0]?.parts[0]?.kmFrom ?? NaN) - v.axis.meKm).toBeCloseTo(0.8)
+    // 原 :200-201 10 公里時兩端之間的交流道只有中和
     const v10 = view(snap, 31.2, 10)
-    expect(v10.ticks.map((t) => t.name)).toEqual(['中和'])
+    const ns = verticalLayout({
+      hw: hw('3'), axis: v10.axis, lanes: v10.lanes, items: v10.items, emptyByDir: v10.emptyByDir,
+      foldOpen: new Set(), fresh: new Set(), narrowDual: false,
+    }).rows.filter((r): r is NodeRow => r.kind === 'node').map((r) => r.node)
+    expect(ns.filter((n) => n.kind === 'ic').map((n) => n.name)).toEqual(['中和'])
   })
   it('position text', () => {
     expect(positionText(makePosition(hw('3'), 'S', 31.2001), hw('3'))).toBe('國 3 南向 約 31.2K（安坑附近）')

@@ -1,23 +1,43 @@
 <script setup lang="ts">
-withDefaults(
+const props = withDefaults(
   defineProps<{
     variant?: 'primary' | 'default' | 'danger' | 'link'
     size?: 'md' | 'sm'
     block?: boolean
     type?: 'button' | 'submit'
     disabled?: boolean
+    /**
+     * 不可按但可聚焦（003 FR-037）：輸出 `aria-disabled="true"`、不輸出 `disabled`；
+     * 點擊（含原生 Enter／Space 觸發的 click）preventDefault 且不 emit，外觀沿用 disabled 樣式。
+     */
+    ariaDisabled?: boolean
   }>(),
-  { variant: 'default', size: 'md', block: false, type: 'button', disabled: false },
+  { variant: 'default', size: 'md', block: false, type: 'button', disabled: false, ariaDisabled: false },
 )
 const emit = defineEmits<{ click: [e: MouseEvent] }>()
+
+function onClick(e: MouseEvent): void {
+  if (props.ariaDisabled) {
+    e.preventDefault()
+    return
+  }
+  emit('click', e)
+}
+
+/** 只攔 Enter／Space（不觸發啟用、不捲動）；Tab 等其他鍵不受影響。 */
+function onKeydown(e: KeyboardEvent): void {
+  if (props.ariaDisabled && (e.key === 'Enter' || e.key === ' ')) e.preventDefault()
+}
 </script>
 
 <template>
   <button
     :type="type"
     :disabled="disabled"
+    :aria-disabled="ariaDisabled ? 'true' : undefined"
     :class="['btn', `btn--${variant}`, `btn--${size}`, { 'btn--block': block }]"
-    @click="emit('click', $event)"
+    @click="onClick"
+    @keydown="onKeydown"
   >
     <slot />
   </button>
@@ -61,10 +81,12 @@ const emit = defineEmits<{ click: [e: MouseEvent] }>()
 .btn--block {
   width: 100%;
 }
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.5;
 }
-.btn--primary:disabled {
+.btn--primary:disabled,
+.btn--primary[aria-disabled='true'] {
   background: var(--chip);
   color: var(--muted);
   border-color: var(--line);

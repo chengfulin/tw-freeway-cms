@@ -73,9 +73,10 @@ test('US1 / US4 route queries: same-origin, no Authorization, no credentials in 
   await page.getByLabel('起點交流道').selectOption({ label: '頭份' })
   await page.getByLabel('終點交流道').selectOption({ label: '新竹' })
   await page.getByRole('button', { name: '查詢', exact: true }).click()
-  await expect(page.locator('[data-region="events"] article')).toHaveCount(3)
+  // 0.2.0 no-credentials.spec.ts:76、:78 → 003 縱向示意（卡片在 vertical-map 內，R-8 補登）
+  await expect(page.locator('[data-region="vertical-map"] article.ev')).toHaveCount(3)
   await page.locator('[data-region="result-header"]').getByRole('button', { name: '重新整理' }).click()
-  await expect(page.locator('[data-region="events"] article')).toHaveCount(3)
+  await expect(page.locator('[data-region="vertical-map"] article.ev')).toHaveCount(3)
   // US4 里程查詢
   await page.getByRole('button', { name: '← 修改查詢' }).click()
   await page.getByRole('group', { name: '查詢方式' }).getByRole('button', { name: '里程' }).click()
@@ -86,7 +87,8 @@ test('US1 / US4 route queries: same-origin, no Authorization, no credentials in 
   await page.getByLabel('終點里程').fill('15')
   await km.getByRole('button', { name: '查詢', exact: true }).click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('國 5 南向 15–30K')
-  await expect(page.locator('[data-region="events"] article')).toHaveCount(2) // 002 CR-03：E14＋E15 合併
+  // 0.2.0 no-credentials.spec.ts:89 → 003：卡片在 vertical-map 內；v7 fixture 新增 E18（國 5 南向 26K 障礙，T003），2→3（同 us4.spec.ts「001 AC-P28」）
+  await expect(page.locator('[data-region="vertical-map"] article.ev')).toHaveCount(3) // 002 CR-03：E14＋E15 合併＋E18
   expect(rec.requests.some((r) => r.url.includes('/api/v1/highways/1/status'))).toBe(true)
   expect(rec.requests.some((r) => r.url.includes('/api/v1/highways/5/status'))).toBe(true)
   await assertClean(rec, baseURL ?? '')

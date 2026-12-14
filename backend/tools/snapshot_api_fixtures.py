@@ -5,7 +5,7 @@
 frontend/tests/fixtures/api-snapshots/：
 
 - highways.json、geometry.json：與情境無關，各一份。
-- status-{h}.json：未帶情境；status-{h}-scn{X}.json：情境 X（SCN 全部情境，A／B／C／D／H／I）。
+- status-{h}.json：未帶情境；status-{h}-scn{X}.json：情境 X（SCN 全部情境，v7：A／B／C／D／H／I／J／K）。
 - status-3-late.json：含 Prototype「新出現」事件 N1（EV late）的國 3 回應，供 Vitest 製造新增事件。
 - manifest.json：檔案清單與來源說明。
 
@@ -70,7 +70,7 @@ def build() -> dict[str, Any]:
         files["status-3-late.json"] = _get(c, "/api/v1/highways/3/status")
     files["manifest.json"] = {
         "_note": "由 backend/tools/snapshot_api_fixtures.py 產生；只供 Vitest（FakeApi），E2E 不使用。勿手改。",
-        "source": "fixtures/prototype-v3（FakeTdxTransport，APP_ENV=test TDX_MODE=fixture）",
+        "source": "fixtures/prototype-v7（FakeTdxTransport，APP_ENV=test TDX_MODE=fixture）",
         "dataTime": FIXTURE_DATA_TIME,
         "scenarios": list(scenarios),
         "files": sorted(k for k in files if k != "manifest.json"),

@@ -11,6 +11,8 @@ import {
   formatPosition,
   levelLabel,
   num1,
+  round1,
+  tenths,
 } from '@/domain/format'
 
 // T041：FR-009（資料時間 Asia/Taipei）、FR-011（從未取得「—」）、FR-018（位置＝里程起迄＋最近交流道）
@@ -98,5 +100,20 @@ describe('data time text (FR-009, FR-011)', () => {
   })
   it('renders dash when never fetched', () => {
     expect(dataTimeText(null, at('08:45:00'))).toBe('—')
+  })
+})
+
+describe('tenths（0.1 公里整數化，PR review 統一自 vertical／km／filter）', () => {
+  it('rounds km to an integer count of 0.1 km', () => {
+    expect(tenths(22.6)).toBe(226)
+    expect(tenths(14.9)).toBe(149)
+    expect(tenths(30.3)).toBe(303)
+    expect(Math.abs(tenths(14.9) - tenths(22.6))).toBe(Math.abs(tenths(30.3) - tenths(22.6)))
+    expect(tenths(31.25)).toBe(313)
+    expect(tenths(0)).toBe(0)
+  })
+
+  it('equals round1 × 10 for any km', () => {
+    fc.assert(fc.property(fc.double({ min: 0, max: 400, noNaN: true }), (km) => tenths(km) === Math.round(round1(km) * 10)))
   })
 })

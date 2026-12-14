@@ -1,6 +1,7 @@
 /**
  * 顯示格式純函式（FR-009、FR-011、FR-018）。時間一律以台灣時區（Asia/Taipei，UTC+8、無日光節約）呈現。
  */
+import type { BannerInfo } from './resultMachine'
 import type { Direction, Level } from './types'
 
 const DIRECTION_LABEL: Readonly<Record<Direction, string>> = { N: '北向', S: '南向', E: '東向', W: '西向' }
@@ -18,6 +19,11 @@ export function levelLabel(l: Level): string {
 /** 四捨五入到 0.1。 */
 export function round1(x: number): number {
   return Math.round(x * 10) / 10
+}
+
+/** 里程 → 0.1 公里整數（比較、等距判斷用，避免浮點相減失準，如 |14.9−22.6| ≠ |30.3−22.6|）。 */
+export function tenths(km: number): number {
+  return Math.round(km * 10)
 }
 
 /** 四捨五入到 0.1 並去掉多餘的 0（96 → "96"、31.25 → "31.3"）。 */
@@ -85,4 +91,9 @@ export function formatClockTaipei(t: Date): string {
 export function dataTimeText(dataTime: Date | null, now: Date): string {
   if (!dataTime) return '—'
   return `${formatClockTaipei(dataTime)}（${ageMin(now, dataTime)} 分鐘前）`
+}
+
+/** 資料狀態橫幅文案（FR-011／FR-042）：fail「更新失敗，顯示 n 分鐘前的資料」、warn「資料可能過舊」 */
+export function bannerText(b: BannerInfo): string {
+  return b.tone === 'fail' ? `更新失敗，顯示 ${b.minutes} 分鐘前的資料` : '資料可能過舊'
 }

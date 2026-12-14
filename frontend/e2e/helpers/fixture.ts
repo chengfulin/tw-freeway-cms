@@ -87,6 +87,8 @@ export const test = base.extend<{ cspGuard: void }>({
         })
       })
       await use()
+      // 測試結束時仍在途的 page.route 攔截（如 ApiRoute 改寫中的 route.fetch）不再等待、其錯誤一律忽略
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
       const events = await page.evaluate(() => window.__cspViolations ?? []).catch(() => [] as string[])
       expect([...consoleHits, ...events], 'CSP violations').toEqual([])
     },

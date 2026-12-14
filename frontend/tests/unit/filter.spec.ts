@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { aheadEmptyText, aheadView } from '@/domain/ahead'
+import { aheadView } from '@/domain/ahead'
 import { countByCategory, emptyKind, filterByCategory, nearestBeyond, ROUTE_EMPTY_TEXT, zeroCounts } from '@/domain/filter'
 import { makePosition } from '@/domain/locateMachine'
 import { routeView, type RouteQuery } from '@/domain/route'
+import { verticalLayout } from '@/domain/vertical'
 import { snapshotFromStatus, type Category, type Highway, type HighwayId, type HighwaysResponse, type Snapshot } from '@/domain/types'
 import { FakeApi, loadSnapshot } from '../fakes/fakeApi'
 
@@ -76,9 +77,11 @@ describe('routeView filtering (AC-13, FR-043)', () => {
     const v = route(q, without('congestion'))
     expect(v.counts).toEqual({ accident: 1, obstacle: 0, congestion: 2, work: 1, weather: 0 })
     expect(v.zones[0]!.visible.map((e) => e.category)).toEqual(['accident', 'work'])
-    expect(v.zones[0]!.segments.map((s) => s.event.category)).toEqual(['accident', 'work'])
+    // 原 :79、:81 以 zones[i].segments 斷言；003 示意改輸出 v.items，依 dir 篩出各區
+    const itemsOf = (i: number) => v.items.filter((it) => it.dir === v.zones[i]!.direction)
+    expect(itemsOf(0).map((it) => it.event.category)).toEqual(['accident', 'work']) // 原 :79
     expect(v.zones[1]!.visible).toEqual([])
-    expect(v.zones[1]!.segments).toEqual([])
+    expect(itemsOf(1)).toEqual([]) // 原 :81
   })
   it('both directions: each zone judged separately (FR-041, FR-044)', () => {
     const v = route(q, without('congestion'))
@@ -116,11 +119,73 @@ describe('aheadView filtering (情境 D 國 1 南向 34.5K；S4-10、S4-11)', ()
     expect(f.events.map((e) => e.id)).toEqual([OBS_D])
     expect(f.visible).toEqual([])
     expect(f.empty).toBe('filtered')
-    expect(aheadEmptyText(f)).toBe('前方 1 公里內，篩選的類別目前沒有狀況')
+    // 原 :121、:126 aheadEmptyText 斷言：函式已移除（003 US5，無呼叫端；文案改由方向小標列 dirSub 輸出），
+    // 等價文案由 tests/unit/vertical.spec.ts:322-326「前方：四種情形」與本檔「direction bar sub」案例守住
     expect(f.beyond?.id).toBe(WORK_D)
     const n = v(new Set())
     expect(n.empty).toBe('noneSelected')
     expect(n.beyond).toBeNull()
-    expect(aheadEmptyText(n)).toBe('未選擇任何類別')
+  })
+})
+
+// 003 T058：AC-U4（更前方同距離取類別優先序高者）
+describe('nearestBeyond tie-break by category priority (AC-U4)', () => {
+  it('same distance: higher category priority (CATS order) wins regardless of input order', () => {
+    const c = [
+      { id: 'wx', category: 'weather' as const, distance: 3.5 },
+      { id: 'wk', category: 'work' as const, distance: 3.5 },
+      { id: 'ob', category: 'obstacle' as const, distance: 3.5 },
+    ]
+    expect(nearestBeyond(c, new Set(ALL), 1, 20)?.id).toBe('ob')
+    expect(nearestBeyond([...c].reverse(), new Set(ALL), 1, 20)?.id).toBe('ob')
+    expect(nearestBeyond(c, without('obstacle'), 1, 20)?.id).toBe('wk')
+  })
+  it('compares at 0.1 km resolution (floating point noise is a tie)', () => {
+    const c = [
+      { id: 'jam', category: 'congestion' as const, distance: 0.1 + 0.2 + 2.9 }, // 3.2000000000000006
+      { id: 'acc', category: 'accident' as const, distance: 3.2 },
+    ]
+    expect(nearestBeyond(c, new Set(ALL), 1, 20)?.id).toBe('acc')
+  })
+  it('nearer still wins over priority', () => {
+    const c = [
+      { id: 'acc', category: 'accident' as const, distance: 3.6 },
+      { id: 'wx', category: 'weather' as const, distance: 3.5 },
+    ]
+    expect(nearestBeyond(c, new Set(ALL), 1, 20)?.id).toBe('wx')
+  })
+})
+
+// 003 T058：方向小標列判斷輸入（主範圍無事件／有事件但全屬未選／noneSelected；FR-024、FR-031，data-model §3.5）
+describe('direction bar sub from route/ahead emptyByDir', () => {
+  const cells = (v: ReturnType<typeof routeView> | ReturnType<typeof aheadView>, h: Highway) =>
+    verticalLayout({ hw: h, axis: v.axis!, lanes: v.lanes, items: v.items, emptyByDir: v.emptyByDir, foldOpen: new Set(), fresh: new Set(), narrowDual: false })
+  const subs = (v: ReturnType<typeof routeView>, h: Highway) => cells(v, h).dirCells.map((c) => [c.label, c.sub])
+  it('route both directions: only accident selected → south filtered, north has events (S3-10)', () => {
+    const q = ic('1', '頭份', '新竹', true)
+    const v = route(q, new Set<Category>(['accident']))
+    expect(v.emptyByDir).toEqual({ N: null, S: 'filtered' })
+    expect(subs(v, hw('1'))).toEqual([['南向 ↓', '篩選的類別目前沒有狀況'], ['北向 ↑', null]])
+  })
+  it('route main range without events → 此範圍目前沒有狀況', () => {
+    const v = route(ic('2', '機場端', '大竹'))
+    expect(v.zones[0]!.empty).toBe('noEvents')
+    expect(cells(v, hw('2')).dirCells.map((c) => c.sub)).toEqual(['此範圍目前沒有狀況'])
+  })
+  it('route noneSelected: one flag, no per-direction text (S3-11)', () => {
+    const v = route(ic('1', '頭份', '新竹', true), new Set())
+    const m = cells(v, hw('1'))
+    expect(m.noneSelected).toBe(true)
+    expect(m.dirCells.map((c) => c.sub)).toEqual([null, null])
+  })
+  it('ahead: filtered / noneSelected (S4-13, S4-14)', () => {
+    const s = snap('1', 'D')
+    const h = hw('1')
+    const a = (sel: Set<Category>) => aheadView(s, makePosition(h, 'S', 34.5), 1, sel, h)
+    expect(cells(a(without('obstacle')), h).dirCells.map((c) => c.sub)).toEqual(['前方 1 公里內，篩選的類別目前沒有狀況'])
+    expect(cells(a(new Set(ALL)), h).dirCells.map((c) => c.sub)).toEqual(['前方 1 公里內'])
+    const n = cells(a(new Set()), h)
+    expect(n.noneSelected).toBe(true)
+    expect(n.dirCells.map((c) => c.sub)).toEqual(['前方 1 公里內'])
   })
 })

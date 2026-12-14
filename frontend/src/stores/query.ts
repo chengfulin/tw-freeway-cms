@@ -4,7 +4,8 @@
  * - 換國道清空起迄、保留雙向（FR-023）；起迄未齊／相同時不可查詢並給引導文字（FR-022）。
  * - 里程：換國道清空方向、里程與 touched（FR-025）；引導文字與範圍檢核見 domain/km.ts（FR-025～FR-029）。
  * - 方向顯示「方向：—」／「方向：北向」／「方向：雙向」（FR-061）。
- * - `resetForRouteQuery(highway)`：「改用路段查詢」重設（FR-035，供 US2 使用；里程欄位一併清空）。
+ * - `resetForRouteQuery(highway)`：「改用路段查詢」重設（001 FR-035，供 US2 使用）；只重設交流道子模式，
+ *   里程子模式的國道、方向、里程與 touched 不變（003 FR-004，data-model §6）。
  * 交流道里程取自 masterDataStore（FR-002）。
  */
 import { defineStore } from 'pinia'
@@ -187,7 +188,8 @@ export const useQueryStore = defineStore('query', () => {
 
   /**
    * 「改用路段查詢」（FR-035）：切到路段分頁的交流道子模式、起迄清空、取消雙向；
-   * 已判定出國道則預先帶入，否則國道為空。里程欄位（含 touched）一併清空。
+   * 已判定出國道則預先帶入，否則國道為空。里程子模式（國道、方向、起迄、touched）不變——
+   * 兩子模式各自保存國道，此動作不視為里程子模式的換國道（003 FR-004，data-model §6）。
    */
   function resetForRouteQuery(highway: HighwayId | null = null): void {
     tab.value = 'route'
@@ -196,7 +198,6 @@ export const useQueryStore = defineStore('query', () => {
     ic.from = ''
     ic.to = ''
     ic.both = false
-    resetKm()
   }
 
   return {

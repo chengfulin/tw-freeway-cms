@@ -13,6 +13,7 @@ import {
   type RouteView,
 } from '@/domain/route'
 import { composeSummary } from '@/domain/summary'
+import { verticalLayout, type NodeRow, type VerticalView } from '@/domain/vertical'
 import { snapshotFromStatus, type Category, type Highway, type HighwaysResponse, type HighwayId, type StatusResponse } from '@/domain/types'
 import { loadSnapshot } from '../fakes/fakeApi'
 
@@ -27,6 +28,16 @@ const hw = (id: HighwayId): Highway => {
 const snap = (id: HighwayId) => snapshotFromStatus(loadSnapshot<StatusResponse>(`status-${id}`))
 const ic = (highway: HighwayId, from: string, to: string, both = false): IcRouteQuery => ({ mode: 'ic', highway, from, to, both })
 const view = (q: IcRouteQuery, selected: Set<Category> = new Set(ALL)): RouteView => routeView(snap(q.highway), q, selected, hw(q.highway))
+// 003 T015：橫向示意刻度／色段（橫向示意刻度型別、StripSegmentModel）移除，改以 routeView 的縱向示意輸入經 verticalLayout 斷言等價內容
+const layout = (v: RouteView): VerticalView =>
+  verticalLayout({ hw: hw(v.highway), axis: v.axis!, lanes: v.lanes, items: v.items, emptyByDir: v.emptyByDir, foldOpen: new Set(), fresh: new Set(), narrowDual: false })
+const nodes = (v: RouteView) => layout(v).rows.filter((r): r is NodeRow => r.kind === 'node').map((r) => r.node)
+const allNodes = (v: RouteView) => {
+  // 摺疊列不影響節點集合：把全部交流道名稱放進 foldOpen
+  const all = new Set(hw(v.highway).interchanges.map((x) => x.name))
+  return verticalLayout({ hw: hw(v.highway), axis: v.axis!, lanes: v.lanes, items: v.items, emptyByDir: v.emptyByDir, foldOpen: all, fresh: new Set(), narrowDual: false })
+    .rows.filter((r): r is NodeRow => r.kind === 'node').map((r) => r.node)
+}
 
 describe('direction inference (FR-020)', () => {
   it('國 1 頭份→新竹 is northbound; reverse is southbound', () => {
@@ -69,20 +80,27 @@ describe('routeView 國 1 頭份→新竹 (S3-02)', () => {
     expect(v.label).toBe('國 1 北向 頭份→新竹')
     expect(z).toMatchObject({ direction: 'N', inc: false, lo: 95.6, hi: 110.4, startKm: 110.4, endKm: 95.6 })
   })
-  it('ticks include endpoints, ordered by travel direction', () => {
-    expect(z.ticks.map((t) => `${t.name} ${t.km}`)).toEqual(['頭份 110.4', '新竹系統 99.6', '新竹 95.6'])
-    expect(z.ticks[0]!.f).toBe(0)
-    expect(z.ticks[2]!.f).toBe(1)
+  // 原 :72-76（橫向刻度依行進方向、兩端 f=0／1）→ 縱向節點依固定地理方位（國 1 上北下南），兩端為 fixed 起迄交流道
+  it('vertical nodes include endpoints, geographic order', () => {
+    expect(v.axis).toEqual({ kind: 'ic', lo: 95.6, hi: 110.4 })
+    expect(nodes(v).map((n) => `${n.name} ${n.km}`)).toEqual(['新竹 95.6', '新竹系統 99.6', '頭份 110.4'])
+    expect(nodes(v).map((n) => n.kind === 'ic' && n.fixed)).toEqual([true, false, true])
   })
   it('events sorted by category display order (CATS, not PRI)', () => {
     expect(z.events.map((e) => e.category)).toEqual(['accident', 'congestion', 'work'])
     expect(z.events.map((e) => e.id)).toEqual(['35786f6da116', '2c87c0f4f940', 'd42342cca21b'])
   })
-  it('segments follow travel direction (left = 頭份)', () => {
-    const work = z.segments.find((s) => s.event.category === 'work')!
-    const acc = z.segments.find((s) => s.event.category === 'accident')!
-    expect(work.l).toBeLessThan(acc.l)
-    expect(acc.l).toBe(acc.r)
+  // 原 :81-86（橫向色段 work.l < acc.l、事故單點 l=r）→ 各段里程與縱向上緣（新竹 96K 在上、頭份 107K 在下）、事故單點 ta=tb
+  it('vertical items carry in-range parts; accident is a point', () => {
+    const it = (c: Category) => v.items.find((x) => x.event.category === c)!
+    expect(it('work').parts.map((p) => [p.kmFrom, p.kmTo])).toEqual([[108, 107]])
+    expect(it('accident').parts.map((p) => [p.kmFrom, p.kmTo])).toEqual([[96, 96]])
+    const cards = layout(v).rows.flatMap((r) => (r.kind === 'interval' ? r.cards.R : []))
+    const work = cards.find((x) => x.event.category === 'work')!
+    const acc = cards.find((x) => x.event.category === 'accident')!
+    expect(acc.ta).toBeLessThan(work.ta)
+    expect(acc.ta).toBe(acc.tb)
+    expect(v.items.every((x) => x.dir === 'N')).toBe(true)
   })
   it('other messages: in range, no event, travel order', () => {
     expect(z.messages.map((m) => m.km)).toEqual([105.0, 101.3])
@@ -142,7 +160,10 @@ describe('routeView both directions (FR-021, S3-07)', () => {
     expect(v.zones[0]!.events.map((e) => e.category)).toEqual(['accident', 'congestion', 'work'])
     expect(v.zones[1]!.events.map((e) => e.id)).toEqual(['1cde5ec220c0'])
     expect(v.zones[1]!.messages).toEqual([])
-    expect(v.zones[1]!.ticks.map((t) => t.name)).toEqual(['新竹', '新竹系統', '頭份'])
+    // 原 :145（南向區刻度 新竹→頭份）→ 雙向共用一條縱軸、左南右北（FR-014）
+    expect(v.lanes).toEqual(['N', 'S'])
+    expect(layout(v).mode).toBe('d')
+    expect(nodes(v).map((n) => n.name)).toEqual(['新竹', '新竹系統', '頭份'])
     expect(v.counts.congestion).toBe(2)
   })
   it('summary matches S3-07', () => {
@@ -176,7 +197,7 @@ describe('filtering and empty kinds (FR-041, FR-044)', () => {
     const q = ic('1', '頭份', '新竹')
     const f = view(q, new Set<Category>(['weather']))
     expect(f.zones[0]!.empty).toBe('filtered')
-    expect(f.zones[0]!.segments).toEqual([])
+    expect(f.items).toEqual([]) // 原 :179 zones[0].segments → 縱向示意 items
     expect(f.counts.accident).toBe(1)
     expect(view(q, new Set()).zones[0]!.empty).toBe('noneSelected')
     const some = view(q, new Set<Category>(['work'])).zones[0]!
@@ -194,15 +215,21 @@ describe('property: swapping endpoints swaps the two zones', () => {
         fc.pre(a !== b)
         const both = view(ic('1', a, b, true))
         const swapped = view(ic('1', b, a, true))
-        const ab = view(ic('1', a, b)).zones[0]!
-        const ba = view(ic('1', b, a)).zones[0]!
+        const vab = view(ic('1', a, b))
+        const vba = view(ic('1', b, a))
+        const ab = vab.zones[0]!
+        const ba = vba.zones[0]!
         const byDir = (v: RouteView, d: string) => v.zones.find((z) => z.direction === d)
         expect(byDir(both, ab.direction)).toEqual(ab)
         expect(byDir(both, ba.direction)).toEqual(ba)
         expect(byDir(swapped, ab.direction)).toEqual(ab)
         expect(byDir(swapped, ba.direction)).toEqual(ba)
         expect(ab.direction).not.toBe(ba.direction)
-        expect(ab.ticks.map((t) => t.name)).toEqual([...ba.ticks.map((t) => t.name)].reverse())
+        // 原 :205（a→b 刻度為 b→a 的反序）→ 縱軸固定地理方位：兩者軸相同；雙向 items＝兩個單向 items 的聯集
+        expect(vab.axis).toEqual(vba.axis)
+        expect(both.axis).toEqual(vab.axis)
+        const keyOf = (x: RouteView['items'][number]) => `${x.dir}/${x.event.id}/${JSON.stringify(x.parts)}`
+        expect(both.items.map(keyOf).sort()).toEqual([...vab.items, ...vba.items].map(keyOf).sort())
       }),
     )
   })
@@ -296,37 +323,50 @@ describe('routeView 國 5 南向 15–30K (S3-21)', () => {
     expect([z.direction, z.lo, z.hi, z.inc, z.startKm, z.endKm]).toEqual(['S', 15, 30, true, 15, 30])
     expect(z.span).toEqual({ kind: 'km', lo: 15, hi: 30 })
   })
-  it('事故 1、壅塞 1 (AC-P28；002 CR-03 E14＋E15 同屬坪林~頭城區間合併)', () => {
-    expect(v.counts).toEqual({ accident: 1, obstacle: 0, congestion: 1, work: 0, weather: 0 })
-    expect(v.zones[0]!.visible.map((e) => e.category)).toEqual(['accident', 'congestion'])
+  // 003 T006：快照改由 v7 產生，v7 新增 E18（國 5 南向 26K 障礙「散落物」，S3-26「障礙 1」）→ 障礙 0→1（research R-8 具名登記）
+  it('事故 1、障礙 1、壅塞 1 (AC-P28；002 CR-03 E14＋E15 同屬坪林~頭城區間合併；v7 E18)', () => {
+    expect(v.counts).toEqual({ accident: 1, obstacle: 1, congestion: 1, work: 0, weather: 0 })
+    expect(v.zones[0]!.visible.map((e) => e.category)).toEqual(['accident', 'obstacle', 'congestion'])
   })
   it('northbound zone runs from high to low km', () => {
     const z = routeView(snap('5'), km('5', 'N', 15, 30), new Set(ALL), hw('5')).zones[0]!
     expect([z.inc, z.startKm, z.endKm]).toEqual([false, 30, 15])
-    expect(z.ticks).toEqual([
-      { name: '30K', km: 30, f: 0, sub: '起' },
-      { name: '15K', km: 15, f: 1, sub: '迄' },
+  })
+  // 原 :307-310（北向刻度「30K 起」「15K 迄」）→ 縱軸固定地理方位、端點標最近交流道（FR-023），北向不翻轉
+  it('northbound km axis keeps geographic order with nearest-interchange ends', () => {
+    const vn = routeView(snap('5'), km('5', 'N', 15, 30), new Set(ALL), hw('5'))
+    expect(vn.axis).toEqual({ kind: 'km', lo: 15, hi: 30 })
+    expect(nodes(vn).map((n) => [n.kind, n.name, n.km, n.sub])).toEqual([
+      ['end', '15K', 15, '（近坪林）'],
+      ['end', '30K', 30, '（近頭城）'],
     ])
   })
-  it('strip ticks: 15K 起 / 30K 迄 end ticks (S3-21, Prototype extras)', () => {
-    expect(v.zones[0]!.ticks).toEqual([
-      { name: '15K', km: 15, f: 0, sub: '起' },
-      { name: '30K', km: 30, f: 1, sub: '迄' },
+  // 原 :312-317（「15K 起」「30K 迄」端點刻度）→ 縱軸端點「15K（近坪林）」「30K（近頭城）」（FR-023，S3-26）
+  it('km axis end nodes 15K（近坪林）/ 30K（近頭城）', () => {
+    expect(v.axis).toEqual({ kind: 'km', lo: 15, hi: 30 })
+    expect(nodes(v).map((n) => [n.kind, n.name, n.km, n.sub])).toEqual([
+      ['end', '15K', 15, '（近坪林）'],
+      ['end', '30K', 30, '（近頭城）'],
     ])
   })
   it('end ticks coexist with interchanges inside the range', () => {
     const z = routeView(snap('5'), km('5', 'S', 10, 20.5), new Set(ALL), hw('5')).zones[0]!
-    expect(z.ticks.map((t) => [t.name, t.sub ?? null])).toEqual([
-      ['10K', '起'],
-      ['坪林', null],
-      ['20.5K', '迄'],
+    expect([z.lo, z.hi]).toEqual([10, 20.5])
+    // 原 :320-325（刻度「10K 起／坪林／20.5K 迄」、坪林 f 比例）→ 縱軸節點（間距不依公里比例，FR-016）
+    const vz = routeView(snap('5'), km('5', 'S', 10, 20.5), new Set(ALL), hw('5'))
+    expect(allNodes(vz).map((n) => [n.kind, n.name, n.km])).toEqual([
+      ['end', '10K', 10],
+      ['ic', '坪林', 14.9],
+      ['end', '20.5K', 20.5],
     ])
-    expect(z.ticks[1]!.f).toBeCloseTo((14.9 - 10) / 10.5)
   })
   it('ic queries get no end ticks', () => {
     const z = routeView(snap('1'), ic('1', '頭份', '新竹'), new Set(ALL), hw('1')).zones[0]!
-    expect(z.ticks.every((t) => t.sub === undefined)).toBe(true)
-    expect(z.ticks.map((t) => t.name)).toEqual(['頭份', '新竹系統', '新竹'])
+    expect(z.direction).toBe('N')
+    // 原 :329-330（無「起／迄」刻度、依行進方向 頭份→新竹）→ 節點皆為交流道、依地理方位
+    const vi = routeView(snap('1'), ic('1', '頭份', '新竹'), new Set(ALL), hw('1'))
+    expect(allNodes(vi).every((n) => n.kind === 'ic')).toBe(true)
+    expect(allNodes(vi).map((n) => n.name)).toEqual(['新竹', '新竹系統', '頭份'])
   })
   it('summary input carries the km span', () => {
     expect(routeSummaryInput(v).zones[0]!.span).toEqual({ kind: 'km', lo: 15, hi: 30 })

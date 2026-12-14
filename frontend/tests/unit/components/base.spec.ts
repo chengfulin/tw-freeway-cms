@@ -7,7 +7,6 @@ import AppButton from '@/components/AppButton.vue'
 import IconButton from '@/components/IconButton.vue'
 import HintText from '@/components/HintText.vue'
 import Spinner from '@/components/Spinner.vue'
-import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import FootNote from '@/components/FootNote.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -67,6 +66,39 @@ describe('AppButton', () => {
     await w.trigger('click')
     expect(w.emitted('click')).toHaveLength(1)
   })
+  // T068：ariaDisabled（FR-037）：aria-disabled="true"、無 disabled、可聚焦；click／Enter／Space 不 emit 且 preventDefault
+  it('ariaDisabled: aria-disabled="true", no disabled attr, focusable', () => {
+    const w = mount(AppButton, { props: { ariaDisabled: true }, slots: { default: '已收藏' }, attachTo: document.body })
+    expect(w.attributes('aria-disabled')).toBe('true')
+    expect(w.attributes('disabled')).toBeUndefined()
+    ;(w.element as HTMLButtonElement).focus()
+    expect(document.activeElement).toBe(w.element)
+    w.unmount()
+  })
+  it('ariaDisabled: click, Enter, Space do not emit and are preventDefault-ed', () => {
+    const w = mount(AppButton, { props: { ariaDisabled: true }, slots: { default: '已收藏' }, attachTo: document.body })
+    const el = w.element as HTMLButtonElement
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+    el.dispatchEvent(click)
+    expect(click.defaultPrevented).toBe(true)
+    for (const key of ['Enter', ' ']) {
+      const kd = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      el.dispatchEvent(kd)
+      expect(kd.defaultPrevented).toBe(true)
+    }
+    // Tab 不受影響
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(false)
+    expect(w.emitted('click')).toBeUndefined()
+    w.unmount()
+  })
+  it('ariaDisabled false (default): no aria-disabled, emits click', async () => {
+    const w = mount(AppButton, { props: { ariaDisabled: false }, slots: { default: 'x' } })
+    expect(w.attributes('aria-disabled')).toBeUndefined()
+    await w.trigger('click')
+    expect(w.emitted('click')).toHaveLength(1)
+  })
 })
 
 describe('IconButton', () => {
@@ -77,7 +109,7 @@ describe('IconButton', () => {
   })
 })
 
-describe('HintText, Spinner, SkeletonLoader', () => {
+describe('HintText, Spinner', () => {
   it('hint renders slot', () => {
     expect(mount(HintText, { slots: { default: '請先選擇國道' } }).text()).toBe('請先選擇國道')
   })
@@ -86,11 +118,6 @@ describe('HintText, Spinner, SkeletonLoader', () => {
     expect(w.attributes('role')).toBe('progressbar')
     expect(w.attributes('aria-label')).toBe('更新中')
     expect(w.classes()).toContain('spinner--sm')
-  })
-  it('skeleton is busy', () => {
-    const w = mount(SkeletonLoader)
-    expect(w.attributes('aria-busy')).toBe('true')
-    expect(w.attributes('aria-label')).toBe('載入中')
   })
 })
 

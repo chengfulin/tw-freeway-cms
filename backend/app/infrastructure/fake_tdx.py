@@ -1,4 +1,7 @@
-"""FakeTdxTransport（research R-11）：由 fixtures/prototype-v3/*.json 生成 TDX 形狀的回應。
+"""FakeTdxTransport（001 research R-11；003 research R-9）：由 fixtures/prototype-v7/*.json（預設）生成 TDX 形狀的回應。
+
+- 預設 FIXTURE_DIR＝fixtures/prototype-v7（app、E2E、Vitest 快照皆用 v7）；fixtures/prototype-v3 只供 0.2.0 既有
+  後端測試與 differential（建構時顯式傳 V3_FIXTURE_DIR）。v7 比 v3 多 EV E18 與情境 J、K。
 
 - EV[].src 與 BOARDS → CMS 靜態看板＋CMS 即時訊息（看板位置解析自「北向 108.5K」「高架南向 28.0K」）。
 - HW → Section（相鄰交流道成一段，load_places 取起迄端點）。
@@ -6,7 +9,8 @@
   的 build_geometry 相同公式，故 /api/v1/geometry 與前端 legacy_geometry_expected.json 的 lines 一致，
   前端 FakeGeolocation 可沿用同一組情境座標）。國 1 另有汐五／五楊高架（11.7–69.3K）錨點。
 - scenario_boards.json 依情境（X-Fixture-Scenario）逐請求注入：只影響 CMS 即時；情境看板的靜態資料一律存在
-  （無訊息的看板不出 API）。
+  （無訊息的看板不出 API）。情境清單取自 scenarios.json 的鍵（v7：A、B、D、H、I、J、K；J、K 的已通過看板皆為
+  EV 來源看板，scenario_boards 分組為空）。
 - EV 中標 late（N1，「新出現」事件）預設不出：新增事件屬資料狀態，由 E2E page.route／Vitest 快照改寫製造；
   include_late=True 只供整合測試驗證其判讀。
 - 不設任何可變狀態：回應在建構時產生，fetch 回傳深拷貝；不模擬失敗、429 等資料狀態。
@@ -24,7 +28,8 @@ from typing import Any
 from app.config import REPO_ROOT
 from app.domain.models import DEC_DIR, INC_DIR, ZH_DIR
 
-FIXTURE_DIR = REPO_ROOT / "fixtures" / "prototype-v3"
+FIXTURE_DIR = REPO_ROOT / "fixtures" / "prototype-v7"
+V3_FIXTURE_DIR = REPO_ROOT / "fixtures" / "prototype-v3"  # 0.2.0 既有後端測試與 differential 專用
 FIXTURE_DATA_TIME = "2026-12-12T08:43:00+08:00"  # research R-11：資料時間 08:43，前端 FakeClock 起點 08:45
 
 ROAD_IDS = {"1": "000010", "2": "000020", "3": "000030", "5": "000050"}

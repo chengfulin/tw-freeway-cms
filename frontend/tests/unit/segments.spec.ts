@@ -60,12 +60,15 @@ describe('E14＋E15 合併卡（國 5 南向 15–17.5K、26–29.5K）', () => 
   })
 
   it('US3-6 示意條只畫兩段（里程查詢 30／15）', () => {
-    const z = routeView(snapWith(), kmq(30, 15), ALL, hw('5')).zones[0]!
-    const jam = z.segments.filter((s) => s.event.id === JAM.id)
-    expect(jam.map((s) => s.part)).toEqual([0, 1])
-    expect(jam.map((s) => [s.l, s.r])).toEqual([
-      [0, 2.5 / 15],
-      [11 / 15, 14.5 / 15],
+    // 原 :62-70 以 zones[0].segments 的 part／l／r 斷言；003 改輸出 items[].parts（各段里程，交 verticalLayout）
+    const v = routeView(snapWith(), kmq(30, 15), ALL, hw('5'))
+    const jam = v.items.filter((it) => it.event.id === JAM.id && it.dir === v.zones[0]!.direction)
+    // 原 :65 part 為 [0, 1]：同一事件、兩段皆保留，依 API 段序
+    expect(jam.map((it) => it.parts.map((p) => JAM.segments.findIndex((g) => g.kmFrom === p.kmFrom && g.kmTo === p.kmTo)))).toEqual([[0, 1]])
+    // 原 :66-69 l／r 為 [0, 2.5/15]、[11/15, 14.5/15]（範圍 15–30K）＝里程 15–17.5K、26–29.5K
+    expect(jam[0]!.parts.map((p) => [p.kmFrom, p.kmTo])).toEqual([
+      [15, 17.5],
+      [26, 29.5],
     ])
   })
 })
@@ -91,9 +94,15 @@ describe('前方模式（US3-7）', () => {
   })
 
   it('US3-7a 預設 1 公里：20K 時列於「更前方」，距離 6 公里', () => {
-    const v = ahead(20, 1)
+    // v7 fixture 另有 E18（國 5 南向 26K 障礙，T003），與壅塞第二段同在 6 公里處；
+    // 先排除 E18 驗原意圖（壅塞以第二段 26K 起算、距離 6 公里），再以完整 fixture 驗 AC-U4（同距離障礙優先於壅塞）。
+    const OBS26 = status5.events.find((e) => e.category === 'obstacle' && e.direction === 'S' && e.segments[0]?.kmFrom === 26)!
+    const noObs = snapshotFromStatus({ ...status5, events: status5.events.filter((e) => e.id !== OBS26.id), messages: [] })
+    const v = ahead(20, 1, noObs)
     expect(v.events.some((x) => x.id === JAM.id)).toBe(false)
     expect([v.beyond?.id, v.beyond?.distance]).toEqual([JAM.id, 6])
+    const all = ahead(20, 1)
+    expect([all.beyond?.id, all.beyond?.distance]).toEqual([OBS26.id, 6])
   })
 
   it('US3-7c 同類排序用前方最近一段的距離：23–24K 單段卡排在合併卡之前', () => {
@@ -114,8 +123,9 @@ describe('前方模式（US3-7）', () => {
   })
 
   it('示意條只畫前方 N km 內的段（20K、10 公里：只有 26–29.5K）', () => {
-    const segs = ahead(20, 10).segments.filter((s) => s.event.id === JAM.id)
-    expect(segs.map((s) => s.part)).toEqual([1])
+    // 原 :116-119 斷言 segments 的 part 為 [1]；003 改為 items[].parts：只剩第 2 段（26–29.5K）
+    const segs = ahead(20, 10).items.filter((it) => it.event.id === JAM.id)
+    expect(segs.flatMap((it) => it.parts.map((p) => JAM.segments.findIndex((g) => g.kmFrom === p.kmFrom && g.kmTo === p.kmTo)))).toEqual([1])
   })
 })
 

@@ -12,7 +12,7 @@
     "build:test": "vite build --mode test --outDir dist-test",
     "test": "vitest run",
     "e2e": "playwright test",
-    "e2e:compare": "node -e \"require('fs').rmSync('test-results/compare',{recursive:true,force:true})\" && playwright test e2e/compare.spec.ts --project=chromium && node -e \"const n=require('fs').readdirSync('test-results/compare').filter(f=>f.endsWith('.png')).length;console.log('compare screenshots: '+n);if(n!==56)process.exit(1)\"",
+    "e2e:compare": "node -e \"require('fs').rmSync('test-results/compare',{recursive:true,force:true})\" && playwright test e2e/compare.spec.ts --project=chromium && node -e \"const n=require('fs').readdirSync('test-results/compare').filter(f=>f.endsWith('.png')).length;console.log('compare screenshots: '+n);if(n!==102)process.exit(1)\"",
     "lint": "eslint . && node scripts/check-no-hardcoded-colors.mjs && node scripts/check-dist-secrets.mjs",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json"
   },
@@ -22,6 +22,7 @@
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.56.0",
     "@types/node": "^24.0.0",
     "@vitejs/plugin-vue": "^6.0.0",

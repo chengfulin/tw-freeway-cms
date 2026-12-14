@@ -1,0 +1,154 @@
+{
+  "highway": "5",
+  "dataTime": "2026-12-12T08:43:00+08:00",
+  "staleFromCache": false,
+  "events": [
+    {
+      "id": "1b8341735f0d",
+      "category": "accident",
+      "highway": "5",
+      "direction": "S",
+      "level": null,
+      "kmFrom": 18.4,
+      "kmTo": 18.4,
+      "nearFrom": "坪林",
+      "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 18.4,
+          "kmTo": 18.4,
+          "nearFrom": "坪林",
+          "nearTo": null
+        }
+      ],
+      "summary": "佔用外側車道",
+      "sources": [
+        {
+          "boardId": "CMS-N5-S-14.2-M",
+          "boardDirection": "S",
+          "boardLevel": null,
+          "boardKm": 14.2,
+          "text": "國5南向18.4K事故 佔用外側車道"
+        }
+      ]
+    },
+    {
+      "id": "9f3d65d991cc",
+      "category": "congestion",
+      "highway": "5",
+      "direction": "S",
+      "level": null,
+      "kmFrom": 15.0,
+      "kmTo": 29.5,
+      "nearFrom": "坪林",
+      "nearTo": "頭城",
+      "segments": [
+        {
+          "kmFrom": 15.0,
+          "kmTo": 17.5,
+          "nearFrom": "坪林",
+          "nearTo": null
+        },
+        {
+          "kmFrom": 26.0,
+          "kmTo": 29.5,
+          "nearFrom": "頭城",
+          "nearTo": null
+        }
+      ],
+      "summary": "車多",
+      "sources": [
+        {
+          "boardId": "CMS-N5-S-12.8-M",
+          "boardDirection": "S",
+          "boardLevel": null,
+          "boardKm": 12.8,
+          "text": "國5南向15-17.5K壅塞 車速20以下"
+        },
+        {
+          "boardId": "CMS-N5-S-24.0-M",
+          "boardDirection": "S",
+          "boardLevel": null,
+          "boardKm": 24.0,
+          "text": "國5南向26-29.5K車多壅塞"
+        }
+      ]
+    },
+    {
+      "id": "e27825023020",
+      "category": "obstacle",
+      "highway": "5",
+      "direction": "S",
+      "level": null,
+      "kmFrom": 26.0,
+      "kmTo": 26.0,
+      "nearFrom": "頭城",
+      "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 26.0,
+          "kmTo": 26.0,
+          "nearFrom": "頭城",
+          "nearTo": null
+        }
+      ],
+      "summary": "散落物",
+      "sources": [
+        {
+          "boardId": "CMS-N5-S-23.8-M",
+          "boardDirection": "S",
+          "boardLevel": null,
+          "boardKm": 23.8,
+          "text": "國5南向26K 散落物 注意"
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "boardId": "CMS-N5-S-14.2-M",
+      "direction": "S",
+      "level": null,
+      "km": 14.2,
+      "text": "國5南向18.4K事故 佔用外側車道",
+      "category": "accident",
+      "eventId": "1b8341735f0d"
+    },
+    {
+      "boardId": "CMS-N5-S-12.8-M",
+      "direction": "S",
+      "level": null,
+      "km": 12.8,
+      "text": "國5南向15-17.5K壅塞 車速20以下",
+      "category": "congestion",
+      "eventId": "9f3d65d991cc"
+    },
+    {
+      "boardId": "CMS-N5-S-24.0-M",
+      "direction": "S",
+      "level": null,
+      "km": 24.0,
+      "text": "國5南向26-29.5K車多壅塞",
+      "category": "congestion",
+      "eventId": "9f3d65d991cc"
+    },
+    {
+      "boardId": "CMS-N5-S-23.8-M",
+      "direction": "S",
+      "level": null,
+      "km": 23.8,
+      "text": "國5南向26K 散落物 注意",
+      "category": "obstacle",
+      "eventId": "e27825023020"
+    },
+    {
+      "boardId": "CMS-N5-S-20.5-M",
+      "direction": "S",
+      "level": null,
+      "km": 20.5,
+      "text": "今晚 23 時起 南向外側車道封閉預告",
+      "category": "work",
+      "eventId": null
+    }
+  ]
+}

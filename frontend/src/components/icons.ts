@@ -3,7 +3,7 @@
  */
 export type IconName =
   | 'acc' | 'obs' | 'jam' | 'con' | 'wx'
-  | 'me' | 'star' | 'edit' | 'trash' | 'chev' | 'pin' | 'warn' | 'road'
+  | 'me' | 'car' | 'star' | 'edit' | 'trash' | 'chev' | 'pin' | 'warn' | 'road'
 
 export interface IconShape {
   tag: 'path' | 'rect' | 'circle'
@@ -27,6 +27,7 @@ export const ICONS: Readonly<Record<IconName, IconShape[]>> = {
   con: [p('M12 3 7.5 18h9L12 3z'), p('M4.5 21h15M9.4 12h5.2')],
   wx: [p('M7 14h10.2a3.6 3.6 0 0 0 .3-7.2A5.2 5.2 0 0 0 7.4 8 3.1 3.1 0 0 0 7 14z'), p('M8.5 17.5 7.5 20M12.5 17.5 11.5 20M16.5 17.5 15.5 20')],
   me: [p('M12 2.5 19 21l-7-4-7 4z')],
+  car: [p('M3 17v-4.2l2.1-4.8h13.8l2.1 4.8V17z'), p('M3 12.8h18'), c('7.5', '17.6', '1.5'), c('16.5', '17.6', '1.5')], // v7 Prototype i-car（縱向示意車輛標記）
   star: [p('m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.3l1.1-6.2L3 9.7l6.2-.9z')],
   edit: [p('M4 20h4L19 9l-4-4L4 16v4z'), p('m13.5 6.5 4 4')],
   trash: [p('M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6')],
