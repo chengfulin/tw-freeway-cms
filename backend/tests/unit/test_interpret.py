@@ -143,6 +143,32 @@ def test_direction_hint_next_to_place():
     assert (w.place, w.direction, w.place_only) == ("三重", "N", True)
 
 
+# ---------- 004 CR-01：出入口種類（place_kind）----------
+
+@pytest.mark.parametrize(
+    ("text", "kind"),
+    [("竹北出口壅塞", "exit"), ("圓山北向出口壅塞", "exit"), ("新竹交流道出口 壅塞", "exit"),
+     ("三重出入口壅塞", "both"), ("三重北入口壅塞", "entrance"), ("三重北入 車多", None), ("新竹出 車多", None),
+     ("三重入口 圓山出口壅塞", "entrance")],  # 只取第一個命中（已知限制）
+)
+def test_place_kind(text, kind):
+    w = where(text, board("1", "N", 30.0))
+    assert w.place_only is True
+    assert w.place_kind == kind
+
+
+def test_place_kind_none_without_single_place():
+    assert where("內湖至圓山 壅塞", board("1", "S", 20.0)).place_kind is None
+    assert where("23K 圓山出口壅塞", board("1", "N", 30.0)).place_kind is None  # 里程優先
+    assert where("天雨路滑", board("1", "N", 30.0)).place_kind is None
+
+
+def test_match_places_appends_kind_keeping_indexes():
+    hit = match_places("圓山北向出口壅塞", PLACES["1"])
+    assert hit == ("圓山", 23.4, 23.4, "N", True, "exit")
+    assert match_places("內湖至圓山 壅塞", PLACES["1"])[4:] == (False, None)
+
+
 def test_match_places_prefers_interchange_over_system():
     assert match_places("新竹出口 壅塞", PLACES["1"])[0] == "新竹"
     assert match_places("新竹系統出口 壅塞", PLACES["1"])[0] == "新竹系統"
@@ -181,8 +207,8 @@ def test_direction_mismatch_drops_highway():
 
 TOKENS = st.sampled_from([
     "國1", "國3", "國5", "國2", "國3甲", "台62", "北向", "南向", "東向", "西向", "雙向", "北上", "高架", "平面",
-    "96K", "39-41K", "15至24K", "106-100K", "3km", "新竹出口", "內湖至圓山", "三重北入", "事故", "壅塞",
-    "車多", "施工", "強風", "天雨路滑", " ", "前方", "車速30以下",
+    "96K", "39-41K", "15至24K", "106-100K", "3km", "新竹出口", "內湖至圓山", "三重北入", "三重出入口",
+    "圓山北向出口", "事故", "壅塞", "車多", "施工", "強風", "天雨路滑", " ", "前方", "車速30以下",
 ])
 BOARDS = st.builds(board, st.sampled_from(["1", "2", "3", "5"]), st.sampled_from(["N", "S", "E", "W", None]),
                    st.floats(0, 400), st.booleans())
@@ -194,6 +220,12 @@ def test_interpret_properties(text, b):
     if w.place_only:
         assert w.place is not None and w.km_from == w.km_to is not None
         assert "至" not in w.place
+    # 004 CR-01：出入口種類只在命中單一出入口時有值
+    assert w.place_kind in (None, "exit", "entrance", "both")
+    if w.place_kind is not None:
+        assert w.place_only
+        # 種類須與文字相符
+        assert {"exit": "出口", "entrance": "入口", "both": "出入口"}[w.place_kind] in text
     if w.other_highway:
         assert w.highway != b.highway
     if w.level is not None:

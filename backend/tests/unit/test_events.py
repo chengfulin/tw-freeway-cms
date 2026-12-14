@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -50,7 +51,7 @@ def test_located_five_categories_become_events():
 
 def test_non_event_messages():
     evs = build_events(msgs(
-        (board("1", "N", 101.3), "新竹出口車多 請提早變換車道"),  # D-5 d：只命中單一出口
+        (board("1", "N", 101.3), "新竹出口車多 請提早變換車道"),  # D-5 d：只命中單一出口（無「壅塞」，004 R-01 外）
         (board("1", "N", 103.0), "國3南向31-34K壅塞 車速20以下"),  # D-5 e：別條國道
         (board("1", "N", 105.0), "天雨路滑 減速慢行"),  # 無里程
         (board("1", "N", 109.0), "往新竹 8分鐘"),  # 旅行時間
@@ -418,6 +419,111 @@ def test_event_id_stable_across_builds():
     (b,) = build_events(msgs(*rows), PLACES)
     assert a.id == b.id == event_id("accident", "1", "N", None, "新竹~新竹系統")
     assert len(a.id) == 12
+
+
+# ---------- 004 CR-01：「某出口壅塞」成為壅塞事件 ----------
+
+def _status(*rows, places=PLACES):
+    built = [make_message(b, t, None, places) for b, t in rows]
+    return build_status([m for m in built if m is not None], places)
+
+
+def test_cr01_1_exit_congestion_becomes_point_event():
+    """CR-01-1：國 1 北向看板「竹北出口壅塞」→ 單點壅塞事件，里程＝竹北，摘要含「出口」，不列其他看板訊息。"""
+    b = board("1", "N", 93.0)
+    (ev,), messages = _status((b, "竹北出口壅塞"))
+    assert (ev.category, ev.highway, ev.direction, ev.level) == ("congestion", "1", "N", None)
+    assert ev.km_from == ev.km_to == PLACES["1"]["竹北"]
+    assert "出口" in ev.summary
+    assert [s.board_id for s in ev.sources] == [b.id]
+    assert [m.event_id for m in messages] == [ev.id]  # 只剩事件來源（「已通過」用），不是其他看板訊息
+
+
+def test_cr01_2_exit_congestion_with_surrounding_words():
+    (ev,), _ = _status((board("1", "N", 86.0), "交通壅塞 湖口出口壅塞請小心駕駛"))
+    assert (ev.category, ev.direction, ev.km_from, ev.km_to) == ("congestion", "N", 83.7, 83.7)
+    assert ev.km_from == PLACES["1"]["湖口"]
+    assert "出口" in ev.summary
+
+
+def test_cr01_3_highway_3_exit_takes_board_direction():
+    (ev,), _ = _status((board("3", "S", 33.0), "交通壅塞 中和出口壅塞請小心駕駛"))
+    assert (ev.category, ev.highway, ev.direction) == ("congestion", "3", "S")
+    assert ev.km_from == ev.km_to == PLACES["3"]["中和"]
+
+
+def test_cr01_4_direction_word_in_text_wins():
+    (ev,), _ = _status((board("1", "S", 20.0), "圓山北向出口壅塞"))
+    assert (ev.direction, ev.km_from, ev.km_to) == ("N", 23.4, 23.4)
+    assert ev.km_from == PLACES["1"]["圓山"]
+
+
+def test_cr01_5_same_exit_on_multiple_boards_merges_without_mileage_in_id():
+    """CR-01-5：同方向同層別多塊看板 → 1 件，sources 各看板；id 以交流道區間為錨點（002 R-03～R-05）。"""
+    b1, b2 = board("1", "N", 93.0, bid="a"), board("1", "N", 95.0, bid="b")
+    (ev,), _ = _status((b1, "竹北出口壅塞"), (b2, "交通壅塞 竹北出口壅塞請小心駕駛"))
+    assert [s.board_id for s in ev.sources] == ["a", "b"]
+    assert ev.id == event_id("congestion", "1", "N", None, "湖口~竹北")
+
+
+@pytest.mark.parametrize("text", [
+    "三重出入口壅塞",  # 出入口
+    "三重北入口壅塞",  # 入口
+    "圓山出口故障車",  # 障礙
+    "封閉圓山北向出口",  # 施工
+    "圓山出口 事故 壅塞",  # 類別為事故
+    "新竹出口車多 請提早變換車道",  # 無「壅塞」
+    "台北出口 回堵",  # 「回堵」不算（DEC-6）
+    "三重北入 車多",  # 單字「入」
+    "新竹出 壅塞",  # 單字「出」
+    "三重入口 圓山出口壅塞",  # 已知限制：只取第一個命中（入口）→ 漏判
+])
+def test_cr01_6_counter_examples_stay_other_messages(text):
+    events, messages = _status((board("1", "N", 30.0), text))
+    assert events == []
+    assert [(m.text, m.event_id) for m in messages] == [(text, None)]
+
+
+@pytest.mark.parametrize("text", ["三重出口 車多 前方壅塞", "圓山出口無壅塞", "圓山出口壅塞解除"])
+def test_cr01_known_limits_still_become_events(text):
+    """Edge Cases 已知限制：沿用基準判讀（壅塞指前方、無否定判斷）仍成事件；以測試固定行為。"""
+    (ev,), _ = _status((board("1", "N", 30.0), text))
+    assert ev.category == "congestion" and ev.km_from == ev.km_to
+
+
+def test_cr01_mileage_and_range_take_precedence():
+    (ev,), _ = _status((board("1", "N", 30.0), "23K 圓山出口壅塞"))
+    assert ev.km_from == ev.km_to == 23.0  # 里程優先（RE_POINT）
+    (ev,), _ = _status((board("1", "S", 20.0), "內湖至圓山 圓山出口壅塞"))
+    assert (ev.km_from, ev.km_to) == (17.0, 23.4)  # 「甲至乙」優先
+
+
+def test_cr01_unknown_place_is_not_event():
+    events, _ = _status((board("1", "N", 30.0), "不存在出口壅塞"))
+    assert events == []
+
+
+def test_cr01_service_area_exit_uses_place_mileage():
+    """DEC-7：服務區出口壅塞同樣成事件，里程取該地點（判讀用全量地點）。"""
+    places = {"1": {"基隆端": 0.0, "林口": 41.5, "中壢服務區": 55.1, "內壢": 57.0, "中壢": 62.4, "高雄端": 374.4}}
+    (ev,), _ = _status((board("1", "S", 50.0), "中壢服務區出口壅塞"), places=places)
+    assert (ev.category, ev.direction, ev.km_from, ev.km_to) == ("congestion", "S", 55.1, 55.1)
+    assert "出口" in ev.summary
+
+
+def test_cr01_7_exit_bridges_adjacent_ranges_southbound():
+    """CR-01-7：南向出口單點在湖口交流道上同屬兩側區間 → 與兩段範圍併為 1 件 1 段；摘要取範圍最長者、無「出口」。"""
+    rows = [(board("1", "S", 70.0, bid="r1"), "楊梅至湖口壅塞"), (board("1", "S", 85.0, bid="r2"), "湖口至新竹壅塞")]
+    (ev,), _ = _status(*rows, (board("1", "S", 80.0, bid="x"), "湖口出口壅塞"))
+    assert (ev.direction, ev.km_from, ev.km_to) == ("S", 69.3, 95.6)
+    assert len(ev.sources) == 3
+    assert [(sg.km_from, sg.km_to) for sg in ev.segments] == [(69.3, 95.6)]
+    assert "出口" not in ev.summary
+    # 出口看板為北向 → 方向不同，不合併
+    events, _ = _status(*rows, (board("1", "N", 86.0, bid="x"), "湖口出口壅塞"))
+    assert sorted(e.direction for e in events) == ["N", "S"]
+    (north,) = [e for e in events if e.direction == "N"]
+    assert north.km_from == north.km_to == 83.7 and "出口" in north.summary
 
 
 # ---------- Source ----------

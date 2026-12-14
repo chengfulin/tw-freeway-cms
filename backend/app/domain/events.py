@@ -2,8 +2,8 @@
 
 與舊檔的差異（spec 偏離 D-5、D-6）：
 - 五類皆判讀位置，天候判得出里程者成為事件（D-5 c）。
-- 成為事件須：category ∈ 五類 ∧ where.highway＝看板所在國道 ∧ km_from 非 None ∧ ¬place_only（D-5 d）
-  ∧ ¬other_highway（D-5 e）。
+- 成為事件須：category ∈ 五類 ∧ where.highway＝看板所在國道 ∧ km_from 非 None ∧ ¬other_highway（D-5 e）
+  ∧ (¬place_only（D-5 d）∨ 004 R-01：壅塞類、命中單一「出口」（place_kind＝exit）且正規化後文字含「壅塞」)。
 - 其他看板訊息只出五類且非別條國道；旅行時間與宣導不出（D-6）。
 - D-5 j：國 1 看板訊息未寫層別（判讀 level 為 None）、事件里程區間與高架段（elevatedRanges）重疊者判為平面。
   不看看板本身是否高架：同一則「國1…」訊息在平面與高架看板上判讀結果相同，不因合併鍵含 level 而拆成兩筆。
@@ -77,6 +77,15 @@ def travel_order(direction: str | None, lo: float, hi: float) -> tuple[float, fl
     return (hi, lo) if direction in DEC_DIR.values() else (lo, hi)
 
 
+def is_exit_congestion(msg: BoardMessage) -> bool:
+    """004 R-01：壅塞類、只命中單一交流道的「出口」、全文含「壅塞」→ 單一出入口仍成事件（「某出口壅塞」）。"""
+    w = msg.where
+    return (
+        msg.category == "congestion" and w is not None and w.place_only and w.place_kind == "exit"
+        and "壅塞" in msg.text
+    )
+
+
 def is_event_candidate(msg: BoardMessage) -> bool:
     w = msg.where
     return (
@@ -85,7 +94,7 @@ def is_event_candidate(msg: BoardMessage) -> bool:
         and w.highway == msg.board.highway
         and w.km_from is not None
         and w.km_to is not None
-        and not w.place_only
+        and (not w.place_only or is_exit_congestion(msg))
         and not w.other_highway
     )
 

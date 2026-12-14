@@ -13,6 +13,7 @@ HighwayId = Literal["1", "2", "3", "5"]  # FR-001：其他國道與支線不收
 Direction = Literal["N", "S", "E", "W"]
 Level = Literal["surface", "elevated"] | None  # 只有國 1 汐止–楊梅段有值（FR-003）
 Category = Literal["accident", "obstacle", "congestion", "work", "weather"]
+PlaceKind = Literal["exit", "entrance", "both"]  # 單一出入口的種類：出口／入口／出入口（004 CR-01）
 MessageCategory = Literal["accident", "obstacle", "congestion", "work", "weather", "travel_time", "advisory"]
 
 HIGHWAYS: tuple[HighwayId, ...] = ("1", "2", "3", "5")
@@ -58,6 +59,7 @@ class Where:
     km_to: float | None
     place: str | None
     place_only: bool = False  # 只命中單一出入口（D-5 d）
+    place_kind: PlaceKind | None = None  # 只命中單一出入口時的種類；單字「出」「入」為 None（004 R-01）
     other_highway: bool = False  # 內容講別條國道或國道支線（D-5 e）
 
 
