@@ -94,9 +94,15 @@ describe('前方模式（US3-7）', () => {
   })
 
   it('US3-7a 預設 1 公里：20K 時列於「更前方」，距離 6 公里', () => {
-    const v = ahead(20, 1)
+    // v7 fixture 另有 E18（國 5 南向 26K 障礙，T003），與壅塞第二段同在 6 公里處；
+    // 先排除 E18 驗原意圖（壅塞以第二段 26K 起算、距離 6 公里），再以完整 fixture 驗 AC-U4（同距離障礙優先於壅塞）。
+    const OBS26 = status5.events.find((e) => e.category === 'obstacle' && e.direction === 'S' && e.segments[0]?.kmFrom === 26)!
+    const noObs = snapshotFromStatus({ ...status5, events: status5.events.filter((e) => e.id !== OBS26.id), messages: [] })
+    const v = ahead(20, 1, noObs)
     expect(v.events.some((x) => x.id === JAM.id)).toBe(false)
     expect([v.beyond?.id, v.beyond?.distance]).toEqual([JAM.id, 6])
+    const all = ahead(20, 1)
+    expect([all.beyond?.id, all.beyond?.distance]).toEqual([OBS26.id, 6])
   })
 
   it('US3-7c 同類排序用前方最近一段的距離：23–24K 單段卡排在合併卡之前', () => {

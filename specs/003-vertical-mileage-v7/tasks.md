@@ -179,15 +179,15 @@ description: "Task list for 003-vertical-mileage-v7（需求來源升版 v7：�
 
 ### Tests for User Story 5（先寫、先失敗）
 
-- [ ] T058 [P] [US5] 單元測試：`frontend/tests/unit/filter.spec.ts` 加 AC-U4（更前方兩件距離相同時類別優先序高者入選，`filter.nearestBeyond`）與方向小標列判斷輸入（主範圍無事件／有事件但全屬未選／`noneSelected`）；既有案例不改
-- [ ] T059 [US5] 改寫 `frontend/e2e/us5.spec.ts`（R-8 行號：雙向兩區 `23,66-74,115-118`、橫向示意 `26,67,69,177`、類別優先序 `66,74,82,86`；遵守 E2E 改寫守則）：AC-16（S3-06 示意與列表只剩事故、壅塞標籤 2 件未選）、AC-17（自動更新後壅塞仍未選）、AC-P13（S3-27 未選類別新事件不唸、選回後 N1 出現）、US5 情境 7（前方篩選套用更前方、件數不變；S4-13／S4-14 方向小標列「前方 1 公里內，篩選的類別目前沒有狀況」）〔回歸〕強度不變
-- [ ] T060 [P] [US5] 新增 v7 情境於 `frontend/e2e/us5.spec.ts`：情境 5 雙向只選「事故」北向有事故、南向方向小標列「篩選的類別目前沒有狀況」（S3-10、S3-23 通勤）；情境 6 雙向五類全取消只有一組 `none-selected`（「未選擇任何類別」＋「全選」）位於 `direction-bar` 與 `vertical-map` 之間、示意照常、播報 `disabled`、按「全選」恢復五類（S3-11、S3-12、S3-25）；1440 寬標籤列在 `result-left`、375 寬在示意上方（FR-027）
+- [X] T058 [P] [US5] 單元測試：`frontend/tests/unit/filter.spec.ts` 加 AC-U4（更前方兩件距離相同時類別優先序高者入選，`filter.nearestBeyond`）與方向小標列判斷輸入（主範圍無事件／有事件但全屬未選／`noneSelected`）；既有案例不改
+- [X] T059 [US5] 改寫 `frontend/e2e/us5.spec.ts`（R-8 行號：雙向兩區 `23,66-74,115-118`、橫向示意 `26,67,69,177`、類別優先序 `66,74,82,86`；遵守 E2E 改寫守則）：AC-16（S3-06 示意與列表只剩事故、壅塞標籤 2 件未選）、AC-17（自動更新後壅塞仍未選）、AC-P13（S3-27 未選類別新事件不唸、選回後 N1 出現）、US5 情境 7（前方篩選套用更前方、件數不變；S4-13／S4-14 方向小標列「前方 1 公里內，篩選的類別目前沒有狀況」）〔回歸〕強度不變
+- [X] T060 [P] [US5] 新增 v7 情境於 `frontend/e2e/us5.spec.ts`：情境 5 雙向只選「事故」北向有事故、南向方向小標列「篩選的類別目前沒有狀況」（S3-10、S3-23 通勤）；情境 6 雙向五類全取消只有一組 `none-selected`（「未選擇任何類別」＋「全選」）位於 `direction-bar` 與 `vertical-map` 之間、示意照常、播報 `disabled`、按「全選」恢復五類（S3-11、S3-12、S3-25）；1440 寬標籤列在 `result-left`、375 寬在示意上方（FR-027）
 
 ### Implementation for User Story 5
 
-- [ ] T061 [US5] `frontend/src/domain/filter.ts:62-64` 空狀態判斷改輸出給 `DirectionBar` 的每方向 `sub`（路段「此範圍目前沒有狀況」／「篩選的類別目前沒有狀況」，前方「前方 N 公里內沒有狀況」／「前方 N 公里內，篩選的類別目前沒有狀況」），與 `vertical.ts` `dirCells` 整合（FR-024、FR-031，data-model §3.5）
-- [ ] T062 [US5] `frontend/src/components/EmptyState.vue` 用法：`RouteResultView.vue`、`AheadResultView.vue` 全部取消時只在 `direction-bar` 與 `vertical-map` 之間輸出一組 `data-region="none-selected"`（雙向也一組），移除 `RouteResultView.vue:6` 原位置與雙向兩組；`CategoryTagBar` 放 `result-left`（FR-031、FR-027）
-- [ ] T086 [US5] 類別標籤欄 ≥960px 直排樣式（US2 驗收觀察補任務，2026-12-14）：`frontend/src/components/CategoryTagBar.vue` 在 `result-left`、視窗 ≥960px 時改為整欄寬直排長條（每類一列、右側件數徽章，對照 S4-01、S4-08、S4-20、S3-02），<960px 維持換行膠囊；樣式只用 token（FR-027、FR-031）
+- [X] T061 [US5] `frontend/src/domain/filter.ts:62-64` 空狀態判斷改輸出給 `DirectionBar` 的每方向 `sub`（路段「此範圍目前沒有狀況」／「篩選的類別目前沒有狀況」，前方「前方 N 公里內沒有狀況」／「前方 N 公里內，篩選的類別目前沒有狀況」），與 `vertical.ts` `dirCells` 整合（FR-024、FR-031，data-model §3.5）
+- [X] T062 [US5] `frontend/src/components/EmptyState.vue` 用法：`RouteResultView.vue`、`AheadResultView.vue` 全部取消時只在 `direction-bar` 與 `vertical-map` 之間輸出一組 `data-region="none-selected"`（雙向也一組），移除 `RouteResultView.vue:6` 原位置與雙向兩組；`CategoryTagBar` 放 `result-left`（FR-031、FR-027）
+- [X] T086 [US5] 類別標籤欄 ≥960px 直排樣式（US2 驗收觀察補任務，2026-12-14）：`frontend/src/components/CategoryTagBar.vue` 在 `result-left`、視窗 ≥960px 時改為整欄寬直排長條（每類一列、右側件數徽章，對照 S4-01、S4-08、S4-20、S3-02），<960px 維持換行膠囊；樣式只用 token（FR-027、FR-031）
 
 **Checkpoint**: `npx playwright test e2e/us5.spec.ts` 全綠。
 

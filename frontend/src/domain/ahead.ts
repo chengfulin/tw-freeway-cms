@@ -226,14 +226,6 @@ export function boardPositionText(shortLabel: string, m: Pick<BoardMessage, 'dir
   return [shortLabel, dir, formatKmFixed(m.km)].filter(Boolean).join(' ')
 }
 
-/** 主區空狀態（FR-041、FR-044）；noneSelected 由呼叫端顯示「未選擇任何類別」＋「全選」。 */
-export function aheadEmptyText(view: Pick<AheadView, 'aheadKm' | 'empty'>): string {
-  if (view.empty === 'noEvents') return `前方 ${view.aheadKm} 公里內沒有狀況`
-  if (view.empty === 'filtered') return `前方 ${view.aheadKm} 公里內，篩選的類別目前沒有狀況`
-  if (view.empty === 'noneSelected') return '未選擇任何類別'
-  return ''
-}
-
 /** 選方向畫面：「已定位在國 3 約 31.2K，但無法判定行進方向，請選擇：」（UIC §S2）。 */
 export function pickDirectionText(hw: Pick<Highway, 'shortLabel'>, km: number): string {
   return `已定位在${hw.shortLabel} 約 ${formatKmFixed(km)}，但無法判定行進方向，請選擇：`

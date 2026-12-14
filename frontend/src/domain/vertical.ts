@@ -6,7 +6,7 @@
  * - 連續 FOLD_MIN 個以上無事件交流道摺疊（FR-017）；事件相鄰逐段計（G-1）；有無事件依篩選後 items 判斷。
  */
 import { CATS } from './categoryMeta'
-import type { ZoneEmpty } from './filter'
+import { ROUTE_EMPTY_TEXT, type ZoneEmpty } from './filter'
 import { directionLabel, num1, round1 } from './format'
 import { nearestInterchange } from './km'
 import type { ZoneEvent } from './route'
@@ -305,8 +305,8 @@ function dirSub(input: VerticalInput, d: Direction, noneSelected: boolean): stri
     return head
   }
   if (noneSelected) return null
-  if (empty === 'noEvents') return '此範圍目前沒有狀況'
-  if (empty === 'filtered') return '篩選的類別目前沒有狀況'
+  if (empty === 'noEvents') return ROUTE_EMPTY_TEXT.noEvents
+  if (empty === 'filtered') return ROUTE_EMPTY_TEXT.filtered
   return null
 }
 

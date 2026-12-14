@@ -39,7 +39,8 @@ export function emptyKind(events: readonly Categorized[], selected: ReadonlySet<
 }
 
 /**
- * 更前方（FR-031、FR-043）：先篩選，再取 distance ∈ (afterKm, withinKm] 最近一件；同距離取先出現者。
+ * 更前方（FR-031、FR-043）：先篩選，再取 distance ∈ (afterKm, withinKm] 最近一件；
+ * 同距離（0.1 公里整數化後相等）取類別優先序（CATS 順序）高者（003 AC-U4），再同則取先出現者。
  * 無符合事件回 null（呼叫端隱藏整區）。
  */
 export function nearestBeyond<T extends Categorized & { distance: number }>(
@@ -48,10 +49,16 @@ export function nearestBeyond<T extends Categorized & { distance: number }>(
   afterKm: number,
   withinKm: number,
 ): T | null {
+  const tenth = (km: number) => Math.round(km * 10)
   let best: T | null = null
   for (const e of candidates) {
     if (e.distance > afterKm && e.distance <= withinKm && selected.has(e.category)) {
-      if (!best || e.distance < best.distance) best = e
+      if (!best) {
+        best = e
+        continue
+      }
+      const d = tenth(e.distance) - tenth(best.distance)
+      if (d < 0 || (d === 0 && CATS.indexOf(e.category) < CATS.indexOf(best.category))) best = e
     }
   }
   return best
