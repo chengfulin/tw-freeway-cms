@@ -9,8 +9,9 @@
 //   取資料失敗時位置仍前進（FR-033）。重新定位回傳 stopCycle（權限撤銷、離開國道、跨國道判不出方向）時
 //   停止更新週期並回 `/ahead` 顯示對應例外畫面（FR-038、FR-057）。
 // - 「← 結束前方路況」與其他主動離開：locateStore 回 idle（FR-059）；計時由 useUpdateCycle 於離開時清除。
-// - 資料狀態（US3 T086，FR-011／FR-042）：banners 依序「更新失敗，顯示 n 分鐘前的資料」「資料可能過舊」「定位失敗…」
-//   可並存；「現在」讀 cycle.now（逐分刷新，view 不自建計時器），n 與頁首括號同步；錯誤狀態頁首無「重新整理」。
+// - 資料狀態（US3 T086，FR-011／FR-042；003 T034 FR-029、G-2）：banners 依序「定位失敗，顯示 n 分鐘前的位置」
+//   「更新失敗，顯示 n 分鐘前的資料」「資料可能過舊」，同區同樣式可並存；「現在」讀 cycle.now（逐分刷新，
+//   view 不自建計時器），n 與頁首括號同步；錯誤狀態頁首無「重新整理」。
 // - 事件卡：展開狀態以 Event.id 保存於 useResultUi（跨更新、篩選與距離切換保留；消失事件丟棄），新事件底色，
 //   點示意色段 → 展開並高亮對應卡（FR-021、FR-026、FR-017）；點摺疊列：錨點 capture → foldOpen → restore（R-4）。
 // - category-tags（US5 T098）：CategoryTagBar 接 prefsStore selectedCats，件數只計主範圍（不含更前方，FR-043）；
@@ -258,6 +259,13 @@ function retry(): void {
       v-if="(!isError && banners.length) || locFail !== null"
       data-region="banners"
     >
+      <!-- 定位失敗排最前（FR-029、G-2）；不併入下方以 tone 為 key 的迴圈（會與「更新失敗」同 key） -->
+      <StatusBanner
+        v-if="locFail !== null"
+        tone="fail"
+      >
+        {{ locFailBannerText(locFail) }}
+      </StatusBanner>
       <template v-if="!isError">
         <StatusBanner
           v-for="b in banners"
@@ -267,12 +275,6 @@ function retry(): void {
           {{ bannerText(b) }}
         </StatusBanner>
       </template>
-      <StatusBanner
-        v-if="locFail !== null"
-        tone="fail"
-      >
-        {{ locFailBannerText(locFail) }}
-      </StatusBanner>
     </div>
 
     <div

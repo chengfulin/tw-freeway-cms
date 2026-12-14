@@ -104,16 +104,16 @@ description: "Task list for 003-vertical-mileage-v7（需求來源升版 v7：�
 
 ### Tests for User Story 2（先寫、先失敗）
 
-- [ ] T029 [US2] 改寫 `frontend/e2e/us2.spec.ts`（R-8 行號：區塊順序 `109-116`、橫向示意 `133-135,168`；遵守 E2E 改寫守則）：AC-06（S4-01 目前位置與前方 1 公里內事件）、AC-07（S2-04 原因說明＋「改用路段查詢」）、AC-08（S4-08 方向小標列「前方 1 公里內沒有狀況」、更前方列出壅塞；已通過則數依 D-2）、AC-P10（S4-03／S4-04 播報→停止、切距離後語音取消被呼叫）、AC-P11（3 公里摘要以「前方 3 公里有事故。」開頭、更前方另一句）〔回歸〕強度不變；區塊順序改為 ui-contracts §4.1（無 `main-heading`、`ahead-distance` 在 `result-left`）
-- [ ] T030 [P] [US2] 新增 v7 情境於 `frontend/e2e/us2.spec.ts`：AC-09（情境 J：車輛標記在右車道、前方往上，S4-18）；情境 K 國 2 東向標記在右車道欄、示意下端、前方往上（S4-21、S4-22 3 公里障礙色點）；US2 情境 9 切 3／10 公里時「其他看板訊息（n）」則數變化且展開保留（S4-19、S4-20，FR-013）；US2 情境 10 情境 A 1 公里兩端「目前位置／約 31.2K」「前方 1 公里／約 32.2K」，切 10 公里出現「中和 35.8K」節點（G-5、S4-05）；AC-P28（375×812、情境 A：E9 收合「前方 0.8 公里」「2 面看板」無位置；更前方卡收合即顯示「39–41K（中和–土城）」〔原文 39.2，依 D-3〕；E9 展開顯示「32K（安坑）」、`aria-label`「收合原文」，收合後位置再隱藏，對照 S4-25）；FR-011 進入與自動更新後 `scrollY` 不變（不自動捲動到車輛標記）
-- [ ] T031 [P] [US2] 新增 G-2 案例（US2 情境 11）於 `frontend/e2e/us2.spec.ts`：定位失敗＋更新失敗＋資料可能過舊三條同在 `banners` 區、同樣式，順序定位失敗最前（FR-029）
+- [X] T029 [US2] 改寫 `frontend/e2e/us2.spec.ts`（R-8 行號：區塊順序 `109-116`、橫向示意 `133-135,168`；遵守 E2E 改寫守則）：AC-06（S4-01 目前位置與前方 1 公里內事件）、AC-07（S2-04 原因說明＋「改用路段查詢」）、AC-08（S4-08 方向小標列「前方 1 公里內沒有狀況」、更前方列出壅塞；已通過則數依 D-2）、AC-P10（S4-03／S4-04 播報→停止、切距離後語音取消被呼叫）、AC-P11（3 公里摘要以「前方 3 公里有事故。」開頭、更前方另一句）〔回歸〕強度不變；區塊順序改為 ui-contracts §4.1（無 `main-heading`、`ahead-distance` 在 `result-left`）
+- [X] T030 [P] [US2] 新增 v7 情境於 `frontend/e2e/us2.spec.ts`：AC-09（情境 J：車輛標記在右車道、前方往上，S4-18）；情境 K 國 2 東向標記在右車道欄、示意下端、前方往上（S4-21、S4-22 3 公里障礙色點）；US2 情境 9 切 3／10 公里時「其他看板訊息（n）」則數變化且展開保留（S4-19、S4-20，FR-013）；US2 情境 10 情境 A 1 公里兩端「目前位置／約 31.2K」「前方 1 公里／約 32.2K」，切 10 公里出現「中和 35.8K」節點（G-5、S4-05）；AC-P28（375×812、情境 A：E9 收合「前方 0.8 公里」「2 面看板」無位置；更前方卡收合即顯示「39–41K（中和–土城）」〔原文 39.2，依 D-3〕；E9 展開顯示「32K（安坑）」、`aria-label`「收合原文」，收合後位置再隱藏，對照 S4-25）；FR-011 進入與自動更新後 `scrollY` 不變（不自動捲動到車輛標記）
+- [X] T031 [P] [US2] 新增 G-2 案例（US2 情境 11）於 `frontend/e2e/us2.spec.ts`：定位失敗＋更新失敗＋資料可能過舊三條同在 `banners` 區、同樣式，順序定位失敗最前（FR-029）
 
 ### Implementation for User Story 2
 
-- [ ] T032 [US2] `frontend/src/views/AheadResultView.vue`：`axis kind='ahead'` 餵 `verticalLayout`，`me` 節點列帶 `CarMarker`（`car` 側＝`sideOf(dir)`）；北向／東向前方往上、南向／西向往下由 `tOf` 自然成立（FR-010）；移除 `main-heading`，`DirectionBar` `sub` 依 data-model §3.5 前方列（「前方 N 公里內」「前方 N 公里內沒有狀況」）（FR-012）；`ahead-beyond`、`passed` 維持獨立區塊不畫進示意（FR-011）；不呼叫任何自動捲動（FR-011）（ui-contracts §4，S4-01～S4-22）
-- [ ] T033 [US2] `frontend/src/components/DistanceSegmented.vue` 用法移到 `result-left`（`p.dist-l`「前方距離」＋`role=group` `aria-label`「前方距離」），≥960px 在左欄、<960px 依 §4.1 堆疊（FR-027）；更前方卡改用 `EventCard variant="beyond"`（收合即顯示位置、「n 面看板」）
-- [ ] T034 [US2] `frontend/src/components/StatusBanner.vue` 用法：`AheadResultView.vue` 的 `banners` 區依序輸出「定位失敗，顯示 n 分鐘前的位置」（001 D-2）、「更新失敗，顯示 n 分鐘前的資料」、「資料可能過舊」，同樣式可並存（FR-029、G-2）
-- [ ] T035 [US2] `frontend/src/views/AheadResultView.vue` 其他看板訊息則數隨距離（`ahead.ts:134-136` 既有）並以 `useResultUi().boardsOpen` 保留展開（FR-013；收合元件已於 Phase 2 T043 完成）
+- [X] T032 [US2] `frontend/src/views/AheadResultView.vue`：`axis kind='ahead'` 餵 `verticalLayout`，`me` 節點列帶 `CarMarker`（`car` 側＝`sideOf(dir)`）；北向／東向前方往上、南向／西向往下由 `tOf` 自然成立（FR-010）；移除 `main-heading`，`DirectionBar` `sub` 依 data-model §3.5 前方列（「前方 N 公里內」「前方 N 公里內沒有狀況」）（FR-012）；`ahead-beyond`、`passed` 維持獨立區塊不畫進示意（FR-011）；不呼叫任何自動捲動（FR-011）（ui-contracts §4，S4-01～S4-22）
+- [X] T033 [US2] `frontend/src/components/DistanceSegmented.vue` 用法移到 `result-left`（`p.dist-l`「前方距離」＋`role=group` `aria-label`「前方距離」），≥960px 在左欄、<960px 依 §4.1 堆疊（FR-027）；更前方卡改用 `EventCard variant="beyond"`（收合即顯示位置、「n 面看板」）
+- [X] T034 [US2] `frontend/src/components/StatusBanner.vue` 用法：`AheadResultView.vue` 的 `banners` 區依序輸出「定位失敗，顯示 n 分鐘前的位置」（001 D-2）、「更新失敗，顯示 n 分鐘前的資料」、「資料可能過舊」，同樣式可並存（FR-029、G-2）
+- [X] T035 [US2] `frontend/src/views/AheadResultView.vue` 其他看板訊息則數隨距離（`ahead.ts:134-136` 既有）並以 `useResultUi().boardsOpen` 保留展開（FR-013；收合元件已於 Phase 2 T043 完成）
 
 **Checkpoint**: `npx playwright test e2e/us2.spec.ts` 全綠；US1、US2 各自獨立可測。
 
@@ -187,6 +187,7 @@ description: "Task list for 003-vertical-mileage-v7（需求來源升版 v7：�
 
 - [ ] T061 [US5] `frontend/src/domain/filter.ts:62-64` 空狀態判斷改輸出給 `DirectionBar` 的每方向 `sub`（路段「此範圍目前沒有狀況」／「篩選的類別目前沒有狀況」，前方「前方 N 公里內沒有狀況」／「前方 N 公里內，篩選的類別目前沒有狀況」），與 `vertical.ts` `dirCells` 整合（FR-024、FR-031，data-model §3.5）
 - [ ] T062 [US5] `frontend/src/components/EmptyState.vue` 用法：`RouteResultView.vue`、`AheadResultView.vue` 全部取消時只在 `direction-bar` 與 `vertical-map` 之間輸出一組 `data-region="none-selected"`（雙向也一組），移除 `RouteResultView.vue:6` 原位置與雙向兩組；`CategoryTagBar` 放 `result-left`（FR-031、FR-027）
+- [ ] T086 [US5] 類別標籤欄 ≥960px 直排樣式（US2 驗收觀察補任務，2026-12-14）：`frontend/src/components/CategoryTagBar.vue` 在 `result-left`、視窗 ≥960px 時改為整欄寬直排長條（每類一列、右側件數徽章，對照 S4-01、S4-08、S4-20、S3-02），<960px 維持換行膠囊；樣式只用 token（FR-027、FR-031）
 
 **Checkpoint**: `npx playwright test e2e/us5.spec.ts` 全綠。
 

@@ -226,21 +226,6 @@ export function boardPositionText(shortLabel: string, m: Pick<BoardMessage, 'dir
   return [shortLabel, dir, formatKmFixed(m.km)].filter(Boolean).join(' ')
 }
 
-/** 示意條端點：「目前位置 31.2K」。 */
-export function currentKmText(km: number): string {
-  return `目前位置 ${formatKmFixed(km)}`
-}
-
-/** 示意條端點：「前方 1 公里 32.2K」。 */
-export function aheadEndText(aheadKm: number, endKm: number): string {
-  return `前方 ${aheadKm} 公里 ${num1(endKm)}K`
-}
-
-/** 主區小標：「前方 1 公里內」。 */
-export function mainHeadingText(aheadKm: number): string {
-  return `前方 ${aheadKm} 公里內`
-}
-
 /** 主區空狀態（FR-041、FR-044）；noneSelected 由呼叫端顯示「未選擇任何類別」＋「全選」。 */
 export function aheadEmptyText(view: Pick<AheadView, 'aheadKm' | 'empty'>): string {
   if (view.empty === 'noEvents') return `前方 ${view.aheadKm} 公里內沒有狀況`

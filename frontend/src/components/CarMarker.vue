@@ -7,7 +7,7 @@ import AppIcon from './AppIcon.vue'
   <span
     class="vcar"
     aria-hidden="true"
-  ><AppIcon name="me" /></span>
+  ><AppIcon name="car" /></span>
 </template>
 
 <style scoped>
@@ -30,6 +30,6 @@ import AppIcon from './AppIcon.vue'
 .vcar :deep(.icon) {
   width: calc(var(--ds-w-car) - var(--ds-space-6));
   height: calc(var(--ds-w-car) - var(--ds-space-6));
-  fill: currentColor;
+  /* 線框車：沿用 AppIcon 預設 fill:none、stroke:currentColor（同 Prototype `.vcar .ic`） */
 }
 </style>
