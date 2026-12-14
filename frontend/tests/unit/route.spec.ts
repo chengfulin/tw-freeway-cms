@@ -296,9 +296,10 @@ describe('routeView 國 5 南向 15–30K (S3-21)', () => {
     expect([z.direction, z.lo, z.hi, z.inc, z.startKm, z.endKm]).toEqual(['S', 15, 30, true, 15, 30])
     expect(z.span).toEqual({ kind: 'km', lo: 15, hi: 30 })
   })
-  it('事故 1、壅塞 1 (AC-P28；002 CR-03 E14＋E15 同屬坪林~頭城區間合併)', () => {
-    expect(v.counts).toEqual({ accident: 1, obstacle: 0, congestion: 1, work: 0, weather: 0 })
-    expect(v.zones[0]!.visible.map((e) => e.category)).toEqual(['accident', 'congestion'])
+  // 003 T006：快照改由 v7 產生，v7 新增 E18（國 5 南向 26K 障礙「散落物」，S3-26「障礙 1」）→ 障礙 0→1（research R-8 具名登記）
+  it('事故 1、障礙 1、壅塞 1 (AC-P28；002 CR-03 E14＋E15 同屬坪林~頭城區間合併；v7 E18)', () => {
+    expect(v.counts).toEqual({ accident: 1, obstacle: 1, congestion: 1, work: 0, weather: 0 })
+    expect(v.zones[0]!.visible.map((e) => e.category)).toEqual(['accident', 'obstacle', 'congestion'])
   })
   it('northbound zone runs from high to low km', () => {
     const z = routeView(snap('5'), km('5', 'N', 15, 30), new Set(ALL), hw('5')).zones[0]!

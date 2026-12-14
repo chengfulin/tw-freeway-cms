@@ -1,0 +1,73 @@
+{
+  "_source": {
+    "prototype": ".specify/context/freeway-cms-web/v7/prototype/index.html",
+    "sha256": "9d298e634790d9a13f464077adda55d1078c2cecd14b46631897a5aa69e7f401",
+    "constant": "BOARDS",
+    "generator": "tools/extract_prototype_fixtures.mjs"
+  },
+  "data": [
+    {
+      "hw": 1,
+      "dir": "北向",
+      "m": 101.3,
+      "t": "新竹出口車多 請提早變換車道",
+      "kind": "other"
+    },
+    {
+      "hw": 1,
+      "dir": "北向",
+      "m": 105,
+      "t": "天雨路滑 減速慢行",
+      "kind": "other"
+    },
+    {
+      "hw": 1,
+      "dir": "南向",
+      "m": 40.2,
+      "t": "林口出口 車多",
+      "kind": "other"
+    },
+    {
+      "hw": 3,
+      "dir": "南向",
+      "m": 32,
+      "t": "中和出口 車多",
+      "kind": "other"
+    },
+    {
+      "hw": 5,
+      "dir": "南向",
+      "m": 20.5,
+      "t": "今晚 23 時起 南向外側車道封閉預告",
+      "kind": "other"
+    },
+    {
+      "hw": 1,
+      "dir": "北向",
+      "m": 103,
+      "t": "國3南向31-34K壅塞 車速20以下",
+      "kind": "xhw"
+    },
+    {
+      "hw": 1,
+      "dir": "北向",
+      "m": 109,
+      "t": "往新竹 8分鐘",
+      "kind": "travel"
+    },
+    {
+      "hw": 1,
+      "dir": "北向",
+      "m": 98,
+      "t": "請勿疲勞駕駛",
+      "kind": "promo"
+    },
+    {
+      "hw": 3,
+      "dir": "南向",
+      "m": 30,
+      "t": "安坑-中和 4分鐘",
+      "kind": "travel"
+    }
+  ]
+}

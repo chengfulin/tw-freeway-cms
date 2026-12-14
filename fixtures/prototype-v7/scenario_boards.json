@@ -1,0 +1,46 @@
+{
+  "_source": {
+    "prototype": ".specify/context/freeway-cms-web/v7/prototype/index.html",
+    "sha256": "9d298e634790d9a13f464077adda55d1078c2cecd14b46631897a5aa69e7f401",
+    "constant": "SCN.*.passed − EV[].src − BOARDS（以看板＋原文比對）",
+    "generator": "tools/extract_prototype_fixtures.mjs",
+    "note": "依情境分組的非事件看板（research R-11）"
+  },
+  "data": {
+    "A": [
+      {
+        "hw": 3,
+        "dir": "南向",
+        "m": 30.6,
+        "t": "注意側風 減速慢行"
+      }
+    ],
+    "B": [
+      {
+        "hw": 3,
+        "dir": "南向",
+        "m": 29.5,
+        "t": "注意車距 減速慢行"
+      },
+      {
+        "hw": 3,
+        "dir": "南向",
+        "m": 30.6,
+        "t": "注意側風 減速慢行"
+      }
+    ],
+    "D": [
+      {
+        "hw": 1,
+        "dir": "南向",
+        "m": 32,
+        "t": "汐五高架南向30.5K事故 佔用外側車道",
+        "lbl": "高架南向"
+      }
+    ],
+    "H": [],
+    "I": [],
+    "J": [],
+    "K": []
+  }
+}

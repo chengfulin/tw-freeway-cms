@@ -2,7 +2,8 @@
 
 - API 不接收任何座標參數（FR-007、research R-5）。
 - X-Fixture-Scenario（測試專用，非公開契約）：只在 APP_ENV=test 且 TDX_MODE=fixture 時讀取並傳入，
-  其他環境一律忽略；以 Request 讀取，不出現在自動產生的 OpenAPI。
+  其他環境一律忽略；以 Request 讀取，不出現在自動產生的 OpenAPI。允許值為 fixture 情境清單
+  （FakeTdxTransport.scenarios，v7：A、B、D、H、I、J、K），其餘值視同未帶 header。
 """
 
 from __future__ import annotations

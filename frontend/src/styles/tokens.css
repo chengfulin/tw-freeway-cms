@@ -1,6 +1,8 @@
 /*
  * 設計 token（設計系統模式 B：自 Prototype v3 導入；research「設計 token」）。
  * Prototype sha256 9b326ccd26e3807fd20870dbfd0cf67afd9bf020f59a32cd6e1c3f3fefa9e46e。
+ * 003（模式 A）：沿用並擴充 Prototype v7 新增項（sha256 9d298e634790d9a13f464077adda55d1078c2cecd14b46631897a5aa69e7f401；
+ * specs/003-vertical-mileage-v7 research R-10）。
  * 組 P：Prototype :root 原名；組 D：plan 命名（--ds- 前綴）。兩組不交錯。
  * 本檔是全專案唯一允許出現色碼的地方（scripts/check-no-hardcoded-colors.mjs）。
  */
@@ -25,6 +27,8 @@
   --fail-ink: #5a2a00;
   --fail-line: #e07b00;
   --shadow: 0 1px 3px rgba(20, 32, 43, 0.14);
+  /* 點色段後事件卡高亮底（003 v7 .flash；research R-10） */
+  --hl-bg: #e3f0ff;
 
   /* 類別色（深淺色相同） */
   --c-acc: #D32F2F;
@@ -55,6 +59,7 @@
     --fail-ink: #ffcf9e;
     --fail-line: #c76a00;
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --hl-bg: #1d3a57;
   }
 }
 
@@ -77,6 +82,7 @@
   --fail-ink: #ffcf9e;
   --fail-line: #c76a00;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --hl-bg: #1d3a57;
 }
 
 /* ---------- 組 D：plan 命名（Prototype 只有數值） ---------- */
@@ -129,10 +135,24 @@
   --ds-c-jam-ink: #2b1d00;
   --ds-c-on-cat: #ffffff;
   --ds-count-bg: rgba(255, 255, 255, 0.28);
+  /* 點色段時色段光暈（003 v7 @keyframes glow；深淺色同值） */
+  --ds-glow: #ffe58a;
 
   --ds-w-narrow: 600px;
   --ds-w-wrap: 1120px;
-  --ds-w-res-left: 440px;
+  /* 結果頁雙欄：左欄 320px、右欄最大 760px（003 v7 .res-grid；research R-10） */
+  --ds-w-res-left: 320px;
+  --ds-w-res-right-max: 760px;
+
+  /* 縱向里程示意（003 v7；research R-10）：車道欄寬、中軸寬（≥960px 見下方 @media）、列與色段最小高 */
+  --ds-w-lane: 40px;
+  --ds-w-axis: 66px;
+  --ds-h-node-min: 40px;
+  --ds-h-interval-min: 56px;
+  --ds-h-seg-min: 12px;
+  --ds-w-car: 28px;
+  --ds-radius-fold: 8px;
+  --ds-radius-bar: 5px;
   /* 斷點：@media 不能用自訂屬性，CSS 端以字面值 960px／420px 並列（見下方 @media 與 tokens.ts） */
   --ds-bp-wide: 960px;
   --ds-bp-narrow: 420px;
@@ -150,6 +170,8 @@
 @media (min-width: 960px) {
   :root {
     --ds-layout-columns: 2;
+    --ds-w-lane: 64px;
+    --ds-w-axis: 120px;
   }
 }
 

@@ -49,8 +49,9 @@ KM_OVERRIDE = {"E10": (39.0, 41.0)}  # D-8
 
 
 def make_client(include_late: bool = False) -> TestClient:
+    # 003 T084：FakeTdxTransport 預設改 v7，本檔期望值綁 v3，顯式傳入 FIX
     return TestClient(create_app(Settings(app_env="test", tdx_mode="fixture"),
-                                 transport=FakeTdxTransport(include_late=include_late), prewarm=False,
+                                 transport=FakeTdxTransport(FIX, include_late=include_late), prewarm=False,
                                  configure_logs=False))
 
 

@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * Prototype v3 假資料 → fixtures/prototype-v3/*.json（T006；research R-11）。
+ * Prototype 假資料 → fixtures/prototype-<version>/*.json（001 T006、research R-11；003 T002、research R-9）。
  *
  * 一次性腳本：以 Playwright（chromium headless）開本機 Prototype，讀內嵌常數
  * HW、EV、BOARDS、SCN、PRESET，輸出 JSON；之後以 JSON 為準，不再讀 Prototype。
  * 開頭驗證 Prototype sha256，不符即中止（來源版本鎖定）。
  *
- * 用法（repo 根）：node tools/extract_prototype_fixtures.mjs
+ * 用法（repo 根）：node tools/extract_prototype_fixtures.mjs [--version v3|v7]
+ *   --version 預設 v3（維持 0.2.0 可重現）；各版本對應來源路徑、預期 sha256 與情境鍵見 VERSIONS。
  * 依賴：frontend/node_modules 的 @playwright/test 與 chromium（cd frontend && npx playwright install chromium）。
  */
 import { createHash } from 'node:crypto'
@@ -16,11 +17,44 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const PROTOTYPE_REL = '.specify/context/freeway-cms-web/v3/prototype/index.html'
+const VERSIONS = {
+  v3: {
+    prototype: '.specify/context/freeway-cms-web/v3/prototype/index.html',
+    sha256: '9b326ccd26e3807fd20870dbfd0cf67afd9bf020f59a32cd6e1c3f3fefa9e46e',
+    scenarioKeys: ['A', 'B', 'D', 'H', 'I'],
+  },
+  v7: {
+    prototype: '.specify/context/freeway-cms-web/v7/prototype/index.html',
+    sha256: '9d298e634790d9a13f464077adda55d1078c2cecd14b46631897a5aa69e7f401',
+    scenarioKeys: ['A', 'B', 'D', 'H', 'I', 'J', 'K'],
+  },
+}
+
+function parseVersion(argv) {
+  let version = 'v3'
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    if (a === '--version') version = argv[++i]
+    else if (a.startsWith('--version=')) version = a.slice('--version='.length)
+    else {
+      console.error(`未知參數：${a}\n用法：node tools/extract_prototype_fixtures.mjs [--version v3|v7]`)
+      process.exit(2)
+    }
+  }
+  if (!Object.hasOwn(VERSIONS, version)) {
+    console.error(`不支援的版本：${version}（可用：${Object.keys(VERSIONS).join('、')}）`)
+    process.exit(2)
+  }
+  return version
+}
+
+const VERSION = parseVersion(process.argv.slice(2))
+const PROTOTYPE_REL = VERSIONS[VERSION].prototype
 const PROTOTYPE = join(REPO, PROTOTYPE_REL)
-const EXPECTED_SHA256 = '9b326ccd26e3807fd20870dbfd0cf67afd9bf020f59a32cd6e1c3f3fefa9e46e'
-const OUT_DIR = join(REPO, 'fixtures', 'prototype-v3')
-const SCENARIO_KEYS = ['A', 'B', 'D', 'H', 'I']
+const EXPECTED_SHA256 = VERSIONS[VERSION].sha256
+const OUT_REL = `fixtures/prototype-${VERSION}`
+const OUT_DIR = join(REPO, OUT_REL)
+const SCENARIO_KEYS = VERSIONS[VERSION].scenarioKeys
 
 // 1. 版本鎖定
 const actual = createHash('sha256').update(readFileSync(PROTOTYPE)).digest('hex')
@@ -107,5 +141,5 @@ const outputs = {
 mkdirSync(OUT_DIR, { recursive: true })
 for (const [name, body] of Object.entries(outputs)) {
   writeFileSync(join(OUT_DIR, name), JSON.stringify(body, null, 2) + '\n')
-  console.log(`寫入 fixtures/prototype-v3/${name}`)
+  console.log(`寫入 ${OUT_REL}/${name}`)
 }

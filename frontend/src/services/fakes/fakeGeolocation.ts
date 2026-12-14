@@ -5,16 +5,16 @@
  */
 import { GeoError, type GeoErrorCode, type GeoFix, type GeolocationPort } from '../ports'
 
-export type ScenarioId = 'A' | 'B' | 'C' | 'D' | 'H' | 'I'
+export type ScenarioId = 'A' | 'B' | 'C' | 'D' | 'H' | 'I' | 'J' | 'K'
 
 interface ScenarioPoints {
   /** 情境位置（SCN.pos） */
   fix1: [number, number]
-  /** 沿里程遞增方向前進 0.15 km */
+  /** 沿行進方向前進 0.15 km（A～I、K 為里程遞增方向；J 北向為遞減） */
   fix2: [number, number]
   /** 偏離主線約 200 m */
   off200: [number, number]
-  /** 里程遞增方向的折線方位角（度） */
+  /** 行進方向的折線方位角（度）：A～I、K 為里程遞增方向；J 北向為遞增方位角 + 180° */
   bearing: number
 }
 
@@ -49,6 +49,22 @@ export const SCENARIO_POINTS: Readonly<Record<ScenarioId, ScenarioPoints>> = {
     fix2: [24.863321783610797, 121.49833248271842],
     off200: [24.865138315404774, 121.49696876887892],
     bearing: 198.4,
+  },
+  // 003 T007（v7 情境，fixtures/prototype-v7 SCN）：同 backend/tests/differential/gen_legacy_expected.py 公式
+  // （FakeTdxTransport 合成中心線；fix1／fix2 於行進方向車道外側 10 m、off200 外側 200 m）。
+  // J：國 1 北向 106.4K（頭份），里程遞減方向；方位角取國 1 遞增方位角 212.3° 的反向。
+  J: {
+    fix1: [24.29516943628615, 121.2518899017875],
+    fix2: [24.296306171851416, 121.25269730294792],
+    off200: [24.29423072589702, 121.2534586087926],
+    bearing: 32.3,
+  },
+  // K：國 2 東向 9.2K（機場系統），里程遞增方向
+  K: {
+    fix1: [25.044054602378516, 121.31212144148836],
+    fix2: [25.04336688549973, 121.31340357547913],
+    off200: [25.042572862911538, 121.31116666310196],
+    bearing: 121.2,
   },
 }
 

@@ -73,6 +73,35 @@
           "text": "國5南向26-29.5K車多壅塞"
         }
       ]
+    },
+    {
+      "id": "e27825023020",
+      "category": "obstacle",
+      "highway": "5",
+      "direction": "S",
+      "level": null,
+      "kmFrom": 26.0,
+      "kmTo": 26.0,
+      "nearFrom": "頭城",
+      "nearTo": null,
+      "segments": [
+        {
+          "kmFrom": 26.0,
+          "kmTo": 26.0,
+          "nearFrom": "頭城",
+          "nearTo": null
+        }
+      ],
+      "summary": "散落物",
+      "sources": [
+        {
+          "boardId": "CMS-N5-S-23.8-M",
+          "boardDirection": "S",
+          "boardLevel": null,
+          "boardKm": 23.8,
+          "text": "國5南向26K 散落物 注意"
+        }
+      ]
     }
   ],
   "messages": [
@@ -102,6 +131,15 @@
       "text": "國5南向26-29.5K車多壅塞",
       "category": "congestion",
       "eventId": "9f3d65d991cc"
+    },
+    {
+      "boardId": "CMS-N5-S-23.8-M",
+      "direction": "S",
+      "level": null,
+      "km": 23.8,
+      "text": "國5南向26K 散落物 注意",
+      "category": "obstacle",
+      "eventId": "e27825023020"
     },
     {
       "boardId": "CMS-N5-S-20.5-M",

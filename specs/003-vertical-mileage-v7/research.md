@@ -123,6 +123,7 @@
   - 單元：`tests/unit/components/mileStrip.spec.ts`（刪除，改 `verticalMap.spec.ts`）、`segments.spec.ts`（保留 `stripSegments` 部分）、`eventCard.spec.ts`、`queryStore.spec.ts`（FR-035）、`favorites.spec.ts`（版本遷移）。
 - **不改**：後端測試斷言全部不改，只把 fixture 路徑顯式化——`FakeTdxTransport` 預設改讀 v7 後，以預設值建構的 `tests/unit/test_fake_tdx.py:22`、`:59` 與 `tests/integration/test_fixture_end_to_end.py:53` 改為顯式傳入 `fixtures/prototype-v3`（其期望值本即讀 v3 檔）；`test_transport.py:24` 維持預設（v7，情境 J／K 需要）；`test_events`、`test_interpret`、`test_summarize`、`differential/` 已顯式讀 v3，不動。前端 `summary／autoSpeak／filter／ahead（距離與取件）／locateMachine／resultMachine／updateCycle` 單元測試不改。
 - **前端快照重產**：`api-snapshots` 改由 v7 重產（T006）後執行 `npm run test`，列出實際失敗案例逐案具名登記（預期 0 件），不做概括容許（SC-007）。
+  - **實際登記（T006，2026-12-14）1 件**：`frontend/tests/unit/route.spec.ts`「routeView 國 5 南向 15–30K」— v7 新增 E18（國 5 南向 26K 障礙，S3-26 來源即為「障礙 1」），`counts.obstacle` 0→1、`visible` 序列加入 `obstacle`；斷言改為 v7 期望值，案例數與斷言數不變。
 - **Prototype 並列比對**：`compare.spec.ts` 改指 `.specify/context/freeway-cms-web/v7/prototype/screens`；`helpers/screens.ts` 改為 v7 截圖索引 105 列扣除 S2-05（展示控制）、S3-40、S4-25（375px，只作 AC-P25～P28 對照）＝ **102 列**；`package.json` `e2e:compare` 檢查數改 102。
 
 ## R-9 Fixture（v7 假資料）
