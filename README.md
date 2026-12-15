@@ -106,7 +106,7 @@ cd frontend && npm ci && npm run dev                    # Vite 開發伺服器�
 | `003-vertical-mileage-v7` | 需求來源升版 v7：縱向里程示意 | 0.3.0 |
 | `004-requirement-refinement` | 0.2.0 之後的修正（出口壅塞成事件、空括號等） | 0.3.0 |
 | `005-requirement-refinement` | 0.3.0 之後的修正（撤回別名施工定位） | 0.3.1 |
-| `006-requirement-refinement` | 0.3.1 之後的修正：摘要標籤、無 K 區間、層別、出口事故 | 未發布（PR #7） |
+| `006-requirement-refinement` | 0.3.1 之後的修正：摘要標籤、無 K 區間、層別、出口事故 | 0.4.0 |
 
 ## 部署（Cloud Run）
 
