@@ -27,6 +27,7 @@
 | 002 | `specs/002-requirement-refinement/`（tag 0.3.1） | 合併鍵與事件 id（R-03～R-07） |
 | 004 | `specs/004-requirement-refinement/`（tag 0.3.1） | 出口壅塞成事件（R-01～R-03、CR-01-6）、空括號（CR-02）、DEC-9、DEC-11、DEC-13 |
 | RPT-1 | 2026-12-15 正式站（0.3.1，revision `tw-freeway-cms-00013-ruq`）四次唯讀實機檢查 09:10／12:10／18:10／22:10：API 原始回應分析＋Chrome 畫面抽查。報告 `specs/006-requirement-refinement/evidence/2026-12-15-{0910,1210,1810,2210}-report.md`；問題彙整 `evidence/2026-12-15-prodcheck-issues.md`；截圖 `evidence/2026-12-15-1210-p1-elevated-card.jpg`（P1）、`evidence/2026-12-15-1810-p2-empty-elevated-card.jpg`（P2） | CR-01～CR-04 |
+| RPT-2 | 2026-12-14 整天 TDX 歷史資料（`/api/historical/v2/Historical/Road/Traffic/Live/CMS/Freeway`，723,600 筆、720 個快照）：Type × 文字分類、圖示前綴、以 `backend/tools/tdx_history.py check` 跑 S-02。`evidence/2026-12-14-tdx-history-type-analysis.md` | DEC-11；後續變更候選 |
 | SA-1 | 使用者 2026-12-15：「整理目前發現到的問題，以作為下次修正的規格參考」「等 22:10 檢查完再搬進 006 規格」 | 本 feature 成立 |
 | DEC-n | 本檔「決策紀錄」第 n 項 | 細節規則 |
 
@@ -195,3 +196,4 @@ TDX 看板原文常以類型標籤開頭（「交通壅塞 …」「交通事故
 | 8 | 2026-12-15 | 延後項 | P5 合併摘要只留一則描述、O2「施工壅塞」拆成施工與壅塞兩事件、P7 平面道路看板（無方向）出口訊息方向、P8「坪林交流道」名稱變體：本批不處理 | 主對話（Fable 同意） | P5 列多描述會破壞 Prototype E1／E4／E9 逐字比對，預告與施工中分開要改合併鍵；O2 牽動 001 FR-004 分類優先序；兩者屬設計決策。P7、P8 頻率低且各需新規則 |
 | 9 | 2026-12-15 | 出口車多／回堵（O1）與重疊段 None／surface 統一 | 維持 004 DEC-13（四次檢查出口車多、回堵皆 0）；重疊段層別 None 與 surface 是否統一，另議 | 主對話（Fable 同意） | 無資料支持重議 |
 | 10 | 2026-12-15 | 「二次事故」宣導句是否觸發出口事故（CR-04） | R-05(c) 去除「二次事故」後仍須含「事故」；故障車提醒維持基準（字首標籤「交通事故」者除外，見 CR-04-8） | 主對話（Fable 同意） | clarifier M3：`classify` 先判事故再判障礙，「圓山出口故障車 請擺放故障標誌遠離二次事故」會被判事故而成假事件。否決 (A) 維持並列已知限制：假事故事件誤導大於多一條字串排除 |
+| 11 | 2026-12-16 | TDX `Message.Type` 能否用於分類 | 維持文字判讀；Type 只用於 1（旅行時間），不用 Type 判定或排除壅塞／事故／施工 | 主對話（使用者確認） | `[RPT-2]` 12-14 整天 20,016 則：只出現 Type 1、6、7，2～5（壅塞、事故、施工、停車）為 0；Type 7「其他未定義」涵蓋全部路況，Type 6 約 4% 為實際路況。否決以 Type 細分或以 Type 6 排除事件。另記兩項後續變更候選：「其它事件」圖示前綴殘留摘要、「某服務區出口」以交流道里程成事件 |
