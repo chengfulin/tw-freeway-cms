@@ -24,8 +24,11 @@ RE_RANGE = re.compile(
     rf"\s*(?:[Kk](?![Mm])|(?=\s*(?:(?:多處)?壅塞|{LANE_WORD})))"
 )
 RE_POINT = re.compile(r"(?<![\d.\-~至])(\d+(?:\.\d+)?)\s*[Kk](?![Mm])")
-# 改走句（006 CR-03 R-03）：建議改道的層別，不是事件所在層別；summarize 保留此整段
-RE_DETOUR_LEVEL = re.compile(r"改走(?:(?:汐五|五楊)?高架|平面)")
+# 層別詞（原文寫法）；summarize 移除時共用
+LEVEL_WORD = r"(?:(?:汐五|五楊)?高架|平面)"
+# 改走句（006 CR-03 R-03）：建議改道的層別，不是事件所在層別；summarize 保留此整段（共用 DETOUR_LEVEL）
+DETOUR_LEVEL = rf"改走{LEVEL_WORD}"
+RE_DETOUR_LEVEL = re.compile(DETOUR_LEVEL)
 _RE_LEVEL = re.compile(r"高架|平面")
 _RE_DIR = re.compile(r"([南北東西])[向上下]")
 _RE_SUFFIX = re.compile(r"(交流道|系統|端)$")

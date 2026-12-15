@@ -12,19 +12,20 @@ from __future__ import annotations
 
 import re
 
-from app.domain.interpret import LANE_WORD
+from app.domain.interpret import DETOUR_LEVEL, LANE_WORD, LEVEL_WORD
 
 # 類別詞（FR-004 類別名稱）；「封閉」保留為描述（「外側車道封閉」）
 CATEGORY_WORDS: tuple[str, ...] = ("事故", "障礙", "壅塞", "施工", "管制", "天候")
 
 _CJK = r"一-鿿"
 _NUM = r"\d+(?:\.\d+)?"
+# 第一個分支 keep 比對改走句（006 CR-03 R-03）並原樣保留：它從「改」起比對、整段吃下，
+# 句中的層別詞就不會被後面的層別分支移除；其餘分支命中者替換為空白
 _REMOVE = re.compile(
     "|".join([
+        rf"(?P<keep>{DETOUR_LEVEL})",  # 改走句，保留
         r"國\s*\d+\s*[甲乙]?",  # 國道
-        # 層別；改走句（改走高架／平面／汐五高架／五楊高架）整段保留（006 CR-03 R-03）。迴圈會從「高」再命中，
-        # 故 lookbehind 涵蓋「改走汐五」「改走五楊」
-        r"(?<!改走)(?<!改走汐五)(?<!改走五楊)(?:汐五|五楊)?高架|(?<!改走)平面",
+        LEVEL_WORD,  # 層別
         r"[南北東西][向上下]|雙向",  # 方向
         rf"{_NUM}\s*(?:[-~至]\s*{_NUM}\s*)?[Kk](?![Mm])",  # 里程（單點／範圍）
         rf"{_NUM}\s*[-~至]\s*{_NUM}(?!\d)(?=\s*(?:(?:多處)?壅塞|{LANE_WORD}))",  # 範圍無 K、接壅塞或車道詞（006 CR-02）
@@ -51,7 +52,7 @@ def summarize(text: str) -> str:
     s = _LANE_WORK.sub("車道封閉", _TYPE_LABEL.sub("", text, count=1))
     while True:  # 去除後可能拼出新的詞（如「事國1故」）或外層空括號，反覆到不再變動
         prev = s
-        s = _REMOVE.sub(" ", s)
+        s = _REMOVE.sub(lambda m: m["keep"] or " ", s)
         s = _EMPTY_BRACKETS.sub(" ", s)  # 以空白替換，使相鄰數字不相連
         s = _SPACE_NEAR_CJK.sub("", s)
         s = _SPACES.sub(" ", s).strip()
