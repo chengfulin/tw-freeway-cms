@@ -6,7 +6,9 @@
     未設時僅此部分 skip。
 
 新舊差異只能由 KNOWN_DEVIATIONS 逐條排除（每條註明 D-5 子項）；表外差異一律失敗。
-interpret 的新欄位 place_only／other_highway 為新增旗標，比對時以舊形狀（不含旗標）比較。
+interpret 的新欄位 place_only／other_highway／level_source／road_in_text 為新增旗標，比對時以舊形狀（不含旗標）比較。
+舊 interpret 的看板高架旗標推定在新版移到 make_message（006 R-04，events.apply_board_level），比對 interpret 時
+先套用 apply_board_level 再比較。
 """
 
 from __future__ import annotations
@@ -26,7 +28,14 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from app.domain.classify import classify
-from app.domain.events import Candidate, build_events, make_message, merge_candidates, travel_order
+from app.domain.events import (
+    Candidate,
+    apply_board_level,
+    build_events,
+    make_message,
+    merge_candidates,
+    travel_order,
+)
 from app.domain.interpret import interpret
 from app.domain.mileage import norm_text, parse_mile
 from app.domain.models import EVENT_CATEGORIES, Board, Where
@@ -62,6 +71,12 @@ KNOWN_DEVIATIONS: dict[str, tuple[str, str]] = {
                      "舊檔只併範圍重疊、單點不併"),
     "event.travel_order": (
         "D-5 k", "事件 km_from／km_to 依行進方向排序（北／西向遞減，南／東向與雙向遞增）；舊檔保留首筆原文順序"),
+    "interpret.level_detour_first": (
+        "006 R-03", "層別判讀先忽略改走句（改走高架／平面／汐五高架／五楊高架），兩層別詞取先出現者"
+                    "（舊檔有「高架」即判高架）"),
+    "interpret.board_level_overlap": (
+        "006 R-04", "高架看板、原文未寫層別與道路時的旗標推定：國 1 看板有高架段資料時，事件里程須與高架段重疊才判高架"
+                    "（舊檔一律推定高架）；推定移到 make_message（apply_board_level）"),
 }
 
 RE_ACCIDENT = re.compile(r"事故|火燒車|車禍")
@@ -103,6 +118,28 @@ def legacy_surface(w: dict, board_road: str) -> bool:
         return False
     lo, hi = sorted((w["km_from"], w["km_to"]))
     return any(lo <= r_hi and hi >= r_lo for r_lo, r_hi in ELEVATED_RANGES)
+
+
+RE_LEGACY_ROAD = re.compile(r"(國|台|快)\s*(\d+)\s*(甲|乙)?")  # 舊檔 RE_ROAD
+RE_DETOUR = re.compile(r"改走(?:(?:汐五|五楊)?高架|平面)")
+
+
+def explain_interpret(text: str, b: dict, old: dict, new: dict) -> str | None:
+    """新舊 interpret（新版已套 apply_board_level）只差層別時，回傳能解釋的 KNOWN_DEVIATIONS 鍵；否則 None。"""
+    if {k: v for k, v in old.items() if k != "level"} != {k: v for k, v in new.items() if k != "level"}:
+        return None
+    if old["road"] == "1" and (RE_DETOUR.search(text) or ("高架" in text and "平面" in text)):
+        rest = RE_DETOUR.sub(" ", text)
+        hits = sorted((i, w) for w in ("高架", "平面") if (i := rest.find(w)) >= 0)
+        want = hits[0][1] if hits else None
+        if new["level"] == want and old["level"] != want:
+            return "interpret.level_detour_first"
+    if old["level"] == "高架" and new["level"] is None and b["elevated"] and b["road"] == "1" \
+            and not RE_LEGACY_ROAD.search(text) and old["km_from"] is not None:
+        lo, hi = sorted((old["km_from"], old["km_to"]))
+        if not any(lo <= r_hi and hi >= r_lo for r_lo, r_hi in ELEVATED_RANGES):
+            return "interpret.board_level_overlap"
+    return None
 
 
 def legacy_place_only(w: dict) -> bool:
@@ -222,11 +259,17 @@ def test_classify_matches_legacy_except_known_deviations(group):
     assert unexplained == []
 
 
+def interpret_with_board_level(text: str, b: Board, places: dict[str, dict[str, float]]) -> Where:
+    """舊 interpret 的對應：新 interpret＋看板高架旗標推定（006 R-04 移到 make_message）。"""
+    return apply_board_level(b, interpret(text, b, places), ELEVATED_RANGES)
+
+
 @pytest.mark.parametrize("group", GROUPS)
 def test_interpret_matches_legacy(group):
+    """含旗標推定後須與舊檔逐欄相同；boundary HAND:B22「前方30.5K事故」（高架看板）在高架段內，維持高架。"""
     places = group_places(group)
     for case in expected()["groups"][group]["cases"]:
-        w = interpret(case["text"], to_board(case["board"]), places)
+        w = interpret_with_board_level(case["text"], to_board(case["board"]), places)
         assert legacy_shape(w) == case["interpret"], case["id"]
 
 
@@ -356,6 +399,18 @@ def test_known_deviations_cover_boundary_cases():
     assert len(merge_candidates(pair)) == 2
     assert len(merge_candidates(pair, {"1": [("五股", 33.1), ("林口", 41.5)]})) == 1
     hit.add("event.segment_merge")
+    # 006 R-03／R-04：期望檔無此類句（已提交、不改）；舊判讀以舊檔規則手算（有「高架」即高架；高架看板無前綴即高架），
+    # 並由 (2) hypothesis 即時比對實際觸發 R-04
+    b1 = {"road": "1", "dir": "S", "km": 26.0, "elevated": False}
+    for text, old_level in (("平面30K 高架31K 壅塞", "高架"), ("平面67-69K外線 施工壅塞改走高架", "高架")):
+        new = legacy_shape(interpret_with_board_level(text, to_board(b1), places))
+        old = {**new, "level": old_level}
+        assert new["level"] == "平面"
+        hit.add(explain_interpret(text, b1, old, new))
+    b2 = {"road": "1", "dir": "S", "km": 3.0, "elevated": True}
+    new = legacy_shape(interpret_with_board_level("前方5K事故", to_board(b2), places))
+    assert new["level"] is None and new["km_from"] == 5.0
+    hit.add(explain_interpret("前方5K事故", b2, {**new, "level": "高架"}, new))
     assert hit == set(KNOWN_DEVIATIONS)
 
 
@@ -462,10 +517,16 @@ def test_live_legacy_hypothesis():
             stats["diff"] += 1
             stats[key] += 1
         old_w = legacy.interpret(text, legacy_board, places)
-        new_w = interpret(text, to_board({"road": hw, "dir": d, "km": km, "elevated": elev}), places)
-        assert legacy_shape(new_w) == old_w, f"表外 interpret 差異：{text!r}"
+        b = {"road": hw, "dir": d, "km": km, "elevated": elev}
+        new_w = legacy_shape(interpret_with_board_level(text, to_board(b), places))
+        if new_w != old_w:
+            key = explain_interpret(text, b, old_w, new_w)
+            assert key is not None, f"表外 interpret 差異：{text!r} 舊={old_w} 新={new_w}"
+            stats["diff"] += 1
+            stats[key] += 1
 
     check()
     print(f"\nSC-005 hypothesis 即時比對：日期 {date.today().isoformat()}，範例數 {stats['examples']}，"
           f"差異 {stats['diff']} 條（全數落在 KNOWN_DEVIATIONS："
-          + "、".join(f"{k}={v}" for k, v in sorted(stats.items()) if k.startswith("classify.")) + "），表外差異 0")
+          + "、".join(f"{k}={v}" for k, v in sorted(stats.items()) if k.startswith(("classify.", "interpret.")))
+          + "），表外差異 0")

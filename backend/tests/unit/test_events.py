@@ -650,3 +650,63 @@ def test_006_cr02_7_elevated_board_becomes_separate_elevated_event():
         ranges=ELEVATED), PLACES)
     assert sorted((e.level, e.km_from, e.km_to, len(e.sources)) for e in events) == [
         ("elevated", 32.0, 34.0, 1), ("surface", 32.0, 34.0, 1)]
+
+
+# ---------- 006 CR-03：層別判定（R-03、R-04）----------
+
+def test_006_cr03_1_detour_sentence_surface_merges_with_surface_event():
+    """CR-03-1（RPT-1、DEC-3）：高架看板「平面…改走高架」判平面，與南向平面 67K 訊息合併為 1 件。"""
+    events, messages = build_status(msgs(
+        (board("1", "S", 60.0, elevated=True, bid="h1"), "平面67-69K外線 施工壅塞改走高架"),
+        (board("1", "S", 62.0, bid="s1"), "(國1)南向平面67k 施工壅塞 請改道"),
+        ranges=ELEVATED), PLACES)
+    (ev,) = events
+    assert (ev.category, ev.level, ev.direction, ev.km_from, ev.km_to) == ("congestion", "surface", "S", 67.0, 69.0)
+    assert len(ev.sources) == 2
+    assert ev.summary == "外線改走高架"  # CR-03-2
+    assert all(m.event_id == ev.id for m in messages)
+
+
+def test_006_cr03_5_elevated_board_outside_elevated_range_not_elevated():
+    """CR-03-5（RPT-1、DEC-4）：高架看板「11至8壅塞」與高架段（正式站 12.1–70.5K）不重疊 → 層別 None，
+    與「國1 北向11-8K…」合併為 1 件。"""
+    ranges = ((12.1, 70.5),)
+    m = make_message(board("1", "N", 14.5, elevated=True), "11至8壅塞", None, PLACES, ranges)
+    assert m is not None and m.where is not None
+    assert (m.where.level, m.where.level_source) == (None, "none")
+    (ev,) = build_events(msgs(
+        (board("1", "N", 14.5, elevated=True), "11至8壅塞"),
+        (board("1", "N", 16.0), "國1 北向11-8K壅塞車速40以下"),
+        ranges=ranges), PLACES)
+    assert (ev.level, ev.direction, ev.km_from, ev.km_to, len(ev.sources)) == (None, "N", 11.0, 8.0, 2)
+
+
+def test_006_cr03_6_elevated_board_overlapping_range_stays_elevated():
+    """CR-03-6（DEC-4）：旗標推定的高架不被 D-5 j 推成平面。"""
+    m = make_message(board("1", "S", 18.0, elevated=True), "20-25K壅塞", None, PLACES, ELEVATED)
+    assert m is not None and m.where is not None
+    assert (m.where.level, m.where.level_source) == ("elevated", "board")
+    (ev,) = build_events([m], PLACES)
+    assert ev.level == "elevated"
+
+
+def test_006_cr03_6_prefixed_text_on_elevated_board_not_flagged():
+    """原文寫了道路（「國1 …」）不套看板旗標，依 D-5 j 判平面（原 interpret 的「無國道前綴」條件）。"""
+    m = make_message(board("1", "S", 18.0, elevated=True), "國1 20-25K壅塞", None, PLACES, ELEVATED)
+    assert m is not None and m.where is not None
+    assert (m.where.level, m.where.level_source) == ("surface", "none")
+
+
+def test_006_cr03_8_elevated_board_without_ranges_keeps_baseline():
+    """CR-03-8（DEC-4）：沒有高架段資料時沿用基準（推定高架），高架段外的里程亦同。"""
+    for text in ("20-25K壅塞", "11至8壅塞"):
+        m = make_message(board("1", "N", 14.5, elevated=True), text, None, PLACES, ())
+        assert m is not None and m.where is not None
+        assert (m.where.level, m.where.level_source) == ("elevated", "board")
+
+
+def test_006_cr03_board_flag_other_highways_unchanged():
+    """國 1 以外的國道沒有高架段，看板高架旗標規則不受影響（Edge Case）。"""
+    m = make_message(board("3", "S", 26.0, elevated=True), "前方30K 事故", None, PLACES, ELEVATED)
+    assert m is not None and m.where is not None
+    assert m.where.level == "elevated"

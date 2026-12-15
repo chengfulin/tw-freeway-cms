@@ -144,3 +144,19 @@ def test_006_cr01_6_label_not_at_start_or_without_space_unchanged(text, expected
 def test_006_cr02_5_range_before_lane_word_removed(text, expected):
     assert summarize(text) == expected
     assert summarize(norm_text(text)) == expected
+
+
+# ---------- 006 CR-03：改走句整段保留（R-03）----------
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("平面67-69K外線 施工壅塞改走高架", "外線改走高架"),  # CR-03-2
+        ("平面67-69K外線 施工壅塞改走汐五高架", "外線改走汐五高架"),  # CR-03-9
+        ("平面67-69K外線 施工壅塞改走五楊高架", "外線改走五楊高架"),
+        ("高架18-13K壅塞 改走平面", "改走平面"),
+    ],
+)
+def test_006_cr03_detour_level_kept_in_summary(text, expected):
+    assert summarize(text) == expected
+    assert summarize(norm_text(text)) == expected

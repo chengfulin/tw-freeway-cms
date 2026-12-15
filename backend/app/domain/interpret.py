@@ -4,6 +4,9 @@
 - place_only（D-5 d）：只命中單一出入口（無里程、非「甲至乙」）；place_kind 記其種類（出口／入口／出入口，
   004 CR-01），供 build_events 判斷「某出口壅塞」是否成事件（004 R-01）。
 - other_highway（D-5 e）：文字開頭寫的國道（含支線，如「國3甲」）不是看板所在國道。
+- level_source／road_in_text（006 CR-03 R-04）：層別來源（原文／無）與原文是否寫了道路；看板靜態高架旗標的
+  推定移到 events.make_message（需高架段里程判斷重疊），故 interpret 的 level 不再含旗標推定（與舊檔的差異）。
+- 層別（006 CR-03 R-03）：先去掉改走句（改走高架／平面／汐五高架／五楊高架）再找層別詞，兩詞都有取先出現者。
 """
 
 from __future__ import annotations
@@ -21,6 +24,9 @@ RE_RANGE = re.compile(
     rf"\s*(?:[Kk](?![Mm])|(?=\s*(?:(?:多處)?壅塞|{LANE_WORD})))"
 )
 RE_POINT = re.compile(r"(?<![\d.\-~至])(\d+(?:\.\d+)?)\s*[Kk](?![Mm])")
+# 改走句（006 CR-03 R-03）：建議改道的層別，不是事件所在層別；summarize 保留此整段
+RE_DETOUR_LEVEL = re.compile(r"改走(?:(?:汐五|五楊)?高架|平面)")
+_RE_LEVEL = re.compile(r"高架|平面")
 _RE_DIR = re.compile(r"([南北東西])[向上下]")
 _RE_SUFFIX = re.compile(r"(交流道|系統|端)$")
 # 地名前的方向字須緊接在非中文字或「封閉往向」之後，避免把別的詞的一部分當成方向
@@ -74,9 +80,8 @@ def interpret(text: str, board: Board, places: dict[str, dict[str, float]]) -> W
     same_road = road == board.highway
     level: Level = None
     if road == "1":
-        level = "elevated" if "高架" in text else "surface" if "平面" in text else None
-    if level is None and same_road and not m and board.elevated:
-        level = "elevated"
+        lm = _RE_LEVEL.search(RE_DETOUR_LEVEL.sub(" ", text))
+        level = None if lm is None else "elevated" if lm.group() == "高架" else "surface"
 
     both_dirs = "雙向" in text
     dm = None if both_dirs else _RE_DIR.search(text)
@@ -121,4 +126,6 @@ def interpret(text: str, board: Board, places: dict[str, dict[str, float]]) -> W
         place_only=place_only,
         place_kind=place_kind,
         other_highway=other_highway,
+        level_source="none" if level is None else "text",
+        road_in_text=m is not None,
     )

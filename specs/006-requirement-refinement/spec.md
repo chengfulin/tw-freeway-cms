@@ -178,6 +178,7 @@ TDX 看板原文常以類型標籤開頭（「交通壅塞 …」「交通事故
 |---|---|---|
 | 2026-12-15 | CR-01 驗收與審查 | 驗收 PASS（CR-01-1～6 全過；回歸：後端 491 passed／1 skipped（差分 hypothesis 未設 `LEGACY_FREEWAY_CMS_PATH` 略過）、Prototype fixture 端對端通過、ruff 通過、前端 682 passed）；審查 APPROVE（0 MUST-FIX、0 SHOULD-FIX）；越界放行：無 |
 | 2026-12-15 | CR-02 驗收與審查 | 驗收 PASS（CR-02-1～7 全過；回歸：後端 510 passed／1 skipped，另設 `LEGACY_FREEWAY_CMS_PATH` 跑差分含 hypothesis 24 passed、無新偏離；Prototype fixture 端對端通過、ruff 通過、前端 682 passed）；審查 APPROVE（0 MUST-FIX、0 SHOULD-FIX）；依驗收建議收緊 CR-02-4 測試斷言（km 須為 None、甲至乙 35.8–42.8）；越界放行：無 |
+| 2026-12-15 | CR-03 驗收與審查 | 驗收 PASS（CR-03-1～9 與相關 Edge Cases 全過；回歸：後端 529 passed／1 skipped，設 `LEGACY_FREEWAY_CMS_PATH` 跑差分含 hypothesis 24 passed、表外差異 0（新增偏離 `interpret.level_detour_first`、`interpret.board_level_overlap`，期望檔未重產）；API 快照 `snapshot_api_fixtures.py --check` 無差異；ruff 通過；前端 682 passed）；審查 APPROVE（0 MUST-FIX；1 SHOULD-FIX：`apply_board_level` docstring 措辭，已修）；層別改變的事件 id 隨之改變（如汐止出口 10.5K 高架看板改判 None），屬允許差異；越界放行：無 |
 
 ## 決策紀錄
 

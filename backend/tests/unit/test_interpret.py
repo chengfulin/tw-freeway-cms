@@ -1,4 +1,4 @@
-"""T012：interpret（FR-006；spec 偏離 D-5 c／d／e）。"""
+"""T012：interpret（FR-006；spec 偏離 D-5 c／d／e；006 CR-02、CR-03）。"""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from app.domain.events import make_message
 from app.domain.interpret import interpret, match_places
 from app.domain.models import Board
 
@@ -17,6 +18,9 @@ PLACES: dict[str, dict[str, float]] = {
     k: {name: float(km) for name, km in v["ic"]}
     for k, v in json.loads(HW.read_text(encoding="utf-8"))["data"].items()
 }
+
+
+ELEVATED = ((12.0, 70.0),)  # 測試用國 1 高架段（同 test_events）
 
 
 def board(highway: str = "1", direction: str | None = "N", km: float = 100.0, elevated: bool = False) -> Board:
@@ -94,7 +98,13 @@ def test_level_surface_from_text():
 
 
 def test_level_from_elevated_board_without_prefix():
-    assert where("前方30.5K事故", board("1", "S", 26.0, elevated=True)).level == "elevated"
+    # 006 R-04：看板旗標推定移到 make_message（interpret 只記層別來源「無」與未寫道路）
+    w = where("前方30.5K事故", board("1", "S", 26.0, elevated=True))
+    assert (w.level, w.level_source, w.road_in_text) == (None, "none", False)
+    for ranges in (ELEVATED, ()):  # 30.5K 在高架段內／沒有高架段資料 → 皆推定高架
+        m = make_message(board("1", "S", 26.0, elevated=True), "前方30.5K事故", None, PLACES, ranges)
+        assert m is not None and m.where is not None
+        assert (m.where.level, m.where.level_source) == ("elevated", "board")
 
 
 def test_named_elevated_section_on_elevated_board():
@@ -104,6 +114,41 @@ def test_named_elevated_section_on_elevated_board():
 
 def test_level_only_for_highway_1():
     assert where("國3高架南向30K 事故", board("3", "S", 26.0)).level is None
+
+
+# ---------- 006 CR-03：改走句不算層別、兩詞取先出現者（R-03）；原文層別優先（R-04）----------
+
+def test_006_cr03_1_detour_to_elevated_is_not_level():
+    w = where("平面67-69K外線 施工壅塞改走高架", board("1", "S", 60.0, elevated=True))
+    assert (w.level, w.level_source, w.km_from, w.km_to) == ("surface", "text", 67.0, 69.0)
+
+
+def test_006_cr03_3_detour_to_surface_is_not_level():
+    w = where("高架18-13K壅塞 改走平面", board("1", "N", 20.0))
+    assert (w.level, w.level_source) == ("elevated", "text")
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("平面30K 高架31K 壅塞", "surface"),  # CR-03-4 取先出現者
+        ("高架31K 平面30K 壅塞", "elevated"),
+        ("改走高架 平面30K 壅塞", "surface"),
+        ("平面67-69K 改走汐五高架", "surface"),  # CR-03-9 改走汐五高架亦為改走句
+        ("高架20K 改走五楊高架", "elevated"),
+        ("20K壅塞 改走高架", None),  # 只有改走句 → 未寫層別
+    ],
+)
+def test_006_cr03_4_first_level_word_wins(text, expected):
+    assert where(text, board("1", "S", 26.0)).level == expected
+
+
+def test_006_cr03_7_text_elevated_outside_elevated_range_kept():
+    # 原文寫「高架」但 5K 在高架段外 → 原文優先，維持高架
+    for b in (board("1", "S", 3.0), board("1", "S", 3.0, elevated=True)):
+        m = make_message(b, "高架5K 事故", None, PLACES, ELEVATED)
+        assert m is not None and m.where is not None
+        assert (m.where.level, m.where.level_source) == ("elevated", "text")
 
 
 # ---------- D-5 c：天候也判讀位置 ----------
