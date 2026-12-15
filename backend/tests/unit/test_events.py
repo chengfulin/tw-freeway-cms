@@ -471,7 +471,7 @@ def test_cr01_5_same_exit_on_multiple_boards_merges_without_mileage_in_id():
     "三重北入口壅塞",  # 入口
     "圓山出口故障車",  # 障礙
     "封閉圓山北向出口",  # 施工
-    "圓山出口 事故 壅塞",  # 類別為事故
+    # 「圓山出口 事故 壅塞」（類別為事故）：006 CR-04-4 起成為出口事故事件，見 test_cr04_4_*
     "新竹出口車多 請提早變換車道",  # 無「壅塞」
     "台北出口 回堵",  # 「回堵」不算（DEC-6）
     "三重北入 車多",  # 單字「入」
@@ -524,6 +524,77 @@ def test_cr01_7_exit_bridges_adjacent_ranges_southbound():
     assert sorted(e.direction for e in events) == ["N", "S"]
     (north,) = [e for e in events if e.direction == "N"]
     assert north.km_from == north.km_to == 83.7 and "出口" in north.summary
+
+
+# ---------- 006 CR-04：「某出口事故」成為事故事件（R-05）----------
+
+PLACES_CR04 = {
+    "1": {"基隆端": 0.0, "林口": 41.5, "內壢": 57.0, "中壢": 62.4, "高雄端": 374.4},
+    "3": {"基隆端": 0.0, "中投": 205.0, "霧峰": 214.0, "霧峰系統": 220.0, "林邊端": 431.0},
+}
+
+
+def test_cr04_1_exit_accident_becomes_point_event():
+    """CR-04-1：國 1 南向「交通事故 內壢出口事故請小心駕駛」→ 單點事故事件，里程＝內壢，摘要含「出口」。"""
+    b = board("1", "S", 52.0)
+    (ev,), messages = _status((b, "交通事故 內壢出口事故請小心駕駛"), places=PLACES_CR04)
+    assert (ev.category, ev.highway, ev.direction) == ("accident", "1", "S")
+    assert ev.km_from == ev.km_to == 57.0
+    assert "出口" in ev.summary
+    assert [s.board_id for s in ev.sources] == [b.id]
+    assert [m.event_id for m in messages] == [ev.id]  # 不再是其他看板訊息
+
+
+def test_cr04_2_highway_3_exit_accident_direction_from_text():
+    """CR-04-2：國 3 看板「國3 北向霧峰出口外線事故」→ 國 3 北向事故事件，里程＝霧峰。"""
+    (ev,), _ = _status((board("3", "N", 218.0), "國3 北向霧峰出口外線事故"), places=PLACES_CR04)
+    assert (ev.category, ev.highway, ev.direction) == ("accident", "3", "N")
+    assert ev.km_from == ev.km_to == 214.0
+
+
+def test_cr04_3_same_exit_accident_on_multiple_boards_merges():
+    """CR-04-3：同方向同層別多塊看板 → 1 件，sources 列各看板（002 R-03～R-05）。"""
+    b1, b2 = board("1", "S", 50.0, bid="a"), board("1", "S", 53.0, bid="b")
+    (ev,), _ = _status((b1, "交通事故 內壢出口事故請小心駕駛"), (b2, "內壢出口事故"), places=PLACES_CR04)
+    assert ev.category == "accident"
+    assert [s.board_id for s in ev.sources] == ["a", "b"]
+
+
+def test_cr04_4_former_counter_example_becomes_accident_event():
+    """CR-04-4：推翻 004 CR-01-6 反例「圓山出口 事故 壅塞」（類別為事故）→ 圓山出口事故事件（DEC-5）。"""
+    (ev,), _ = _status((board("1", "N", 30.0), "圓山出口 事故 壅塞"))
+    assert ev.category == "accident"
+    assert ev.km_from == ev.km_to == PLACES["1"]["圓山"]
+
+
+@pytest.mark.parametrize("text", [
+    "三重出入口事故",  # 出入口
+    "三重北入口事故",  # 入口
+    "圓山出口故障車",  # 障礙
+    "事故使用1968App通報",  # 未命中出口
+    "擺放故障標誌 遠離二次事故",  # 未命中出口
+    "封閉圓山北向出口",  # 施工
+    "圓山出口故障車 請擺放故障標誌遠離二次事故",  # CR-04-7：「事故」只出現在「二次事故」（DEC-10）
+])
+def test_cr04_5_and_7_counter_examples_stay_other_messages(text):
+    events, messages = _status((board("1", "N", 30.0), text))
+    assert events == []
+    assert [(m.text, m.event_id) for m in messages] == [(text, None)]
+
+
+def test_cr04_6_exit_congestion_unchanged():
+    """CR-04-6：004 CR-01 出口壅塞情境維持基準（上方 test_cr01_* 全數維持通過）；此處補驗出口壅塞與事故不合併。"""
+    b = board("1", "S", 52.0)
+    events, _ = _status((b, "內壢出口壅塞"), (b, "內壢出口事故"), places=PLACES_CR04)
+    assert sorted(e.category for e in events) == ["accident", "congestion"]
+    assert all(e.km_from == e.km_to == 57.0 for e in events)
+
+
+def test_cr04_8_type_label_counts_for_accident_word():
+    """CR-04-8：字首標籤「交通事故」計入 R-05 (c) → 「交通事故 圓山出口故障車請小心」成為圓山出口事故事件。"""
+    (ev,), _ = _status((board("1", "N", 30.0), "交通事故 圓山出口故障車請小心"))
+    assert ev.category == "accident"
+    assert ev.km_from == ev.km_to == PLACES["1"]["圓山"]
 
 
 # ---------- Source ----------

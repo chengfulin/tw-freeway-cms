@@ -61,7 +61,8 @@ KNOWN_DEVIATIONS: dict[str, tuple[str, str]] = {
         "D-5 c", "天候也判讀位置；判得出里程者成為天候事件（舊檔天候不成事件）"),
     "event.place_only": (
         "D-5 d", "只命中單一出入口的訊息不成事件（舊檔以交流道里程成為單點事件）；004 R-01 起，"
-                 "壅塞類、命中單一「出口」且全文含「壅塞」者成事件、與舊檔一致，不在此差異內"),
+                 "壅塞類、命中單一「出口」且全文含「壅塞」者成事件，006 R-05 起，事故類、命中單一「出口」且"
+                 "去除「二次事故」後全文仍含「事故」者成事件，皆與舊檔一致，不在此差異內"),
     "event.other_highway": (
         "D-5 e", "內容講別條國道（或國道支線）的訊息不成事件（舊檔成為該國道事件）"),
     "event.level_surface": (
@@ -147,12 +148,16 @@ def legacy_place_only(w: dict) -> bool:
 
 
 def legacy_exit_congestion(w: dict, text: str, cat: str) -> bool:
-    """004 R-01（以舊判讀結果與原文推導）：壅塞類、單一地名緊接（可夾方向字）「出口」、全文含「壅塞」。
+    """出口事件（以舊判讀結果與原文推導）：單一地名緊接（可夾方向字）「出口」，且
+    004 R-01：壅塞類、全文含「壅塞」，或 006 R-05：事故類、去除「二次事故」後全文仍含「事故」。
 
     地名與壅塞類別取自舊工具判讀（獨立推導）；「是不是出口」的判定與產品碼 `match_places` 同規則，
     且以指定地名搜尋（產品碼取第一個命中），此部分不具獨立性。
     """
-    if cat != "congestion" or not legacy_place_only(w) or "壅塞" not in text:
+    if not legacy_place_only(w):
+        return False
+    if not ((cat == "congestion" and "壅塞" in text)
+            or (cat == "accident" and "事故" in text.replace("二次事故", ""))):
         return False
     core = re.escape(re.sub(r"(交流道|系統|端)$", "", w["place"]))
     m = re.search(rf"{core}(?:交流道|系統)?[南北東西]?向?(出入口|出口|入口|出|入)", text)

@@ -3,7 +3,9 @@
 與舊檔的差異（spec 偏離 D-5、D-6）：
 - 五類皆判讀位置，天候判得出里程者成為事件（D-5 c）。
 - 成為事件須：category ∈ 五類 ∧ where.highway＝看板所在國道 ∧ km_from 非 None ∧ ¬other_highway（D-5 e）
-  ∧ (¬place_only（D-5 d）∨ 004 R-01：壅塞類、命中單一「出口」（place_kind＝exit）且正規化後文字含「壅塞」)。
+  ∧ (¬place_only（D-5 d）∨ 出口事件：命中單一「出口」（place_kind＝exit）且
+  〔004 R-01：壅塞類且全文含「壅塞」〕或〔006 R-05：事故類且去除「二次事故」後全文仍含「事故」〕)。
+  全文為 msg.text（含字首類型標籤，如「交通事故」「交通壅塞」）。
 - 其他看板訊息只出五類且非別條國道；旅行時間與宣導不出（D-6）。
 - 006 R-04：看板靜態高架旗標推定（原文未寫層別、未寫道路、看板為高架 → 高架）由 make_message 套用：
   國 1 看板且有高架段（elevatedRanges）時，事件里程區間須與高架段重疊才套用，不重疊者層別為 None；
@@ -105,13 +107,19 @@ def travel_order(direction: str | None, lo: float, hi: float) -> tuple[float, fl
     return (hi, lo) if direction in DEC_DIR.values() else (lo, hi)
 
 
-def is_exit_congestion(msg: BoardMessage) -> bool:
-    """004 R-01：壅塞類、只命中單一交流道的「出口」、全文含「壅塞」→ 單一出入口仍成事件（「某出口壅塞」）。"""
+def is_exit_event(msg: BoardMessage) -> bool:
+    """只命中單一交流道的「出口」仍成事件（單點）：
+    004 R-01：壅塞類且全文含「壅塞」（「某出口壅塞」）；
+    006 R-05：事故類且去除「二次事故」後全文仍含「事故」（「某出口事故」；DEC-10 排除「遠離二次事故」宣導句）。
+    全文為 msg.text，字首類型標籤「交通事故」「交通壅塞」計入（視同 TDX 已標該類型）。"""
     w = msg.where
-    return (
-        msg.category == "congestion" and w is not None and w.place_only and w.place_kind == "exit"
-        and "壅塞" in msg.text
-    )
+    if w is None or not w.place_only or w.place_kind != "exit":
+        return False
+    if msg.category == "congestion":
+        return "壅塞" in msg.text
+    if msg.category == "accident":
+        return "事故" in msg.text.replace("二次事故", "")
+    return False
 
 
 def is_event_candidate(msg: BoardMessage) -> bool:
@@ -122,7 +130,7 @@ def is_event_candidate(msg: BoardMessage) -> bool:
         and w.highway == msg.board.highway
         and w.km_from is not None
         and w.km_to is not None
-        and (not w.place_only or is_exit_congestion(msg))
+        and (not w.place_only or is_exit_event(msg))
         and not w.other_highway
     )
 

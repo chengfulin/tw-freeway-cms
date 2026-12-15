@@ -27,9 +27,9 @@
     },
     "CR-04": {
       "approved": true,
-      "validated": false,
-      "reviewed": false,
-      "committed": false
+      "validated": true,
+      "reviewed": true,
+      "committed": true
     }
   }
 }
