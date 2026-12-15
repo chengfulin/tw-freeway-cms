@@ -471,7 +471,7 @@ def test_cr01_5_same_exit_on_multiple_boards_merges_without_mileage_in_id():
     "三重北入口壅塞",  # 入口
     "圓山出口故障車",  # 障礙
     "封閉圓山北向出口",  # 施工
-    "圓山出口 事故 壅塞",  # 類別為事故
+    # 「圓山出口 事故 壅塞」（類別為事故）：006 CR-04-4 起成為出口事故事件，見 test_cr04_4_*
     "新竹出口車多 請提早變換車道",  # 無「壅塞」
     "台北出口 回堵",  # 「回堵」不算（DEC-6）
     "三重北入 車多",  # 單字「入」
@@ -524,6 +524,77 @@ def test_cr01_7_exit_bridges_adjacent_ranges_southbound():
     assert sorted(e.direction for e in events) == ["N", "S"]
     (north,) = [e for e in events if e.direction == "N"]
     assert north.km_from == north.km_to == 83.7 and "出口" in north.summary
+
+
+# ---------- 006 CR-04：「某出口事故」成為事故事件（R-05）----------
+
+PLACES_CR04 = {
+    "1": {"基隆端": 0.0, "林口": 41.5, "內壢": 57.0, "中壢": 62.4, "高雄端": 374.4},
+    "3": {"基隆端": 0.0, "中投": 205.0, "霧峰": 214.0, "霧峰系統": 220.0, "林邊端": 431.0},
+}
+
+
+def test_cr04_1_exit_accident_becomes_point_event():
+    """CR-04-1：國 1 南向「交通事故 內壢出口事故請小心駕駛」→ 單點事故事件，里程＝內壢，摘要含「出口」。"""
+    b = board("1", "S", 52.0)
+    (ev,), messages = _status((b, "交通事故 內壢出口事故請小心駕駛"), places=PLACES_CR04)
+    assert (ev.category, ev.highway, ev.direction) == ("accident", "1", "S")
+    assert ev.km_from == ev.km_to == 57.0
+    assert "出口" in ev.summary
+    assert [s.board_id for s in ev.sources] == [b.id]
+    assert [m.event_id for m in messages] == [ev.id]  # 不再是其他看板訊息
+
+
+def test_cr04_2_highway_3_exit_accident_direction_from_text():
+    """CR-04-2：國 3 看板「國3 北向霧峰出口外線事故」→ 國 3 北向事故事件，里程＝霧峰。"""
+    (ev,), _ = _status((board("3", "N", 218.0), "國3 北向霧峰出口外線事故"), places=PLACES_CR04)
+    assert (ev.category, ev.highway, ev.direction) == ("accident", "3", "N")
+    assert ev.km_from == ev.km_to == 214.0
+
+
+def test_cr04_3_same_exit_accident_on_multiple_boards_merges():
+    """CR-04-3：同方向同層別多塊看板 → 1 件，sources 列各看板（002 R-03～R-05）。"""
+    b1, b2 = board("1", "S", 50.0, bid="a"), board("1", "S", 53.0, bid="b")
+    (ev,), _ = _status((b1, "交通事故 內壢出口事故請小心駕駛"), (b2, "內壢出口事故"), places=PLACES_CR04)
+    assert ev.category == "accident"
+    assert [s.board_id for s in ev.sources] == ["a", "b"]
+
+
+def test_cr04_4_former_counter_example_becomes_accident_event():
+    """CR-04-4：推翻 004 CR-01-6 反例「圓山出口 事故 壅塞」（類別為事故）→ 圓山出口事故事件（DEC-5）。"""
+    (ev,), _ = _status((board("1", "N", 30.0), "圓山出口 事故 壅塞"))
+    assert ev.category == "accident"
+    assert ev.km_from == ev.km_to == PLACES["1"]["圓山"]
+
+
+@pytest.mark.parametrize("text", [
+    "三重出入口事故",  # 出入口
+    "三重北入口事故",  # 入口
+    "圓山出口故障車",  # 障礙
+    "事故使用1968App通報",  # 未命中出口
+    "擺放故障標誌 遠離二次事故",  # 未命中出口
+    "封閉圓山北向出口",  # 施工
+    "圓山出口故障車 請擺放故障標誌遠離二次事故",  # CR-04-7：「事故」只出現在「二次事故」（DEC-10）
+])
+def test_cr04_5_and_7_counter_examples_stay_other_messages(text):
+    events, messages = _status((board("1", "N", 30.0), text))
+    assert events == []
+    assert [(m.text, m.event_id) for m in messages] == [(text, None)]
+
+
+def test_cr04_6_exit_congestion_unchanged():
+    """CR-04-6：004 CR-01 出口壅塞情境維持基準（上方 test_cr01_* 全數維持通過）；此處補驗出口壅塞與事故不合併。"""
+    b = board("1", "S", 52.0)
+    events, _ = _status((b, "內壢出口壅塞"), (b, "內壢出口事故"), places=PLACES_CR04)
+    assert sorted(e.category for e in events) == ["accident", "congestion"]
+    assert all(e.km_from == e.km_to == 57.0 for e in events)
+
+
+def test_cr04_8_type_label_counts_for_accident_word():
+    """CR-04-8：字首標籤「交通事故」計入 R-05 (c) → 「交通事故 圓山出口故障車請小心」成為圓山出口事故事件。"""
+    (ev,), _ = _status((board("1", "N", 30.0), "交通事故 圓山出口故障車請小心"))
+    assert ev.category == "accident"
+    assert ev.km_from == ev.km_to == PLACES["1"]["圓山"]
 
 
 # ---------- Source ----------
@@ -626,3 +697,87 @@ def test_005_cr01_1_live_two_boards_not_event():
     assert events == []
     assert sorted((m.board_id, m.event_id) for m in messages) == [
         ("CMS-N1-S-18.250-M", None), ("CMS-N1-S-22.550-M", None)]
+
+
+# ---------- 006 CR-02：無 K 區間後接車道詞（R-02）----------
+
+def test_006_cr02_1_surface_board_range_without_k_merges():
+    """CR-02-1（RPT-1）：非高架看板「32至34內2線施工」判 32–34，依 D-5 j 為平面，與「平面32-34K…」合併。"""
+    events, messages = build_status(msgs(
+        (board("1", "S", 23.6, bid="s1"), "32至34內2線施工"),
+        (board("1", "S", 20.0, bid="s2"), "平面32-34K內2 線施工"),
+        ranges=ELEVATED), PLACES)
+    (ev,) = events
+    assert (ev.category, ev.level, ev.km_from, ev.km_to) == ("work", "surface", 32.0, 34.0)
+    assert len(ev.sources) == 2
+    assert all(m.event_id == ev.id for m in messages)
+
+
+def test_006_cr02_7_elevated_board_becomes_separate_elevated_event():
+    """CR-02-7（RPT-1、DEC-9）：高架看板未寫層別 → 推定高架，與平面事件分開成 2 件。"""
+    events, _ = build_status(msgs(
+        (board("1", "S", 23.6, elevated=True, bid="CMS-N1-S-23.600-M"), "32至34內2線施工"),
+        (board("1", "S", 20.0, bid="s2"), "平面32-34K內2 線施工"),
+        ranges=ELEVATED), PLACES)
+    assert sorted((e.level, e.km_from, e.km_to, len(e.sources)) for e in events) == [
+        ("elevated", 32.0, 34.0, 1), ("surface", 32.0, 34.0, 1)]
+
+
+# ---------- 006 CR-03：層別判定（R-03、R-04）----------
+
+def test_006_cr03_1_detour_sentence_surface_merges_with_surface_event():
+    """CR-03-1（RPT-1、DEC-3）：高架看板「平面…改走高架」判平面，與南向平面 67K 訊息合併為 1 件。"""
+    events, messages = build_status(msgs(
+        (board("1", "S", 60.0, elevated=True, bid="h1"), "平面67-69K外線 施工壅塞改走高架"),
+        (board("1", "S", 62.0, bid="s1"), "(國1)南向平面67k 施工壅塞 請改道"),
+        ranges=ELEVATED), PLACES)
+    (ev,) = events
+    assert (ev.category, ev.level, ev.direction, ev.km_from, ev.km_to) == ("congestion", "surface", "S", 67.0, 69.0)
+    assert len(ev.sources) == 2
+    assert ev.summary == "外線改走高架"  # CR-03-2
+    assert all(m.event_id == ev.id for m in messages)
+
+
+def test_006_cr03_5_elevated_board_outside_elevated_range_not_elevated():
+    """CR-03-5（RPT-1、DEC-4）：高架看板「11至8壅塞」與高架段（正式站 12.1–70.5K）不重疊 → 層別 None，
+    與「國1 北向11-8K…」合併為 1 件。"""
+    ranges = ((12.1, 70.5),)
+    m = make_message(board("1", "N", 14.5, elevated=True), "11至8壅塞", None, PLACES, ranges)
+    assert m is not None and m.where is not None
+    assert (m.where.level, m.where.level_source) == (None, "none")
+    (ev,) = build_events(msgs(
+        (board("1", "N", 14.5, elevated=True), "11至8壅塞"),
+        (board("1", "N", 16.0), "國1 北向11-8K壅塞車速40以下"),
+        ranges=ranges), PLACES)
+    assert (ev.level, ev.direction, ev.km_from, ev.km_to, len(ev.sources)) == (None, "N", 11.0, 8.0, 2)
+
+
+def test_006_cr03_6_elevated_board_overlapping_range_stays_elevated():
+    """CR-03-6（DEC-4）：旗標推定的高架不被 D-5 j 推成平面。"""
+    m = make_message(board("1", "S", 18.0, elevated=True), "20-25K壅塞", None, PLACES, ELEVATED)
+    assert m is not None and m.where is not None
+    assert (m.where.level, m.where.level_source) == ("elevated", "board")
+    (ev,) = build_events([m], PLACES)
+    assert ev.level == "elevated"
+
+
+def test_006_cr03_6_prefixed_text_on_elevated_board_not_flagged():
+    """原文寫了道路（「國1 …」）不套看板旗標，依 D-5 j 判平面（原 interpret 的「無國道前綴」條件）。"""
+    m = make_message(board("1", "S", 18.0, elevated=True), "國1 20-25K壅塞", None, PLACES, ELEVATED)
+    assert m is not None and m.where is not None
+    assert (m.where.level, m.where.level_source) == ("surface", "none")
+
+
+def test_006_cr03_8_elevated_board_without_ranges_keeps_baseline():
+    """CR-03-8（DEC-4）：沒有高架段資料時沿用基準（推定高架），高架段外的里程亦同。"""
+    for text in ("20-25K壅塞", "11至8壅塞"):
+        m = make_message(board("1", "N", 14.5, elevated=True), text, None, PLACES, ())
+        assert m is not None and m.where is not None
+        assert (m.where.level, m.where.level_source) == ("elevated", "board")
+
+
+def test_006_cr03_board_flag_other_highways_unchanged():
+    """國 1 以外的國道沒有高架段，看板高架旗標規則不受影響（Edge Case）。"""
+    m = make_message(board("3", "S", 26.0, elevated=True), "前方30K 事故", None, PLACES, ELEVATED)
+    assert m is not None and m.where is not None
+    assert m.where.level == "elevated"

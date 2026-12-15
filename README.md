@@ -10,6 +10,104 @@
 | 應用類型 | 前端網頁應用＋對外 API（同一 GCP Cloud Run 服務）|
 | 憲章基線 | chengfulin/sdd-baseline v5.7.0@fb34a5a |
 
+## 架構
+
+- **前端**：Vue 3＋Vite＋TypeScript SPA（`frontend/`），以交流道、里程或定位查詢，並顯示事件卡、縱向里程示意與語音播報。
+- **後端**：FastAPI（`backend/`），向 TDX 取數，判讀成事件後提供 `/api/v1`：
+
+  | 路徑 | 用途 |
+  |---|---|
+  | `GET /api/v1/highways` | 國道與交流道主資料 |
+  | `GET /api/v1/highways/{highway}/status` | 國道（兩個方向）的事件與其他看板訊息 |
+  | `GET /api/v1/geometry` | 國道折線 |
+  | `GET /api/v1/health` | 健康檢查與上游快取狀態 |
+
+- **部署**：前後端打包成單一映像，部署為一個 Cloud Run 服務，見下方「部署」。
+- 分層：`transport`（HTTP）→ `application`（快取與服務）→ `domain`（純判讀邏輯）← `infrastructure`（TDX client、adapter）。
+
+## 資料來源（TDX，高速公路局）
+
+Base URL `https://tdx.transportdata.tw/api/basic`，以 OIDC client credentials 取 token（`TDX_CLIENT_ID`／`TDX_CLIENT_SECRET`）。
+
+| 資料集 | 路徑 | 快取 |
+|---|---|---|
+| CMS 即時訊息 | `/v2/Road/Traffic/Live/CMS/Freeway` | `LIVE_TTL_SEC`（預設 60 秒） |
+| CMS 看板靜態資料 | `/v2/Road/Traffic/CMS/Freeway` | `STATIC_TTL_SEC`（預設 1 天） |
+| 路段（交流道里程） | `/v2/Road/Traffic/Section/Freeway` | 同上 |
+| VD 靜態資料（折線錨點） | `/v2/Road/Traffic/VD/Freeway` | 同上 |
+
+使用時要注意的資料特性：
+- 每則訊息是 `{Text, Type, Priority}`。
+- **事件的類別、里程、方向、層別都要從 `Text` 判讀**。高公局實際只使用 `Type` 1（旅行時間）、6（政令宣導，約 4% 是實際路況）、7（其他未定義，涵蓋全部路況）。swagger 雖然定義了 2 壅塞、3 事故、4 施工，但一整天的資料都沒出現過。因此 `Type` 只用來判定旅行時間（[分析](specs/006-requirement-refinement/evidence/2026-12-14-tdx-history-type-analysis.md)、006 DEC-11）。
+- `Image` 欄位為空。圖形看板的圖示以「名稱(圖)」寫在原文開頭，例如「交通事故(圖)」「施工維護(圖)」「國1(圖)」。
+- 歷史資料：`https://tdx.transportdata.tw/api/historical/v2/Historical/Road/Traffic/Live/CMS/Freeway?Dates=yyyy-MM-dd&$format=JSONL`。
+  - 可查 2021-07 至前一天，每天 08:00 更新，一次最多 7 天；一天約 260 MB、72 萬筆（約每 2 分鐘一個快照）。
+  - TDX 有限流，連續請求會回 429，Meta 查詢也計入。請用下方「工具」的 `tdx_history.py`，它已內建請求間隔與重試。
+
+## 看板訊息判讀
+
+一則看板原文經過以下步驟成為事件卡（`backend/app/domain/`）：
+
+```
+norm_text → classify → interpret → make_message → is_event_candidate → build_status → summarize
+整理空白    類別        國道/方向/   看板高架旗標、   能否成為事件      合併、編 id     摘要
+                       層別/里程    平面推定
+```
+
+- **類別**（`classify.py`）：事故 → 障礙 → 壅塞 → 施工 → 天候 → 宣導。旅行時間另外判定。
+- **里程**（`interpret.py`）：依序認「n-nK」區間、無 K 但後接壅塞或車道詞的區間、單點「nK」、地名（甲至乙、某出口）。日期與時段（「15-17日」「22-6時」）不算里程。
+- **層別**：國 1 汐止–楊梅有平面與高架兩層，判定順序如下：
+  1. 原文寫的層別，取先出現者；「改走高架／平面」是改道建議，不算層別。
+  2. 原文沒寫時，看板若是高架看板，事件里程要與高架段重疊才判高架。
+  3. 其餘與高架段重疊的國 1 事件推定為平面。
+- **只寫出口、沒有里程的訊息**：「某出口壅塞」「某出口事故」以交流道里程成為事件；「出入口」「入口」，以及「遠離二次事故」這類宣導句不算。
+- **合併**：同類別、國道、方向、層別且里程相鄰的事件合併為一件；事件 id 由這些欄位與路段算出，所以層別改變時 id 也會變。
+- **摘要**：移除開頭的圖示標籤、國道、層別、方向、里程、類別詞與行車提醒，保留其餘描述，也就是播報文字。
+- **已知限制與待辦**（細節見各 feature 的 spec 決策紀錄）：
+  - 夜間出口封閉預告不成事件；
+  - 高架道路出口（環北、堤頂）不在地名表；
+  - 合併後摘要只留一則描述；
+  - 「其它事件(圖)」前綴會殘留在摘要；
+  - 「某服務區出口」會以交流道里程成為事件。
+
+## 本機開發與測試
+
+```bash
+cp .env.example .env                                    # 填 TDX 金鑰；離線開發改 TDX_MODE=fixture
+cd backend && uv sync && uv run --env-file ../.env uvicorn app.main:app --port 8080
+cd frontend && npm ci && npm run dev                    # Vite 開發伺服器，/api 代理到 :8080
+```
+
+| 範圍 | 指令 |
+|---|---|
+| 後端單元／整合／契約／差分測試 | `cd backend && uv run pytest` |
+| 後端 lint | `cd backend && uv run ruff check .` |
+| 差分測試（與舊 `freeway_cms.py` 比對，含 hypothesis） | 設 `LEGACY_FREEWAY_CMS_PATH` 後跑 `uv run pytest tests/differential` |
+| 前端單元測試／型別／lint | `cd frontend && npm run test`、`npm run typecheck`、`npm run lint` |
+| E2E（Playwright） | `cd frontend && npm run e2e` |
+
+## 工具（`backend/tools/`，於 `backend/` 執行）
+
+| 工具 | 用途 |
+|---|---|
+| `tdx_history.py fetch <日期>` | 取 TDX 一整天的歷史 CMS 即時資料，以及當下的靜態資料，存到 `backend/.tdx-history/`（不入版控）。需 TDX 金鑰；檔案已存在就不重取（`--force` 才重取），請求間隔 ≥ 5 秒，遇 429 等待後重試 |
+| `tdx_history.py check <日期>` | 用整天資料逐快照跑正式判讀流程，檢查摘要殘留、無 K 區間、層別、出口事故，並列出 Type 與分類的對照。不需金鑰。可用來在部署前後驗證判讀修正 |
+| `tdx_smoke.py` | TDX 四個端點的冒煙測試；會截取小樣本，寫入 `backend/tests/fixtures/tdx_samples/` |
+| `snapshot_api_fixtures.py [--check]` | 以 Prototype fixture 產生或比對前端測試用的 API 快照 |
+
+## 規格與版本
+
+以 spec-kit 進行規格驅動開發（SDD）。規格在 `specs/`；版本發布後的修正，記錄在以該版本為基準的「需求釐清與修正」feature。
+
+| feature | 內容 | 發布版本 |
+|---|---|---|
+| `001-freeway-road-status` | 主功能：查詢、判讀、事件卡、播報、收藏 | 0.1.0 |
+| `002-requirement-refinement` | 0.1.0 之後的修正（合併鍵、事件 id、多段里程等） | 0.2.0 |
+| `003-vertical-mileage-v7` | 需求來源升版 v7：縱向里程示意 | 0.3.0 |
+| `004-requirement-refinement` | 0.2.0 之後的修正（出口壅塞成事件、空括號等） | 0.3.0 |
+| `005-requirement-refinement` | 0.3.0 之後的修正（撤回別名施工定位） | 0.3.1 |
+| `006-requirement-refinement` | 0.3.1 之後的修正：摘要標籤、無 K 區間、層別、出口事故 | 未發布（PR #7） |
+
 ## 部署（Cloud Run）
 
 前端 production build 與 FastAPI 打包成單一映像（根目錄 `Dockerfile`），以單一 Cloud Run 服務提供網頁與 `/api/v1`。

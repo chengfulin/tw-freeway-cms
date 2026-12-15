@@ -3,10 +3,16 @@
 與舊檔的差異（spec 偏離 D-5、D-6）：
 - 五類皆判讀位置，天候判得出里程者成為事件（D-5 c）。
 - 成為事件須：category ∈ 五類 ∧ where.highway＝看板所在國道 ∧ km_from 非 None ∧ ¬other_highway（D-5 e）
-  ∧ (¬place_only（D-5 d）∨ 004 R-01：壅塞類、命中單一「出口」（place_kind＝exit）且正規化後文字含「壅塞」)。
+  ∧ (¬place_only（D-5 d）∨ 出口事件：命中單一「出口」（place_kind＝exit）且
+  〔004 R-01：壅塞類且全文含「壅塞」〕或〔006 R-05：事故類且去除「二次事故」後全文仍含「事故」〕)。
+  全文為 msg.text（含字首類型標籤，如「交通事故」「交通壅塞」）。
 - 其他看板訊息只出五類且非別條國道；旅行時間與宣導不出（D-6）。
-- D-5 j：國 1 看板訊息未寫層別（判讀 level 為 None）、事件里程區間與高架段（elevatedRanges）重疊者判為平面。
-  不看看板本身是否高架：同一則「國1…」訊息在平面與高架看板上判讀結果相同，不因合併鍵含 level 而拆成兩筆。
+- 006 R-04：看板靜態高架旗標推定（原文未寫層別、未寫道路、看板為高架 → 高架）由 make_message 套用：
+  國 1 看板且有高架段（elevatedRanges）時，事件里程區間須與高架段重疊才套用，不重疊者層別為 None；
+  沒有高架段資料或非國 1 看板沿用舊檔（推定高架）。層別來源記於 Where.level_source。
+- D-5 j：國 1 看板訊息層別來源為「無」（原文未寫層別、也未經看板旗標推定）、事件里程區間與高架段重疊者判為平面。
+  旗標推定的高架不改成平面（006 R-04）。同一則「國1…」訊息（寫了道路，不套旗標）在平面與高架看板上判讀結果相同，
+  不因合併鍵含 level 而拆成兩筆。
 - D-5 k：事件 km_from／km_to 依行進方向排序（北／西向遞減，南／東向與方向不明（雙向）遞增；data-model）。
 - 002 CR-03：同類型、同國道、同方向、同層別且涵蓋同一交流道區間（places.sections_of）的訊息合併為一筆，
   單點事件也參與（舊檔單點不併入範圍事件）；範圍重疊（舊檔規則）仍合併。事件 id 以下游端交流道區間為錨點，
@@ -45,30 +51,54 @@ def make_message(board: Board, raw_text: str | None, type_: str | None,
                  elevated_ranges: Sequence[tuple[float, float]] = ()) -> BoardMessage | None:
     """一則看板原文 → BoardMessage；正規化後為空字串時回 None。五類訊息附判讀位置（D-5 c）。
 
-    elevated_ranges 為國 1 高架段里程範圍（polylines.elevated_ranges）；給定時套用 D-5 j 平面推定。
+    elevated_ranges 為國 1 高架段里程範圍（polylines.elevated_ranges）；給定時套用 006 R-04 的高架段重疊條件
+    與 D-5 j 平面推定。看板旗標推定先於平面推定（apply_board_level → infer_surface）。
     """
     text = norm_text(raw_text)
     if not text:
         return None
     category = classify(text, type_)
     where = interpret(text, board, places) if category in EVENT_CATEGORIES else None
-    if where is not None and infer_surface(board, where, elevated_ranges):
-        where = dataclasses.replace(where, level="surface")
+    if where is not None:
+        where = apply_board_level(board, where, elevated_ranges)
+        if infer_surface(board, where, elevated_ranges):
+            where = dataclasses.replace(where, level="surface")
     return BoardMessage(board=board, text=text, category=category, where=where)
 
 
-def infer_surface(board: Board, where: Where, elevated_ranges: Sequence[tuple[float, float]]) -> bool:
-    """D-5 j：國 1 看板、判讀為國 1、原文未寫層別、里程區間與任一高架段重疊（端點含入）→ 平面。
-
-    「原文未寫層別」＝ interpret 判得 level 為 None（高架看板無國道前綴者已判為高架，不在此列）。
-    不看看板是否高架，避免同一則訊息在平面／高架看板上判讀不同而拆成兩筆事件。
-    """
-    if board.highway != "1" or where.highway != "1" or where.level is not None:
-        return False
+def _overlaps(where: Where, elevated_ranges: Sequence[tuple[float, float]]) -> bool:
+    """里程區間與任一高架段重疊（端點含入）；里程判不出為 False。"""
     if where.km_from is None or where.km_to is None:
         return False
     lo, hi = sorted((where.km_from, where.km_to))
     return any(lo <= r_hi and hi >= r_lo for r_lo, r_hi in elevated_ranges)
+
+
+def apply_board_level(board: Board, where: Where, elevated_ranges: Sequence[tuple[float, float]]) -> Where:
+    """006 R-04：看板靜態高架旗標推定（移植舊 interpret 的「高架看板、無國道前綴 → 高架」）。
+
+    原文未寫層別（level_source＝none）、未寫道路、看板為高架時（無前綴即以看板國道為準，
+    沿用舊檔 same_road 在方向不符覆寫 highway 前判定）：
+    國 1 看板且有高架段資料、里程判得出 → 與高架段重疊才判高架，不重疊層別維持 None；
+    其餘（沒有高架段資料、非國 1、里程判不出）沿用舊檔推定高架。套用者層別來源記為 board。
+    """
+    if where.level_source != "none" or where.road_in_text or not board.elevated:
+        return where
+    if board.highway == "1" and elevated_ranges and where.km_from is not None \
+            and not _overlaps(where, elevated_ranges):
+        return where
+    return dataclasses.replace(where, level="elevated", level_source="board")
+
+
+def infer_surface(board: Board, where: Where, elevated_ranges: Sequence[tuple[float, float]]) -> bool:
+    """D-5 j：國 1 看板、判讀為國 1、層別來源為「無」、里程區間與任一高架段重疊（端點含入）→ 平面。
+
+    層別來源為「無」＝原文未寫層別、也未經看板旗標推定（006 R-04：旗標推定的高架不改成平面）。
+    寫了道路的訊息不套旗標，故不看看板是否高架，同一則「國1…」訊息在平面／高架看板上判讀相同、不拆成兩筆事件。
+    """
+    if board.highway != "1" or where.highway != "1" or where.level_source != "none" or where.level is not None:
+        return False
+    return _overlaps(where, elevated_ranges)
 
 
 def travel_order(direction: str | None, lo: float, hi: float) -> tuple[float, float]:
@@ -77,13 +107,19 @@ def travel_order(direction: str | None, lo: float, hi: float) -> tuple[float, fl
     return (hi, lo) if direction in DEC_DIR.values() else (lo, hi)
 
 
-def is_exit_congestion(msg: BoardMessage) -> bool:
-    """004 R-01：壅塞類、只命中單一交流道的「出口」、全文含「壅塞」→ 單一出入口仍成事件（「某出口壅塞」）。"""
+def is_exit_event(msg: BoardMessage) -> bool:
+    """只命中單一交流道的「出口」仍成事件（單點）：
+    004 R-01：壅塞類且全文含「壅塞」（「某出口壅塞」）；
+    006 R-05：事故類且去除「二次事故」後全文仍含「事故」（「某出口事故」；DEC-10 排除「遠離二次事故」宣導句）。
+    全文為 msg.text，字首類型標籤「交通事故」「交通壅塞」計入（視同 TDX 已標該類型）。"""
     w = msg.where
-    return (
-        msg.category == "congestion" and w is not None and w.place_only and w.place_kind == "exit"
-        and "壅塞" in msg.text
-    )
+    if w is None or not w.place_only or w.place_kind != "exit":
+        return False
+    if msg.category == "congestion":
+        return "壅塞" in msg.text
+    if msg.category == "accident":
+        return "事故" in msg.text.replace("二次事故", "")
+    return False
 
 
 def is_event_candidate(msg: BoardMessage) -> bool:
@@ -94,7 +130,7 @@ def is_event_candidate(msg: BoardMessage) -> bool:
         and w.highway == msg.board.highway
         and w.km_from is not None
         and w.km_to is not None
-        and (not w.place_only or is_exit_congestion(msg))
+        and (not w.place_only or is_exit_event(msg))
         and not w.other_highway
     )
 

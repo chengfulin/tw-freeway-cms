@@ -14,6 +14,8 @@ Direction = Literal["N", "S", "E", "W"]
 Level = Literal["surface", "elevated"] | None  # 只有國 1 汐止–楊梅段有值（FR-003）
 Category = Literal["accident", "obstacle", "congestion", "work", "weather"]
 PlaceKind = Literal["exit", "entrance", "both"]  # 單一出入口的種類：出口／入口／出入口（004 CR-01）
+# 層別來源（006 CR-03 R-04）：text＝原文寫明、board＝看板靜態高架旗標推定、none＝未判出層別
+LevelSource = Literal["text", "board", "none"]
 MessageCategory = Literal["accident", "obstacle", "congestion", "work", "weather", "travel_time", "advisory"]
 
 HIGHWAYS: tuple[HighwayId, ...] = ("1", "2", "3", "5")
@@ -61,6 +63,8 @@ class Where:
     place_only: bool = False  # 只命中單一出入口（D-5 d）
     place_kind: PlaceKind | None = None  # 只命中單一出入口時的種類；單字「出」「入」為 None（004 R-01）
     other_highway: bool = False  # 內容講別條國道或國道支線（D-5 e）
+    level_source: LevelSource = "none"  # 層別來源（006 R-04）；不出 API
+    road_in_text: bool = False  # 原文寫了道路（國／台／快 N）；看板高架旗標只套用於未寫者（006 R-04）
 
 
 @dataclass(frozen=True, slots=True)

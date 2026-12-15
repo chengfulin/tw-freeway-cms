@@ -1,45 +1,29 @@
 {
   "feature": "002-requirement-refinement",
   "flow": "lite",
-  "flow_note": "精簡流程（使用者 2026-12-13 決定）：spec → sdd-spec-clarifier → 使用者 review → commit；實作後 code review＋驗收；不產 plan／tasks／analyze",
-  "steps": {
-    "specify": {
-      "done": true
+  "baseline": {
+    "feature": "001-freeway-road-status",
+    "ref": "0.1.0",
+    "note": "0.1.0 之後的需求釐清與修正；tag 0.2.0 封口。早於步驟 9 commit 格式，登錄見 c26728d、實作見 PR #2，commit 訊息不含 CR 編號"
+  },
+  "changes": {
+    "CR-01": {
+      "approved": true,
+      "validated": true,
+      "reviewed": true,
+      "committed": true
     },
-    "clarify": {
-      "done": true,
-      "clarifier_rounds": 2,
-      "clarifier_findings": 15,
-      "remediated": 15
+    "CR-02": {
+      "approved": true,
+      "validated": true,
+      "reviewed": true,
+      "committed": true
     },
-    "implement": {
-      "done": true,
-      "changes": {
-        "CR-01": {
-          "implemented": true,
-          "validated": true,
-          "reviewed": true,
-          "committed": true
-        },
-        "CR-02": {
-          "implemented": true,
-          "validated": true,
-          "reviewed": true,
-          "committed": true
-        },
-        "CR-03 R-03..R-06": {
-          "implemented": true,
-          "validated": true,
-          "reviewed": true,
-          "committed": true
-        },
-        "CR-03 R-07": {
-          "implemented": true,
-          "validated": true,
-          "reviewed": true,
-          "committed": true
-        }
-      }
+    "CR-03": {
+      "approved": true,
+      "validated": true,
+      "reviewed": true,
+      "committed": true
     }
   }
 }
