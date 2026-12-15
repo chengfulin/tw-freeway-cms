@@ -36,3 +36,4 @@ Thumbs.db
 # Claude Code 個人本機設定
 .claude/settings.local.json
 .codegraph/
+backend/.tdx-history/
