@@ -25,7 +25,7 @@
 |---|---|---|
 | 001 | `specs/001-freeway-road-status/`（tag 0.4.0） | 結果頁底部註記（FR-016）、首頁與結果頁區塊順序（ui-contracts §S1～§S4） |
 | 003 | `specs/003-vertical-mileage-v7/`（tag 0.4.0） | 結果頁區塊順序（ui-contracts §3.1、§4.1，以 `foot` 結尾）、首頁沿用 001（§5） |
-| REF-1 | TDX 資料授權規章 https://tdx.transportdata.tw/term：使用 TDX 資料須標示資料來源為「交通部運輸資料流通服務平臺」（依 SA-1 轉述；該頁為 SPA，抓取工具未能取得條文原文；只需文字標示經使用者確認，見 DEC-2） | CR-01 |
+| REF-1 | 交通部運輸資料流通服務平臺資料授權利用條款（112 年 10 月 26 日訂頒，https://tdx.transportdata.tw/term）第五點第 2 款：「使用者利用該資料，其於公開發行、公開展示時或加值衍生物上，應以適當方式清楚標示資料來源為「交通部運輸資料流通服務平臺」或其資料來源單位。未盡標示義務者，視為自始未取得該資料之授權」。使用者 2026-12-16 提供頁面 PDF：`specs/007-requirement-refinement/evidence/2026-12-16-tdx-term.pdf` | CR-01 |
 | SA-1 | 使用者 2026-12-16：「根據 TDX 資料授權規章…要補上標示資料來源為『交通部運輸資料流通服務平臺』」 | CR-01 |
 | DEC-n | 本檔「決策紀錄」第 n 項 | 細節規則 |
 
@@ -97,10 +97,11 @@
 
 | 日期 | 範圍 | 結果 |
 |---|---|---|
+| 2026-12-16 | CR-01 驗收與審查 | 驗收 PASS（CR-01-1～6、R-01～R-03、Edge Cases 全過；四畫面於 1440／360px 實測可見、位置正確、無水平捲動，「無法判定方向」狀態以無條件渲染靜態確認；回歸：前端 vitest 683 passed、typecheck、build＋lint（check-dist-secrets、寫死色碼）通過、playwright 全套 369 passed／1 skipped（perf @observe 原設計略過））；審查 APPROVE（0 MUST-FIX；SHOULD-FIX R1 首頁置中依賴樣式注入順序→SourceNote 改 `margin-block: 0`，已修並經 validator 回歸 PASS（244 passed）；R2 其餘定位狀態未逐一斷言，因無條件渲染不補）；越界放行：無（`evidence/2026-12-16-tdx-term.pdf` 為主對話放入的條文證據） |
 
 ## 決策紀錄
 
 | # | 日期 | 議題 | 決定 | 決策者 | 理由與否決的替代方案 |
 |---|---|---|---|---|---|
 | 1 | 2026-12-16 | 來源字樣的位置與元件（CR-01） | 新增獨立 `SourceNote.vue`，不帶 `data-region`；四個畫面各放一個（結果頁在 FootNote 之後，首頁在 `</main>` 之後）；字樣「資料來源：交通部運輸資料流通服務平臺（TDX）」 | 主對話（Fable 同意） | 影響分析：塞進 FootNote 的 `<p>` 會破壞 FR-016 三處逐字斷言；加 `data-region` 或首頁直接放 FootNote，會連帶改約 9 個測試檔與 001／003 ui-contracts 區塊順序；首頁不適合「無訊息不代表一定順暢」一句。「（TDX）」與 README 既有標題一致 |
-| 2 | 2026-12-16 | 規章是否另要求連結或 logo | 只標示文字，不加連結與 logo | 使用者（C3 確認「只需要文字」） | 條文原文未能以抓取工具取得（SPA），由使用者確認。若日後規章要求附連結，會與 check-dist-secrets／no-credentials 的禁止清單衝突，屆時交使用者裁決，不自行放寬清單 |
+| 2 | 2026-12-16 | 規章是否另要求連結或 logo | 只標示文字，不加連結與 logo | 使用者（C3 確認「只需要文字」） | 使用者事後提供條文 PDF（REF-1）：第五點第 2 款只要求「以適當方式清楚標示」，未要求連結或 logo，與本決定一致。若日後規章要求附連結，會與 check-dist-secrets／no-credentials 的禁止清單衝突，屆時交使用者裁決，不自行放寬清單 |

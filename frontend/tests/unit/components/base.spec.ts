@@ -8,6 +8,7 @@ import IconButton from '@/components/IconButton.vue'
 import HintText from '@/components/HintText.vue'
 import Spinner from '@/components/Spinner.vue'
 import FootNote from '@/components/FootNote.vue'
+import SourceNote from '@/components/SourceNote.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
@@ -126,6 +127,17 @@ describe('FootNote (FR-016)', () => {
     const w = mount(FootNote)
     expect(w.text()).toBe('資料僅為看板顯示文字，無訊息不代表一定順暢')
     expect(w.attributes('data-region')).toBe('foot')
+  })
+})
+
+// 007 CR-01（R-01、R-02）：TDX 資料授權規章的來源標示，逐字一致、不帶 data-region、不加連結
+describe('SourceNote (007 CR-01)', () => {
+  it('verbatim text, no data-region, no link', () => {
+    const w = mount(SourceNote)
+    expect(w.text()).toBe('資料來源：交通部運輸資料流通服務平臺（TDX）')
+    expect(w.attributes('data-region')).toBeUndefined()
+    expect(w.find('[data-region]').exists()).toBe(false)
+    expect(w.find('a').exists()).toBe(false)
   })
 })
 

@@ -213,6 +213,15 @@ for (const width of WIDTHS) {
       await expectNoHorizontalScroll(page)
     })
 
+    // 007 CR-01-5：S2 首頁「前方路況」（未定位）加上 <main> 之後的資料來源行，不產生水平捲動
+    test(`S2 ahead home with source note has no horizontal scroll @ ${String(width)}px`, async ({ page }) => {
+      await setFixture(page, {})
+      await page.goto('/ahead')
+      await expect(page.getByRole('button', { name: '開始定位' })).toBeVisible()
+      await expect(page.getByText('資料來源：交通部運輸資料流通服務平臺（TDX）', { exact: true })).toBeVisible()
+      await expectNoHorizontalScroll(page)
+    })
+
     // 003 T076：S3 雙向、全部卡片展開（含來源原文）仍無橫向捲動（SC-005）
     test(`S3 both directions with every card expanded has no horizontal scroll @ ${String(width)}px`, async ({ page }) => {
       await setFixture(page, { storage: { favorites: '1' } })

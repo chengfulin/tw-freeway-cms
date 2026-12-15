@@ -368,6 +368,8 @@ test.describe('route result (S3)', () => {
     await expect(banners(page).getByRole('alert')).toHaveCount(0)
     // v7 AC-P15：底部註記仍在、「收藏」可按
     await expect(page.locator('[data-region="foot"]')).toHaveText('資料僅為看板顯示文字，無訊息不代表一定順暢')
+    // 007 CR-01-3：錯誤從未取得資料狀態仍可見資料來源
+    await expect(page.getByText('資料來源：交通部運輸資料流通服務平臺（TDX）', { exact: true })).toBeVisible()
     await expect(header(page).getByRole('button', { name: '收藏' })).toBeEnabled()
     // 不自動更新
     const before = statusRequests(api)

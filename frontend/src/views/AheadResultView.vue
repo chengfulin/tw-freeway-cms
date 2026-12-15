@@ -37,6 +37,7 @@ import EventCard from '@/components/EventCard.vue'
 import FootNote from '@/components/FootNote.vue'
 import PassedList from '@/components/PassedList.vue'
 import ResultHeader from '@/components/ResultHeader.vue'
+import SourceNote from '@/components/SourceNote.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
 import VerticalMap from '@/components/VerticalMap.vue'
 import VerticalSkeleton from '@/components/VerticalSkeleton.vue'
@@ -395,6 +396,7 @@ function retry(): void {
       </section>
     </div>
     <FootNote />
+    <SourceNote />
   </main>
 </template>
 

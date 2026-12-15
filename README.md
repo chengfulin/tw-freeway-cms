@@ -27,6 +27,8 @@
 
 ## 資料來源（TDX，高速公路局）
 
+資料來源為「交通部運輸資料流通服務平臺（TDX）」；畫面已依 TDX 資料授權規章，於首頁兩個分頁與兩種結果頁底部標示「資料來源：交通部運輸資料流通服務平臺（TDX）」。
+
 Base URL `https://tdx.transportdata.tw/api/basic`，以 OIDC client credentials 取 token（`TDX_CLIENT_ID`／`TDX_CLIENT_SECRET`）。
 
 | 資料集 | 路徑 | 快取 |

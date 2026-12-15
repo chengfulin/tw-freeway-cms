@@ -8,6 +8,7 @@
  * 類別優先序排列改為縱向欄位排序（依上緣里程）。改寫處以「0.2.0 smoke.spec.ts:<行號>」註解標原行號。
  * SC-004 的 @smoke 案例在 scroll-anchor.spec.ts（category filter folds interchanges above the anchor），同樣於
  * webkit／pixel7／iphone14 project 執行。
+ * 007 CR-01（R-01、R-02）：首頁兩個分頁與兩種結果頁皆可見資料來源字樣；結果頁的來源行在 foot 之後（DOM 順序）。
  */
 import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, setFixture, test, useScenario } from './helpers/fixture'
@@ -27,6 +28,33 @@ async function timeToResult(page: Page, action: () => Promise<void>): Promise<nu
   return Date.now() - t0
 }
 
+const SOURCE_TEXT = '資料來源：交通部運輸資料流通服務平臺（TDX）'
+
+/** 007 CR-01：來源行逐字可見（首頁在 <main> 之後）。 */
+async function expectSourceVisible(page: Page): Promise<void> {
+  await expect(page.getByText(SOURCE_TEXT, { exact: true })).toBeVisible()
+}
+
+/** 007 CR-01：首頁來源行位於 <main> 之後。 */
+async function expectSourceAfterMain(page: Page): Promise<void> {
+  await expectSourceVisible(page)
+  const after = await page.getByText(SOURCE_TEXT, { exact: true }).evaluate((el) => {
+    const main = document.querySelector('main')
+    return main !== null && !main.contains(el) && (main.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  })
+  expect(after, 'source note after <main>').toBe(true)
+}
+
+/** 007 CR-01（R-02）：結果頁來源行可見且在 [data-region="foot"] 之後。 */
+async function expectSourceAfterFoot(page: Page): Promise<void> {
+  await expectSourceVisible(page)
+  const after = await page.getByText(SOURCE_TEXT, { exact: true }).evaluate((el) => {
+    const foot = document.querySelector('[data-region="foot"]')
+    return foot !== null && !foot.contains(el) && (foot.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  })
+  expect(after, 'source note after foot').toBe(true)
+}
+
 async function pickIc(page: Page, hw: string, from: string, to: string): Promise<void> {
   await page.getByLabel('國道', { exact: true }).selectOption({ label: hw })
   await page.getByLabel('起點交流道').selectOption({ label: from })
@@ -38,6 +66,8 @@ test.describe('cross-browser smoke @smoke', () => {
     await warm(request, ['1'])
     await setFixture(page, { storage: { favorites: '1' } })
     await page.goto('/')
+    // 007 CR-01-1：首頁「路段查詢」分頁
+    await expectSourceAfterMain(page)
     await pickIc(page, '國道 1 號', '頭份', '新竹')
     await expect(page.locator('[data-region="ic-form"]')).toContainText('方向：北向')
     const ms = await timeToResult(page, () => page.getByRole('button', { name: '查詢', exact: true }).click())
@@ -46,6 +76,8 @@ test.describe('cross-browser smoke @smoke', () => {
     // 0.2.0 smoke.spec.ts:41 → v7 示意內事件卡
     await expect(page.locator('[data-region="vertical-map"] article.ev')).toHaveCount(3)
     await expect(page.locator('[data-region="foot"]')).toBeVisible()
+    // 007 CR-01-3：路段結果頁
+    await expectSourceAfterFoot(page)
   })
 
   test('US4 km query 國 5 南向 15–30K within 2 s', async ({ page, request }) => {
@@ -70,6 +102,8 @@ test.describe('cross-browser smoke @smoke', () => {
     await setFixture(page, { geolocation: { scenario: 'A', steps: [{ kind: 'along', scenario: 'A', dkm: 0, heading: true }] } })
     await warm(request, ['3'])
     await page.goto('/ahead')
+    // 007 CR-01-2：首頁「前方路況」分頁（未定位）
+    await expectSourceAfterMain(page)
     const ms = await timeToResult(page, () => page.getByRole('button', { name: '開始定位' }).click())
     // 含首次載入國道折線；仍以 SC-002 上限作為冒煙門檻
     expect(ms, 'start locating → result (ms)').toBeLessThanOrEqual(LIMIT_MS)
@@ -78,6 +112,8 @@ test.describe('cross-browser smoke @smoke', () => {
     // 0.2.0 smoke.spec.ts:70 → v7 示意內事件卡
     await expect(page.locator('[data-region="vertical-map"] article.ev .dist')).toHaveText(['前方 0.8 公里'])
     await expect(page.locator('[data-region="ahead-beyond"] article .ev-cat')).toHaveText('壅塞')
+    // 007 CR-01-4：前方結果頁
+    await expectSourceAfterFoot(page)
   })
 
   test('US7 save favorite then re-query from home within 2 s', async ({ page, request }) => {
