@@ -13,8 +13,12 @@ import re
 from app.domain.models import DEC_DIR, INC_DIR, ZH_DIR, Board, Direction, Level, PlaceKind, Where
 
 RE_ROAD = re.compile(r"(國|台|快)\s*(\d+)\s*(甲|乙)?")
+# 車道詞（006 CR-02 R-02）：無 K 區間後接者判為里程；summarize 範圍移除規則共用此常數
+LANE_WORD = r"(?:[內中外]\d?\s*線|[內外]?路肩|\d+車道)"
+# 第二個數字後 (?!\d)：防「1-23車道」回溯成「1-2」＋「3車道」（006 CR-02-6）
 RE_RANGE = re.compile(
-    r"(?<![\d.])(\d+(?:\.\d+)?)\s*(?:-|~|至)\s*(\d+(?:\.\d+)?)\s*(?:[Kk](?![Mm])|(?=\s*(?:多處)?壅塞))"
+    r"(?<![\d.])(\d+(?:\.\d+)?)\s*(?:-|~|至)\s*(\d+(?:\.\d+)?)(?!\d)"
+    rf"\s*(?:[Kk](?![Mm])|(?=\s*(?:(?:多處)?壅塞|{LANE_WORD})))"
 )
 RE_POINT = re.compile(r"(?<![\d.\-~至])(\d+(?:\.\d+)?)\s*[Kk](?![Mm])")
 _RE_DIR = re.compile(r"([南北東西])[向上下]")

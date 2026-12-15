@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import re
 
+from app.domain.interpret import LANE_WORD
+
 # 類別詞（FR-004 類別名稱）；「封閉」保留為描述（「外側車道封閉」）
 CATEGORY_WORDS: tuple[str, ...] = ("事故", "障礙", "壅塞", "施工", "管制", "天候")
 
@@ -22,7 +24,7 @@ _REMOVE = re.compile(
         r"(?:汐五|五楊)?高架|平面",  # 層別
         r"[南北東西][向上下]|雙向",  # 方向
         rf"{_NUM}\s*(?:[-~至]\s*{_NUM}\s*)?[Kk](?![Mm])",  # 里程（單點／範圍）
-        rf"{_NUM}\s*[-~至]\s*{_NUM}(?=\s*(?:多處)?壅塞)",  # 範圍無 K、接壅塞
+        rf"{_NUM}\s*[-~至]\s*{_NUM}(?!\d)(?=\s*(?:(?:多處)?壅塞|{LANE_WORD}))",  # 範圍無 K、接壅塞或車道詞（006 CR-02）
         *CATEGORY_WORDS,
         r"注意|減速慢行|請減速|前方",  # 行車提醒與位置贅詞
     ])

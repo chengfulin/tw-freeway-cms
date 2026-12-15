@@ -232,3 +232,43 @@ def test_interpret_properties(text, b):
         assert w.level in ("surface", "elevated")
     if w.km_from is None:
         assert w.km_to is None
+
+
+# ---------- 006 CR-02：無 K 區間後接車道詞（R-02）----------
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("69至65外2線施工", (69.0, 65.0)),  # CR-02-2
+        ("25至23外線施工", (25.0, 23.0)),  # CR-02-2
+        ("10-12內線施工", (10.0, 12.0)),  # CR-02-3
+        ("10-12內2 線施工", (10.0, 12.0)),  # CR-02-3 數字與「線」間有空白
+        ("10~12 外路肩施工", (10.0, 12.0)),  # CR-02-3
+        ("10至12 2車道封閉", (10.0, 12.0)),  # CR-02-3
+        ("10-12路肩施工", (10.0, 12.0)),  # R-02「路肩」
+        ("10-12中線施工", (10.0, 12.0)),  # R-02「中」線
+    ],
+)
+def test_006_cr02_range_without_k_before_lane_word(text, expected):
+    w = where(text, board("3", "N", 70.0))
+    assert (w.km_from, w.km_to) == expected
+
+
+def test_006_cr02_4_date_and_time_ranges_not_mileage():
+    w = where("15-17日23-6時封(國3)南向中和至土城", board("3", "S", 30.0))
+    assert w.place == "中和至土城"  # 維持基準：甲至乙，不取 15-17、23-6
+    assert (w.km_from, w.km_to) == (35.8, 42.8)
+    for text in ("15日22-6 封幼獅北向出口", "22-6施工", "32至34 請小心"):
+        w = where(text, board("3", "N", 70.0))
+        assert w.km_from is None and w.km_to is None, text
+
+
+@pytest.mark.parametrize("text", ["1-23車道封閉", "2-13車道"])
+def test_006_cr02_6_no_backtracking_into_lane_count(text):
+    w = where(text, board("3", "N", 70.0))
+    assert w.km_from is None  # 不得回溯成「1-2」＋「3車道」
+
+
+def test_006_cr02_6_k_range_kept():
+    w = where("18-22K", board("3", "N", 70.0))
+    assert (w.km_from, w.km_to) == (18.0, 22.0)

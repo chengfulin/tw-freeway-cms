@@ -177,6 +177,7 @@ TDX 看板原文常以類型標籤開頭（「交通壅塞 …」「交通事故
 | 日期 | 範圍 | 結果 |
 |---|---|---|
 | 2026-12-15 | CR-01 驗收與審查 | 驗收 PASS（CR-01-1～6 全過；回歸：後端 491 passed／1 skipped（差分 hypothesis 未設 `LEGACY_FREEWAY_CMS_PATH` 略過）、Prototype fixture 端對端通過、ruff 通過、前端 682 passed）；審查 APPROVE（0 MUST-FIX、0 SHOULD-FIX）；越界放行：無 |
+| 2026-12-15 | CR-02 驗收與審查 | 驗收 PASS（CR-02-1～7 全過；回歸：後端 510 passed／1 skipped，另設 `LEGACY_FREEWAY_CMS_PATH` 跑差分含 hypothesis 24 passed、無新偏離；Prototype fixture 端對端通過、ruff 通過、前端 682 passed）；審查 APPROVE（0 MUST-FIX、0 SHOULD-FIX）；依驗收建議收緊 CR-02-4 測試斷言（km 須為 None、甲至乙 35.8–42.8）；越界放行：無 |
 
 ## 決策紀錄
 

@@ -626,3 +626,27 @@ def test_005_cr01_1_live_two_boards_not_event():
     assert events == []
     assert sorted((m.board_id, m.event_id) for m in messages) == [
         ("CMS-N1-S-18.250-M", None), ("CMS-N1-S-22.550-M", None)]
+
+
+# ---------- 006 CR-02：無 K 區間後接車道詞（R-02）----------
+
+def test_006_cr02_1_surface_board_range_without_k_merges():
+    """CR-02-1（RPT-1）：非高架看板「32至34內2線施工」判 32–34，依 D-5 j 為平面，與「平面32-34K…」合併。"""
+    events, messages = build_status(msgs(
+        (board("1", "S", 23.6, bid="s1"), "32至34內2線施工"),
+        (board("1", "S", 20.0, bid="s2"), "平面32-34K內2 線施工"),
+        ranges=ELEVATED), PLACES)
+    (ev,) = events
+    assert (ev.category, ev.level, ev.km_from, ev.km_to) == ("work", "surface", 32.0, 34.0)
+    assert len(ev.sources) == 2
+    assert all(m.event_id == ev.id for m in messages)
+
+
+def test_006_cr02_7_elevated_board_becomes_separate_elevated_event():
+    """CR-02-7（RPT-1、DEC-9）：高架看板未寫層別 → 推定高架，與平面事件分開成 2 件。"""
+    events, _ = build_status(msgs(
+        (board("1", "S", 23.6, elevated=True, bid="CMS-N1-S-23.600-M"), "32至34內2線施工"),
+        (board("1", "S", 20.0, bid="s2"), "平面32-34K內2 線施工"),
+        ranges=ELEVATED), PLACES)
+    assert sorted((e.level, e.km_from, e.km_to, len(e.sources)) for e in events) == [
+        ("elevated", 32.0, 34.0, 1), ("surface", 32.0, 34.0, 1)]

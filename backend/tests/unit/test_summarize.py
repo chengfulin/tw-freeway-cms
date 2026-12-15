@@ -129,3 +129,18 @@ def test_006_cr01_type_label_prefix_removed(text, expected):
 )
 def test_006_cr01_6_label_not_at_start_or_without_space_unchanged(text, expected):
     assert summarize(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("32至34內2線施工", "內 2 線"),  # CR-02-5
+        ("平面32-34K內2 線施工", "內 2 線"),  # CR-02-1 另一面看板
+        ("10~12 外路肩施工", "外路肩"),
+        ("10至12 2車道封閉", "2 車道封閉"),
+        ("1-23車道封閉", "1-23 車道封閉"),  # CR-02-6 不回溯，區間不移除
+    ],
+)
+def test_006_cr02_5_range_before_lane_word_removed(text, expected):
+    assert summarize(text) == expected
+    assert summarize(norm_text(text)) == expected
