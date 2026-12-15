@@ -32,6 +32,9 @@ _EMPTY_INNER = r"[\s,，、]*"
 _EMPTY_BRACKETS = re.compile(
     "|".join(rf"{re.escape(o)}{_EMPTY_INNER}{re.escape(c)}" for o, c in ("()", "（）", "[]", "【】", "「」"))
 )
+# TDX 類型標籤字首（006 CR-01 R-01）：限原文最前且後接空白者整體移除；只在迴圈前套用一次，
+# 避免移除其他詞後拼出新字首而吃掉句中詞（「內線散落物」「26K 散落物 注意」保留）
+_TYPE_LABEL = re.compile(r"^(?:交通壅塞|交通事故|施工維護|散落物)\s+")
 # 只寫「車道施工」者，摘要為「車道封閉」（Prototype E11）
 _LANE_WORK = re.compile(r"車道施工(?!封閉)")
 _SPACE_NEAR_CJK = re.compile(rf"\s+(?=[{_CJK}])|(?<=[{_CJK}])\s+")
@@ -40,7 +43,7 @@ _DIGIT_CJK = re.compile(rf"(?<=\d)(?=[{_CJK}])|(?<=[{_CJK}])(?=\d)")
 
 
 def summarize(text: str) -> str:
-    s = _LANE_WORK.sub("車道封閉", text)
+    s = _LANE_WORK.sub("車道封閉", _TYPE_LABEL.sub("", text, count=1))
     while True:  # 去除後可能拼出新的詞（如「事國1故」）或外層空括號，反覆到不再變動
         prev = s
         s = _REMOVE.sub(" ", s)

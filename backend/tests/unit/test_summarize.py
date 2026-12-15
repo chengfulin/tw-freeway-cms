@@ -101,3 +101,31 @@ def test_summary_has_no_highway_direction_mileage_or_category_words(raw):
 def test_005_cr01_3_elevated_word_removed_as_level():
     """005 CR-01-3：「建國高架」不再保留，「高架」照層別詞去除（同 004 CR-03 之前，commit 14fe543）。"""
     assert summarize("國1建國高架北向15K 事故") == "建國"
+
+
+# 006 CR-01（R-01）：原文字首的 TDX 類型標籤（後接空白）整體移除，其餘依基準規則
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("交通壅塞 竹北出口壅塞請小心駕駛", "竹北出口請小心駕駛"),  # CR-01-1
+        ("交通事故 353K外路肩事故請小心駕駛", "外路肩請小心駕駛"),  # CR-01-2
+        ("交通壅塞 96-93K壅塞車速40以下", "車速 40 以下"),  # CR-01-3
+        ("施工維護 164-163K外路肩施工請小心", "外路肩請小心"),  # CR-01-4
+        ("散落物 106K內線散落物請小心駕駛", "內線散落物請小心駕駛"),  # CR-01-5 句中「散落物」保留
+    ],
+)
+def test_006_cr01_type_label_prefix_removed(text, expected):
+    assert summarize(text) == expected
+    assert summarize(norm_text(text)) == expected  # 正式流程先經 norm_text
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("國5南向26K 散落物 注意", "散落物"),  # CR-01-6 標籤不在字首
+        ("內線散落物請小心", "內線散落物請小心"),  # CR-01-6 不在字首
+        ("散落物請小心", "散落物請小心"),  # 字首但後面沒有空白 → 不移除
+    ],
+)
+def test_006_cr01_6_label_not_at_start_or_without_space_unchanged(text, expected):
+    assert summarize(text) == expected
