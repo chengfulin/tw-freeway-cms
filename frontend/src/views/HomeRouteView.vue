@@ -19,6 +19,7 @@ import KmInput from '@/components/KmInput.vue'
 import ModeSwitch from '@/components/ModeSwitch.vue'
 import RadioGroupField from '@/components/RadioGroupField.vue'
 import SelectField, { type SelectOption } from '@/components/SelectField.vue'
+import SourceNote from '@/components/SourceNote.vue'
 import { ROUTE_NAMES } from '@/router'
 import { FAVORITE_SAVE_FAILED_TEXT, favoriteLabel } from '@/domain/favorites'
 import { routeQueryToParams } from '@/domain/route'
@@ -327,6 +328,7 @@ function cancelRemove(): void {
         @remove="askRemove"
       />
     </main>
+    <SourceNote class="home-source" />
     <FavoriteNameDialog
       :open="renaming !== null"
       mode="rename"
@@ -351,6 +353,12 @@ function cancelRemove(): void {
   max-width: var(--ds-w-narrow);
   margin: 0 auto;
   padding: var(--ds-space-9);
+}
+/* 007 CR-01：來源行在 <main> 之外，自行置中並補與 .wrap 相同的左右內距 */
+.home-source {
+  max-width: var(--ds-w-narrow);
+  margin: 0 auto;
+  padding-inline: var(--ds-space-9);
 }
 .panel {
   background: var(--surface);

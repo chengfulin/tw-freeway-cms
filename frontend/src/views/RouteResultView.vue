@@ -42,6 +42,7 @@ import FavoriteNameDialog from '@/components/FavoriteNameDialog.vue'
 import FootNote from '@/components/FootNote.vue'
 import HintText from '@/components/HintText.vue'
 import ResultHeader from '@/components/ResultHeader.vue'
+import SourceNote from '@/components/SourceNote.vue'
 import StatusBanner from '@/components/StatusBanner.vue'
 import VerticalMap from '@/components/VerticalMap.vue'
 import VerticalSkeleton from '@/components/VerticalSkeleton.vue'
@@ -438,6 +439,7 @@ function saveFavorite(name: string): void {
       </section>
     </div>
     <FootNote />
+    <SourceNote />
     <FavoriteNameDialog
       :open="favDialogOpen"
       mode="add"

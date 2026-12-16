@@ -8,6 +8,7 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
 import HomeTabs, { type HomeTab } from '@/components/HomeTabs.vue'
 import LocatePanel from '@/components/LocatePanel.vue'
+import SourceNote from '@/components/SourceNote.vue'
 import { ROUTE_NAMES } from '@/router'
 import type { Direction } from '@/domain/types'
 import { useLocateStore } from '@/stores/locate'
@@ -65,6 +66,7 @@ onBeforeRouteLeave((to) => {
         @switch-to-route="switchToRoute"
       />
     </main>
+    <SourceNote class="home-source" />
   </div>
 </template>
 
@@ -73,5 +75,11 @@ onBeforeRouteLeave((to) => {
   max-width: var(--ds-w-narrow);
   margin: 0 auto;
   padding: var(--ds-space-9);
+}
+/* 007 CR-01：來源行在 <main> 之外，自行置中並補與 .wrap 相同的左右內距 */
+.home-source {
+  max-width: var(--ds-w-narrow);
+  margin: 0 auto;
+  padding-inline: var(--ds-space-9);
 }
 </style>
