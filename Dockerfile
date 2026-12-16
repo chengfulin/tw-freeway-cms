@@ -34,9 +34,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN groupadd --system app && useradd --system --gid app --no-create-home --home-dir /nonexistent app
 COPY --from=backend-deps /opt/venv /opt/venv
 # 目錄結構與 repo 相同（/app 即 repo 根）：config.REPO_ROOT、fake_tdx 的 fixtures 路徑都以此為基準。
-# fixtures/prototype-v3 只供非 production 的 TDX_MODE=fixture（本機容器驗證）；production 由設定驗證拒絕 fixture 模式。
+# fixtures/prototype-v7 只供非 production 的 TDX_MODE=fixture（本機容器驗證）；production 由設定驗證拒絕 fixture 模式。
 COPY backend/app /app/backend/app
-COPY fixtures/prototype-v3 /app/fixtures/prototype-v3
+COPY fixtures/prototype-v7 /app/fixtures/prototype-v7
 COPY --from=frontend /src/frontend/dist /app/frontend/dist
 WORKDIR /app/backend
 USER app
