@@ -109,6 +109,7 @@ cd frontend && npm ci && npm run dev                    # Vite 開發伺服器�
 | `004-requirement-refinement` | 0.2.0 之後的修正（出口壅塞成事件、空括號等） | 0.3.0 |
 | `005-requirement-refinement` | 0.3.0 之後的修正（撤回別名施工定位） | 0.3.1 |
 | `006-requirement-refinement` | 0.3.1 之後的修正：摘要標籤、無 K 區間、層別、出口事故 | 0.4.0 |
+| `007-requirement-refinement` | 0.4.0 之後的修正：依 TDX 資料授權條款標示資料來源 | 0.4.1 |
 
 ## 部署（Cloud Run）
 
