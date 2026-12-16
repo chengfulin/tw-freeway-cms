@@ -98,6 +98,7 @@
 | 日期 | 範圍 | 結果 |
 |---|---|---|
 | 2026-12-16 | CR-01 驗收與審查 | 驗收 PASS（CR-01-1～6、R-01～R-03、Edge Cases 全過；四畫面於 1440／360px 實測可見、位置正確、無水平捲動，「無法判定方向」狀態以無條件渲染靜態確認；回歸：前端 vitest 683 passed、typecheck、build＋lint（check-dist-secrets、寫死色碼）通過、playwright 全套 369 passed／1 skipped（perf @observe 原設計略過））；審查 APPROVE（0 MUST-FIX；SHOULD-FIX R1 首頁置中依賴樣式注入順序→SourceNote 改 `margin-block: 0`，已修並經 validator 回歸 PASS（244 passed）；R2 其餘定位狀態未逐一斷言，因無條件渲染不補）；越界放行：無（`evidence/2026-12-16-tdx-term.pdf` 為主對話放入的條文證據） |
+| 2026-12-16 | CR-01 Cloud Run 預覽 revision | `tw-freeway-cms-00020-bak`（tag `pr9`，`--no-traffic`；正式流量仍 100% 在 `v040`）：health 200、各 upstream `lastError` null；`/docs`、`/redoc`、`/openapi.json` 404；`nosniff` 與 CSP 標頭存在。Chrome 實機確認 `/`、`/ahead` 來源行可見且在 `<main>` 之後，路段結果頁（國 1 汐止→新竹）在 FR-016 註記之後、區塊順序以 `foot` 結尾、無水平捲動、無連結與 `data-region`。前方結果頁需實際定位未實測（同一 `FootNote`＋`SourceNote` 結構，已由 e2e 覆蓋）。S-02 待切正式流量後確認 |
 
 ## 決策紀錄
 
