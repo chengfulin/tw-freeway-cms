@@ -27,7 +27,7 @@
 
 ## 資料來源（TDX，高速公路局）
 
-資料來源為「交通部運輸資料流通服務平臺（TDX）」；畫面已依 TDX 資料授權規章，於首頁兩個分頁與兩種結果頁底部標示「資料來源：交通部運輸資料流通服務平臺（TDX）」。
+資料來源為「交通部運輸資料流通服務平臺（TDX）」。依[交通部運輸資料流通服務平臺資料授權利用條款](https://tdx.transportdata.tw/term)第五點第 2 款（公開展示或加值衍生物應清楚標示資料來源，未標示視為自始未取得授權），首頁兩個分頁與兩種結果頁底部一律標示「資料來源：交通部運輸資料流通服務平臺（TDX）」（007 CR-01；條文存證 `specs/007-requirement-refinement/evidence/2026-12-16-tdx-term.pdf`）。畫面只放文字、不放連結：前端建置檢查禁止 TDX 主機名稱出現在產物中。
 
 Base URL `https://tdx.transportdata.tw/api/basic`，以 OIDC client credentials 取 token（`TDX_CLIENT_ID`／`TDX_CLIENT_SECRET`）。
 
@@ -175,6 +175,26 @@ gcloud run deploy tw-freeway-cms --source . --region asia-east1 \
 - **為何 `--max-instances 1`（plan C-5）**：路況快取放在行程記憶體、不加 Redis；多個實例會各自向 TDX 取數，
   畫面上的資料時間可能不一致，也會增加 TDX 呼叫量。代價是沒有水平擴展、冷啟動後快取需重新取數，個人工具可接受。
   `--min-instances 0` 讓閒置時不計費（代價為冷啟動延遲）。
+
+### 3a. 版本發布：預覽 revision → 切換正式流量
+
+正式流量以版本 tag 固定在特定 revision（如 `v040`、`v041`），`gcloud run deploy` 建立的新 revision **不會自動接流量**。發布新版時先部署成不接流量的預覽 revision，驗證後再切換：
+
+```bash
+# 1. 部署預覽：沿用上方參數，另加 --no-traffic 與預覽 tag（如 PR 編號）
+gcloud run deploy tw-freeway-cms --source . --region asia-east1 --no-traffic --tag pr<N> …
+#    → 預覽網址 https://pr<N>---<服務網址主機>，依下方「4. 部署後驗證清單」與畫面走查驗證
+
+# 2. 切換正式流量並加上版本 tag（例：0.4.1 → v041）
+gcloud run services update-traffic tw-freeway-cms --region asia-east1 --to-revisions <revision>=100
+gcloud run services update-traffic tw-freeway-cms --region asia-east1 --update-tags v041=<revision>
+
+# 3. 確認：status.traffic 中新 revision 為 100%
+gcloud run services describe tw-freeway-cms --region asia-east1 --format='yaml(status.traffic)'
+```
+
+- 回滾：`--to-revisions <上一版 revision>=100`（舊版 tag 保留，例如 `v040`）。
+- 版本 tag 對應 git tag：在發布 PR 的 merge commit 打 git tag（如 `0.4.1`）並建立 GitHub Release。
 
 ### 4. 部署後驗證清單
 
