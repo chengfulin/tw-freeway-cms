@@ -94,9 +94,25 @@ _RE_PLACE_SUFFIX = re.compile(r"(系統)?(交流道|端)$")
 DEFAULT_RADIUS_KM = 3.0
 
 
-def _unsupported(what: str) -> NotImplementedError:
-    """尚未支援的輸入：拋出（→ 500），不悄悄回錯誤的 200。"""
-    return NotImplementedError(f"尚未支援：{what}")
+KM_NOTATION_HINT = "請寫成 33 或 33.5K（33K+500 即 33.5K；直接寫在網址裡的 + 須編碼為 %2B，否則會變成空白）"
+
+
+def _fmt_km(km: float) -> str:
+    """最多 3 位小數、去掉尾端的 0；不用科學記號（訊息要能直接轉述）。"""
+    return f"{km:.3f}".rstrip("0").rstrip(".")
+
+
+def _quote(names: list[str]) -> str:
+    return "與".join(f"「{n}」" for n in names)
+
+
+def _invalid(fields: list[str], message: str, **extra: Any) -> QueryError:
+    return QueryError("INVALID_ARGUMENT", message, {"fields": fields, **extra})
+
+
+def _found_on(places: dict[str, dict[str, float]], text: str, exclude: str | None = None) -> dict[str, list[str]]:
+    """名稱在各國道的候選（FR-004 的比對）；沒有候選的國道不列。"""
+    return {h: hits for h in HIGHWAYS if h != exclude for hits in [match_place(places.get(h, {}), text)[1]] if hits}
 
 
 def parse_km(value: str) -> float | None:
@@ -142,13 +158,48 @@ def _parse_radius(value: str | None) -> float | None:
 
 
 def _infer_highway(places: dict[str, dict[str, float]], names: list[str]) -> HighwayId:
-    """FR-005：省略 highway 時，恰有一條國道讓每個名稱都至少有一個候選（含歧義者）即採用。"""
+    """FR-005：省略 highway 時，恰有一條國道讓每個名稱都至少有一個候選（含歧義者）即採用。
+
+    其餘情況依 data-model §3.1 步驟 3b～3d 拋出：只給里程、沒有國道具備全部名稱、多條國道都具備。"""
     if not names:
-        raise _unsupported("只給里程卻省略 highway")
-    roads = [h for h in HIGHWAYS if all(match_place(places.get(h, {}), n)[1] for n in names)]
-    if len(roads) != 1:
-        raise _unsupported("省略 highway 且沒有或有多條國道具備全部名稱")
-    return roads[0]
+        raise QueryError("HIGHWAY_REQUIRED", "只給里程時必須指定國道 highway（1、2、3、5）。", {"candidates": {}})
+    unique = list(dict.fromkeys(names))
+    found = {n: _found_on(places, n) for n in unique}
+    roads = [h for h in HIGHWAYS if all(h in found[n] for n in unique)]
+    if len(roads) == 1:
+        return roads[0]
+    if not roads:
+        where = "；".join(f"「{n}」在國道 {'、'.join(found[n])} 號" if found[n] else f"查無「{n}」"
+                         for n in unique)
+        head = f"沒有一條國道同時有{_quote(unique)}" if len(unique) > 1 else f"沒有一條國道有「{unique[0]}」"
+        raise QueryError("PLACE_NOT_FOUND", f"{head}（{where}）。",
+                         {"places": [{"name": n, "foundOn": found[n]} for n in unique]})
+    candidates = {h: sorted({c for n in unique for c in found[n][h]}) for h in roads}
+    raise QueryError("HIGHWAY_REQUIRED",
+                     f"{_quote(unique)}在國道 {'、'.join(roads)} 號都有，請以 highway 指定國道。",
+                     {"candidates": candidates})
+
+
+def _name_error(places: dict[str, dict[str, float]], highway: str, text: str, candidates: list[str]) -> QueryError:
+    """data-model §3.1 步驟 5：該國道有多個包含者 → PLACE_AMBIGUOUS；沒有 → PLACE_NOT_FOUND。
+
+    PLACE_NOT_FOUND 的 foundOn 為其他國道的候選，都沒有時為空物件。"""
+    if candidates:
+        return QueryError("PLACE_AMBIGUOUS",
+                          f"「{text}」在國道 {highway} 號有多個符合，請指定其一：{'、'.join(candidates)}。",
+                          {"name": text, "candidates": candidates})
+    others = _found_on(places, text, exclude=highway)
+    where = "；".join(f"國道 {h} 號有「{'、'.join(c)}」" for h, c in others.items())
+    hint = f"{where}，可改查該國道" if others else "請確認名稱，或改用里程"
+    return QueryError("PLACE_NOT_FOUND", f"國道 {highway} 號沒有「{text}」；{hint}。",
+                      {"places": [{"name": text, "foundOn": others}]})
+
+
+def _out_of_range(highway: str, km: float, min_km: float, max_km: float) -> QueryError:
+    """data-model §3.1 步驟 6：km 為 from 的里程（起迄皆超出時）或中心點。"""
+    span = f"{_fmt_km(min_km)}–{_fmt_km(max_km)}K"
+    return QueryError("KM_OUT_OF_RANGE", f"國道 {highway} 號的里程範圍是 {span}，{_fmt_km(km)}K 不在範圍內。",
+                      {"km": km, "range": [min_km, max_km]})
 
 
 def resolve_conditions(args: ConditionsArgs, places: dict[str, dict[str, float]]) -> ResolvedQuery:
@@ -158,27 +209,30 @@ def resolve_conditions(args: ConditionsArgs, places: dict[str, dict[str, float]]
     from、to、at 可為里程或名稱。方向：指定時照指定（both＝雙向）；未指定且起迄皆為名稱、里程不同時依起迄順序
     推定；其餘雙向（遞減方向在前）。範圍截到國道端點（DEC-5），取由小到大、小數 3 位。
 
-    尚未定義錯誤碼與 details 的情況（參數組合、格式錯誤、國道與方向不合法、名稱歧義或查無、推定失敗、
-    範圍完全在國道外）以 _unsupported 拋出。"""
+    錯誤的 code、details 與 message 依 data-model §3.1 的表；message 寫出修正方式，讓 agent 可直接轉述。"""
     # 2a～2d 參數組合
     if args.at is not None and (args.from_ is not None or args.to is not None):
-        raise _unsupported("at 與 from／to 併用")
+        mixed = [n for n, v in (("from", args.from_), ("to", args.to)) if v is not None]
+        raise _invalid(["at", *mixed], f"範圍請擇一：from＋to，或 at；請移除 {'、'.join(mixed)}。")
     if args.from_ is None and args.to is None and args.at is None:
-        raise _unsupported("缺少範圍")
+        raise _invalid(["from", "to", "at"], "請以 from＋to 或 at 指定範圍。")
     if args.radius_km is not None and args.at is None:
-        raise _unsupported("radiusKm 未與 at 併用")
+        raise _invalid(["radiusKm"], "radiusKm 只能與 at 併用；以 from＋to 查詢時請移除 radiusKm。")
     if args.at is None and (args.from_ is None or args.to is None):
-        raise _unsupported("缺起點或迄點")
+        if args.to is None:
+            raise _invalid(["to"], "只給了起點，請加上迄點 to；查單點請改用 at。")
+        raise _invalid(["from"], "只給了迄點，請加上起點 from；查單點請改用 at。")
     # 2e 範圍寫法：每個值為里程或名稱；以數字或正負號開頭卻不合里程格式者為格式錯誤
-    ends = [v for v in (args.from_, args.to, args.at) if v is not None]
+    named = [(n, v) for n, v in (("from", args.from_), ("to", args.to), ("at", args.at)) if v is not None]
+    ends = [v for _, v in named]
     kms = [parse_km(v) for v in ends]
-    for v, km in zip(ends, kms, strict=True):
+    for (field, v), km in zip(named, kms, strict=True):
         if km is None and _RE_KM_LIKE.match(v):
-            raise _unsupported(f"里程寫法 {v}")
+            raise _invalid([field], f"{field} 的里程寫法不正確，{KM_NOTATION_HINT}；名稱不可以數字或正負號開頭。")
     # 2f radiusKm
     radius = _parse_radius(args.radius_km)
     if radius is None:
-        raise _unsupported(f"radiusKm={args.radius_km}")
+        raise _invalid(["radiusKm"], "radiusKm 須為大於 0 的數字（公里），例如 3。")
     names = [v for v, km in zip(ends, kms, strict=True) if km is None]
     # 3 國道
     if args.highway is None:
@@ -186,19 +240,20 @@ def resolve_conditions(args: ConditionsArgs, places: dict[str, dict[str, float]]
     elif args.highway in HIGHWAYS:
         highway = args.highway  # type: ignore[assignment]
     else:
-        raise _unsupported(f"highway={args.highway}")
+        raise _invalid(["highway"], "國道 highway 只能是 1、2、3、5。", allowed=list(HIGHWAYS))
     # 4 方向（值是否合法；推定需名稱里程，於名稱換算後決定）
     both = both_directions(highway)
     if args.direction is not None and args.direction != "both" and args.direction not in both:
-        raise _unsupported(f"direction={args.direction}")
+        raise _invalid(["direction"], f"國道 {highway} 號的方向 direction 只有 {'、'.join(both)}，雙向請用 both。",
+                       allowed=list(both))
     # 5 名稱 → 里程
     table = places.get(highway, {})
     points: list[float] = []
     for v, km in zip(ends, kms, strict=True):
         if km is None:
-            hit, _ = match_place(table, v)
+            hit, candidates = match_place(table, v)
             if hit is None:
-                raise _unsupported(f"國道 {highway} 號的名稱「{v}」沒有或有多個符合")
+                raise _name_error(places, highway, v, candidates)
             km = table[hit]
         points.append(km)
     # 6 里程範圍：與國道範圍沒有交集（at 為中心點在外）才是錯誤，部分超出截到端點
@@ -206,12 +261,12 @@ def resolve_conditions(args: ConditionsArgs, places: dict[str, dict[str, float]]
     if args.at is not None:
         center = points[0]
         if not min_km <= center <= max_km:
-            raise _unsupported("中心點在國道範圍外")
+            raise _out_of_range(highway, center, min_km, max_km)
         lo, hi = center - radius, center + radius
     else:
         lo, hi = sorted(points)
         if hi < min_km or lo > max_km:
-            raise _unsupported("範圍完全在國道範圍外")
+            raise _out_of_range(highway, points[0], min_km, max_km)
     lo, hi = max(lo, min_km), min(hi, max_km)
     if args.direction == "both":
         directions: tuple[Direction, ...] = both

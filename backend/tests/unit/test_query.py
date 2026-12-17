@@ -16,15 +16,22 @@ ISP 分割表（§TR-7）；每個 story 新增的案例補進此表。
 US1 案例：base、C2b（US1-3）、C2c、C3b、C3c、C3d（US1-4 含 C3a）、C4b、C6b。
 US2 案例：C1b＋C4c＋C2a／C2b（US2-1、US2-2）、C1b＋C3b（US2-3）、C1f（US2-4）、C1c＋C8b（US2-5）、C8a、C7a～d
 （US2-6）、C5b（US2-7）、C1d（US2-8）、C1b＋C3c／C3d、C1b＋C2c、C1b＋C4b。
-尚未支援的 block（C1e、C3e、C4d～e、C5c、C7e～f 與參數組合錯誤）以 test_us1_minimal_unsupported_inputs_raise、
-test_us2_unresolved_names_raise 確認不會悄悄回 200；US3 實作錯誤碼時以各自的案例取代。
+US3 案例（錯誤，data-model §3.1 步驟 2～6）：參數組合 2a～2d、C1e（2e）、radiusKm 2f、C4d（3a）、C4e 與只給里程
+（3b～3d）、C3e（4a）、C7e～f（5a、5b）、C5c（6a、6b），以及多個錯誤並存時只回第一個（檢查順序）。
 """
 
 from __future__ import annotations
 
 import pytest
 
-from app.domain.query import ConditionsArgs, ResolvedQuery, match_place, parse_km, resolve_conditions
+from app.domain.query import (
+    ConditionsArgs,
+    QueryError,
+    ResolvedQuery,
+    match_place,
+    parse_km,
+    resolve_conditions,
+)
 from tests.agent_places import AGENT_PLACES
 
 
@@ -78,33 +85,6 @@ def test_008_fr009_range_touching_highway_ends_accepted() -> None:
     """國 5 為 0–54.3：恰到端點不算超出。"""
     q = resolve(highway="5", from_="0", to="54.3")
     assert (q.lo, q.hi) == (0.0, 54.3)
-
-
-@pytest.mark.parametrize("kw", [
-    {"highway": "1", "from_": "-5", "to": "10"},  # C1e 格式錯誤（US3）
-    {"highway": "1", "from_": "33-35", "to": "40"},
-    {"highway": "3", "from_": "33 K+500", "to": "35"},
-    {"highway": "3", "from_": "33K 500", "to": "35"},  # 未編碼的 + 在網址中成為空白
-    {"highway": "1", "from_": "１０", "to": "20"},  # 全形數字不是里程，當名稱查無
-    {"highway": "2", "from_": "0", "to": "10", "direction": "N"},  # C3e 不屬該國道（US3）
-    {"from_": "10", "to": "20"},  # C4c 只給里程卻省略國道（US3）
-    {"highway": "4", "from_": "10", "to": "20"},  # C4d（US3）
-    {"highway": "5", "from_": "60", "to": "70"},  # C5c 完全在外（US3）
-    {"highway": "5", "at": "60"},  # 中心點在外（US3）
-    {"highway": "1", "from_": "10"},  # 缺一端（US3）
-    {"highway": "1", "to": "10"},
-    {"highway": "1"},  # 三者皆無（US3）
-    {"highway": "1", "at": "10", "from_": "5"},  # at 與 from 併用（US3）
-    {"highway": "1", "from_": "5", "to": "10", "radius_km": "3"},  # radiusKm 只能與 at 併用（US3）
-    {"highway": "1", "at": "10", "radius_km": "0"},  # radiusKm 須為有限正數（US3）
-    {"highway": "1", "at": "10", "radius_km": "abc"},
-    {"highway": "1", "at": "10", "radius_km": "inf"},
-    {"highway": "1", "at": "10", "radius_km": "３"},
-])
-def test_us1_minimal_unsupported_inputs_raise(kw: dict[str, str]) -> None:
-    """尚未支援的輸入一律拋出（路由回 500），不悄悄回錯誤的 200。US3 以 QueryError 的案例取代。"""
-    with pytest.raises(NotImplementedError):
-        resolve(**kw)
 
 
 # ---------- US2：以交流道名稱查詢 ----------
@@ -225,15 +205,196 @@ def test_us2_8_km_notations_same_query(value: str) -> None:
     assert resolve(highway="3", from_=value, to="35") == resolve(highway="3", from_="33.5", to="35")
 
 
-@pytest.mark.parametrize("kw", [
-    {"highway": "1", "at": "中壢轉接"},  # C7e 歧義（US3 PLACE_AMBIGUOUS）
-    {"highway": "1", "from_": "大溪", "to": "林口"},  # C7f 該國道沒有（US3 PLACE_NOT_FOUND）
-    {"from_": "坪林", "to": "林口"},  # C4e 沒有國道同時具備（US3 PLACE_NOT_FOUND）
-    {"at": "新竹系統"},  # C4e 多條國道具備（US3 HIGHWAY_REQUIRED）
-    {"at": "不存在的地點"},
-    {"from_": "汐止系統", "to": "50"},  # 汐止系統在國 1、國 3 都有
-])
-def test_us2_unresolved_names_raise(kw: dict[str, str]) -> None:
-    """名稱無法唯一換算時一律拋出，不悄悄回 200；錯誤碼與 details 由 US3 補上。"""
-    with pytest.raises(NotImplementedError):
+# ---------- US3：參數有誤時能自行修正 ----------
+
+def error_of(**kw: str) -> QueryError:
+    with pytest.raises(QueryError) as exc:
         resolve(**kw)
+    return exc.value
+
+
+def assert_error(kw: dict[str, str], code: str, details: dict, *keywords: str) -> QueryError:
+    """code、details 完全相同，message 為非空中文且含各關鍵字。"""
+    e = error_of(**kw)
+    assert (e.code, e.details) == (code, details), (e.code, e.details, e.message)
+    assert e.message and all(k in e.message for k in keywords), e.message
+    return e
+
+
+@pytest.mark.parametrize(("kw", "fields", "keywords"), [
+    ({"highway": "1", "at": "10", "from_": "5"}, ["at", "from"], ("from", "at")),  # 2a
+    ({"highway": "1", "at": "10", "to": "5"}, ["at", "to"], ("to", "at")),
+    ({"highway": "1", "at": "10", "from_": "5", "to": "8"}, ["at", "from", "to"], ("from", "to", "at")),
+    ({"highway": "1"}, ["from", "to", "at"], ("from", "to", "at")),  # 2b
+    ({"highway": "1", "radius_km": "3"}, ["from", "to", "at"], ("from", "to", "at")),
+    ({"highway": "1", "from_": "5", "to": "10", "radius_km": "3"}, ["radiusKm"], ("radiusKm", "at")),  # 2c
+    ({"highway": "1", "from_": "5", "radius_km": "3"}, ["radiusKm"], ("radiusKm", "at")),  # 只有 from 也先報 2c
+    ({"highway": "1", "from_": "10"}, ["to"], ("to", "at")),  # 2d
+    ({"highway": "1", "to": "10"}, ["from"], ("from", "at")),
+])
+def test_us3_10_combination_errors(kw: dict[str, str], fields: list[str], keywords: tuple[str, ...]) -> None:
+    """US3-10（2a～2d）：fields 列出缺少或衝突的參數，message 指出要補上或擇一的參數。"""
+    assert_error(kw, "INVALID_ARGUMENT", {"fields": fields}, *keywords)
+
+
+@pytest.mark.parametrize(("kw", "field"), [
+    ({"highway": "1", "from_": "-5", "to": "10"}, "from"),  # US3-11
+    ({"highway": "1", "from_": "33-35", "to": "40"}, "from"),
+    ({"highway": "1", "from_": "+5", "to": "40"}, "from"),
+    ({"highway": "3", "from_": "33K+1500", "to": "35"}, "from"),  # 公尺超過 999
+    ({"highway": "3", "from_": "33 K+500", "to": "35"}, "from"),
+    ({"highway": "3", "from_": "33", "to": "35.5.1"}, "to"),
+    ({"highway": "3", "at": "33KK"}, "at"),
+    ({"highway": "3", "from_": "33-35", "to": "-1"}, "from"),  # 依 from、to、at 順序只報第一個
+])
+def test_us3_11_km_notation_errors(kw: dict[str, str], field: str) -> None:
+    """2e：以數字或正負號開頭卻不合里程格式 → fields 為該參數，message 附正確寫法與 + 的編碼提示。"""
+    e = assert_error(kw, "INVALID_ARGUMENT", {"fields": [field]}, field, "33.5K", "%2B")
+    assert "+ 須編碼" in e.message
+
+
+def test_us3_r16_unencoded_plus_hint() -> None:
+    """research R-16：網址中未編碼的 33K+500 在服務端是 33K 500 → 2e，message 提示寫成 %2B。"""
+    e = assert_error({"highway": "3", "from_": "33K 500", "to": "35"}, "INVALID_ARGUMENT", {"fields": ["from"]})
+    assert "%2B" in e.message and "+ 須編碼" in e.message
+
+
+@pytest.mark.parametrize("value", ["0", "abc", "-1", "inf", "nan", "1e999", "３"])
+def test_us3_11_invalid_radius(value: str) -> None:
+    """2f：radiusKm 須為有限正數。"""
+    assert_error({"highway": "1", "at": "10", "radius_km": value}, "INVALID_ARGUMENT", {"fields": ["radiusKm"]},
+                 "radiusKm")
+
+
+@pytest.mark.parametrize("highway", ["4", "0", "N1", "１"])
+def test_us3_11_invalid_highway(highway: str) -> None:
+    """3a：highway 不是 1、2、3、5 → allowed 列出可用值。"""
+    assert_error({"highway": highway, "from_": "10", "to": "20"}, "INVALID_ARGUMENT",
+                 {"fields": ["highway"], "allowed": ["1", "2", "3", "5"]}, "1、2、3、5")
+
+
+@pytest.mark.parametrize("kw", [{"from_": "10", "to": "20"}, {"at": "33"}, {"at": "33", "radius_km": "5"}])
+def test_us3_2_km_only_requires_highway(kw: dict[str, str]) -> None:
+    """US3-2（3b）：只給里程、沒給國道 → HIGHWAY_REQUIRED，candidates 為空物件，message 含「國道」。"""
+    assert_error(kw, "HIGHWAY_REQUIRED", {"candidates": {}}, "國道", "highway")
+
+
+def test_us3_8_names_on_different_highways() -> None:
+    """US3-8（3c）：坪林（國 5 的坪林交控）到林口（國 1）、不指定國道 → PLACE_NOT_FOUND，places 列出各自所在國道。"""
+    assert_error({"from_": "坪林", "to": "林口"}, "PLACE_NOT_FOUND",
+                 {"places": [{"name": "坪林", "foundOn": {"5": ["坪林交控"]}},
+                             {"name": "林口", "foundOn": {"1": ["林口"]}}]},
+                 "坪林", "林口")
+
+
+@pytest.mark.parametrize(("kw", "places"), [
+    ({"at": "不存在的地點"}, [{"name": "不存在的地點", "foundOn": {}}]),
+    ({"at": "１０"}, [{"name": "１０", "foundOn": {}}]),  # 全形數字是名稱
+    ({"from_": "林口", "to": "林口外"}, [{"name": "林口", "foundOn": {"1": ["林口"]}},
+                                       {"name": "林口外", "foundOn": {}}]),
+    ({"from_": "不存在", "to": "不存在"}, [{"name": "不存在", "foundOn": {}}]),  # 同名只列一次
+])
+def test_us3_fr005_no_highway_has_all_names(kw: dict[str, str], places: list[dict]) -> None:
+    """3c：沒有國道具備全部名稱；查無者 foundOn 為空物件。"""
+    e = assert_error(kw, "PLACE_NOT_FOUND", {"places": places})
+    assert all(p["name"] in e.message for p in places)
+
+
+@pytest.mark.parametrize(("kw", "candidates", "keywords"), [
+    ({"at": "新竹系統"}, {"1": ["新竹系統"], "3": ["新竹系統"]}, ("新竹系統", "國道")),  # US3-1
+    ({"from_": "汐止系統", "to": "50"}, {"1": ["汐止系統"], "3": ["汐止系統"]}, ("汐止系統",)),
+    ({"from_": "汐止系統", "to": "新竹系統"}, {"1": ["新竹系統", "汐止系統"], "3": ["新竹系統", "汐止系統"]},
+     ("汐止系統", "新竹系統")),
+])
+def test_us3_1_names_on_several_highways(kw: dict[str, str], candidates: dict, keywords: tuple[str, ...]) -> None:
+    """US3-1（3d）：多條國道具備全部名稱 → HIGHWAY_REQUIRED，candidates 為各國道候選的聯集（排序）。"""
+    assert_error(kw, "HIGHWAY_REQUIRED", {"candidates": candidates}, *keywords)
+
+
+@pytest.mark.parametrize(("highway", "direction", "allowed"), [
+    ("2", "N", ["W", "E"]),  # US3-6
+    ("2", "S", ["W", "E"]),
+    ("1", "E", ["N", "S"]),
+    ("5", "W", ["N", "S"]),
+    ("1", "X", ["N", "S"]),
+    ("1", "Both", ["N", "S"]),
+])
+def test_us3_6_direction_not_on_highway(highway: str, direction: str, allowed: list[str]) -> None:
+    """US3-6（4a）：方向不屬該國道或不在列舉內 → allowed 為該國道的兩個方向（遞減在前）。"""
+    assert_error({"highway": highway, "from_": "0", "to": "10", "direction": direction}, "INVALID_ARGUMENT",
+                 {"fields": ["direction"], "allowed": allowed}, *allowed)
+
+
+def test_us3_3_ambiguous_name() -> None:
+    """US3-3（5a）：國 1「中壢轉接」→ PLACE_AMBIGUOUS，candidates 為兩個名稱。"""
+    assert_error({"highway": "1", "at": "中壢轉接"}, "PLACE_AMBIGUOUS",
+                 {"name": "中壢轉接", "candidates": ["中壢轉接一", "中壢轉接二"]}, "中壢轉接一", "中壢轉接二")
+
+
+def test_us3_fr005_ambiguous_name_after_highway_inferred() -> None:
+    """省略國道：中壢轉接只有國 1 有候選 → 推定國 1 後仍歧義。"""
+    assert error_of(at="中壢轉接").code == "PLACE_AMBIGUOUS"
+
+
+@pytest.mark.parametrize(("kw", "places"), [
+    ({"highway": "1", "at": "大溪"}, [{"name": "大溪", "foundOn": {"3": ["大溪"]}}]),  # US3-4
+    ({"highway": "1", "from_": "林口", "to": "大溪"}, [{"name": "大溪", "foundOn": {"3": ["大溪"]}}]),
+    ({"highway": "1", "from_": "不存在", "to": "大溪"}, [{"name": "不存在", "foundOn": {}}]),  # 依 from 先報
+    ({"highway": "5", "at": "汐止"}, [{"name": "汐止", "foundOn": {"1": ["汐止"], "3": ["汐止系統"]}}]),
+    ({"highway": "1", "at": "１０"}, [{"name": "１０", "foundOn": {}}]),
+])
+def test_us3_4_name_not_on_highway(kw: dict[str, str], places: list[dict]) -> None:
+    """US3-4（5b）：該國道沒有 → PLACE_NOT_FOUND，foundOn 指出其他國道的候選（都沒有時為空物件）。"""
+    e = assert_error(kw, "PLACE_NOT_FOUND", {"places": places}, places[0]["name"], f"國道 {kw['highway']} 號")
+    for hw in places[0]["foundOn"]:
+        assert f"國道 {hw} 號" in e.message
+
+
+@pytest.mark.parametrize(("kw", "km"), [
+    ({"highway": "5", "from_": "60", "to": "70"}, 60),  # US3-5
+    ({"highway": "5", "from_": "70", "to": "60"}, 70),  # 起迄皆超出時取 from
+    ({"highway": "5", "at": "60"}, 60),
+    ({"highway": "5", "at": "60", "radius_km": "100"}, 60),  # 中心點在外，半徑再大也是錯
+    ({"highway": "5", "from_": "54.4", "to": "100"}, 54.4),
+    ({"highway": "5", "at": "宜蘭", "radius_km": "1"}, None),  # 對照：在範圍內
+])
+def test_us3_5_km_out_of_range(kw: dict[str, str], km: float | None) -> None:
+    """US3-5（6a、6b）：國 5 為 0–54.3；整段或中心點在外 → KM_OUT_OF_RANGE，km 為 from 或中心點、range 為端點。"""
+    if km is None:
+        assert resolve(**kw).highway == "5"
+        return
+    assert_error(kw, "KM_OUT_OF_RANGE", {"km": km, "range": [0.0, 54.3]}, "國道 5 號", "0–54.3K")
+
+
+@pytest.mark.parametrize(("kw", "code", "first"), [
+    # US3-9：國 2、方向 N、不存在的名稱 → 只回方向
+    ({"highway": "2", "from_": "不存在", "to": "鶯歌系統", "direction": "N"}, "INVALID_ARGUMENT", "direction"),
+    # 組合錯誤先於寫法、國道、方向、名稱
+    ({"highway": "4", "from_": "-5", "direction": "X"}, "INVALID_ARGUMENT", "to"),
+    # 寫法先於 radiusKm 與國道
+    ({"highway": "4", "at": "-5", "radius_km": "0"}, "INVALID_ARGUMENT", "at"),
+    # radiusKm 先於國道
+    ({"highway": "4", "at": "5", "radius_km": "0"}, "INVALID_ARGUMENT", "radiusKm"),
+    # 國道先於方向
+    ({"highway": "4", "from_": "0", "to": "10", "direction": "X"}, "INVALID_ARGUMENT", "highway"),
+    # 省略國道且只給里程：先於方向
+    ({"from_": "0", "to": "10", "direction": "X"}, "HIGHWAY_REQUIRED", None),
+    # 名稱先於里程範圍
+    ({"highway": "5", "from_": "大溪", "to": "70"}, "PLACE_NOT_FOUND", None),
+    # 方向先於里程範圍
+    ({"highway": "5", "from_": "60", "to": "70", "direction": "E"}, "INVALID_ARGUMENT", "direction"),
+])
+def test_us3_9_check_order(kw: dict[str, str], code: str, first: str | None) -> None:
+    """US3-9：參數組合 → 範圍寫法 → 國道 → 方向 → 名稱 → 里程範圍，一次只回一種錯誤。"""
+    e = error_of(**kw)
+    assert e.code == code
+    if first is not None:
+        assert e.details["fields"] == [first]
+
+
+@pytest.mark.parametrize(("value", "shown"), [("12345678", "12345678K"), ("400.5", "400.5K"), ("400.1234", "400.123K")])
+def test_us3_out_of_range_message_shows_plain_number(value: str, shown: str) -> None:
+    """訊息中的里程不用科學記號，可直接轉述。"""
+    with pytest.raises(QueryError) as exc:
+        resolve_conditions(ConditionsArgs(highway="5", at=value), AGENT_PLACES)
+    assert shown in exc.value.message

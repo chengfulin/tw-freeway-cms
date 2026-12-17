@@ -1,7 +1,7 @@
 """008 T007：agent 群組（/api/agent/v1）符合 specs/008-conditions-api/contracts/openapi.yaml（FR-017、FR-018、R-13）。
 
-本檔是骨架：端點集合、逐端點參數名稱、無座標與 request body、無 X-Fixture-Scenario、未知路徑 404 與非 GET 405
-的錯誤格式（R-20）；conditions 200（US1 T028）。其餘回應（400 範例情境、429、503、places 200）由 US3～US5 的任務補進來。
+本檔涵蓋：端點集合、逐端點參數名稱、無座標與 request body、無 X-Fixture-Scenario、未知路徑 404 與非 GET 405
+的錯誤格式（R-20）；conditions 200 與 conditions 400 範例情境。429、503 與 places 的回應尚無對應測試。
 web 群組（002 契約）的對應檢查在 test_openapi_contract.py。
 """
 
@@ -138,6 +138,41 @@ def test_008_fr011_conditions_200_conforms_with_all_fields() -> None:
     assert {(m["placeKm"], m["aboutRoad"]) for m in body["messages"]} == {(34, None), (None, "台61")}
     assert set(body["query"]) == set(schemas["ConditionsResponse"]["properties"]["query"]["properties"])
     assert set(body["data"]) == set(schemas["ConditionsResponse"]["properties"]["data"]["properties"])
+
+
+# ---------- 400 範例情境（FR-015）----------
+
+# 契約 conditions 400 範例名稱 → 產生該錯誤的查詢（地點表為 tests/agent_places.py）
+CONDITIONS_400_SCENARIOS: dict[str, list[tuple[str, str]]] = {
+    "highwayRequired": [("at", "新竹系統")],
+    "placeAmbiguous": [("highway", "1"), ("at", "中壢轉接")],
+    "placeNotFound": [("highway", "1"), ("at", "大溪")],
+    "placesOnDifferentHighways": [("from", "坪林"), ("to", "林口")],
+    "kmOutOfRange": [("highway", "5"), ("from", "60"), ("to", "70")],
+    "invalidDirection": [("highway", "2"), ("from", "0"), ("to", "10"), ("direction", "N")],
+    "missingEnd": [("highway", "1"), ("from", "10")],
+    "unknownParameter": [("highway", "1"), ("at", "台中"), ("radius", "5")],
+}
+
+
+def test_us3_fr015_every_conditions_400_example_has_scenario() -> None:
+    assert set(CONDITIONS_400_SCENARIOS) == set(response_examples("/conditions", 400))
+
+
+@pytest.mark.parametrize("name", sorted(CONDITIONS_400_SCENARIOS))
+def test_us3_fr015_conditions_400_matches_contract_example(name: str) -> None:
+    """契約每個 conditions 400 範例：實際回應的 code 與 details 等於範例，且符合契約 ArgumentError。"""
+    from tests.integration.agent_support import make_agent_client
+
+    with make_agent_client(rate_limit_per_minute=100_000) as c:
+        r = c.get(AGENT_PREFIX + "/conditions", params=CONDITIONS_400_SCENARIOS[name])
+    assert r.status_code == 400, r.text
+    body = r.json()
+    example = response_examples("/conditions", 400)[name]
+    assert (body["code"], body["details"]) == (example["code"], example["details"])
+    assert set(body) == {"code", "message", "details"} and body["message"]
+    assert_agent_conforms(body, "/conditions", 400)
+    assert_agent_error(body)
 
 
 # ---------- 未知路徑與方法（R-20）----------

@@ -40,7 +40,7 @@ transport 完成 FR-007 檢查後，把字串原樣（已去頭尾空白）交�
 | 2b | 組合 | `from`、`to`、`at` 皆無（不論有無 `radiusKm`） | `INVALID_ARGUMENT` | `fields`：`["from","to","at"]` | 請以 from＋to 或 at 指定範圍。 |
 | 2c | 組合 | `radiusKm` 與 `from`／`to` 併用（無 `at`） | `INVALID_ARGUMENT` | `fields`：`["radiusKm"]` | radiusKm 只能與 at 併用。 |
 | 2d | 組合 | 只有 `from` 或只有 `to` | `INVALID_ARGUMENT` | `fields`：`["to"]` 或 `["from"]` | 只給了起點，請加上迄點 to；查單點請改用 at。 |
-| 2e | 範圍寫法 | `from`、`to`、`at` 依序，以數字或正負號開頭但不合里程格式 | `INVALID_ARGUMENT` | `fields`：該參數 | from 的里程寫法不正確，請寫成 33、33.5K 或 33K%2B500（`+` 須編碼）。 |
+| 2e | 範圍寫法 | `from`、`to`、`at` 依序，以數字或正負號開頭但不合里程格式 | `INVALID_ARGUMENT` | `fields`：該參數 | from 的里程寫法不正確，請寫成 33 或 33.5K（33K+500 即 33.5K；直接寫在網址裡的 + 須編碼為 %2B，否則會變成空白）。 |
 | 2f | 範圍寫法 | `radiusKm` 不是有限正數 | `INVALID_ARGUMENT` | `fields`：`["radiusKm"]` | radiusKm 須為大於 0 的數字。 |
 | 3a | 國道 | `highway` 不是 1、2、3、5 | `INVALID_ARGUMENT` | `fields`：`["highway"]`，`allowed`：`["1","2","3","5"]` | 國道只能是 1、2、3、5。 |
 | 3b | 國道 | 省略 `highway` 且沒有任何一端是名稱 | `HIGHWAY_REQUIRED` | `candidates`：`{}` | 只給里程時必須指定國道 highway。 |

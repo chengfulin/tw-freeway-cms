@@ -1,7 +1,7 @@
 """008：agent 群組 /api/agent/v1 整合測試（US1～US5、SC-003）。
 
 經 TestClient＋tests/integration/agent_support.py 組出即時資料與 FakeClock。驗收情境的測試名稱含情境編號
-（us3_7…），其餘以 008 FR-nnn 標示。「通用檢查」（T009）、US1（T027）；其餘 story 的類別由後續任務加入。
+（us3_7…），其餘以 008 FR-nnn 標示。依類別分組：通用檢查、US1、US2、US3、SC-003。
 """
 
 from __future__ import annotations
@@ -337,3 +337,204 @@ class TestUS2Names:
         assert bodies[0]["query"] == {"highway": "3", "directions": ["N", "S"], "km": [33.5, 35],
                                       "near": ["安坑", "中和"]}
         assert spans(bodies[0]) == [("work", 34, 35)]
+
+
+# ---------- US3：參數有誤時能自行修正 ----------
+
+Params = list[tuple[str, str]]
+
+
+def assert_error_response(r, code: str) -> dict:
+    """400、指定 code、格式恰為 {code, message, details}、符合 008 契約、Cache-Control: no-store。"""
+    assert r.status_code == 400, r.text
+    body = r.json()
+    assert set(body) == {"code", "message", "details"}
+    assert body["code"] == code, body
+    assert isinstance(body["message"], str) and body["message"]
+    assert r.headers["cache-control"] == "no-store"
+    assert_agent_conforms(body, "/conditions", 400)
+    return body
+
+
+def without(params: Params, *names: str) -> Params:
+    return [(k, v) for k, v in params if k not in names]
+
+
+def replaced(params: Params, name: str, value: str) -> Params:
+    return [(k, value if k == name else v) for k, v in params]
+
+
+class TestUS3Errors:
+    """US3：參數有誤時能自行修正（008 FR-002～FR-005、FR-015；data-model §3.1）。地點里程見 tests/agent_places.py。"""
+
+    def test_us3_1_name_on_several_highways(self, client) -> None:
+        """US3-1：以「新竹系統」為中心、不指定國道 → HIGHWAY_REQUIRED，candidates 列出各國道符合的名稱。"""
+        body = assert_error_response(client.get(CONDITIONS, params=[("at", "新竹系統")]), "HIGHWAY_REQUIRED")
+        assert body["details"] == {"candidates": {"1": ["新竹系統"], "3": ["新竹系統"]}}
+
+    def test_us3_2_km_only_without_highway(self, client) -> None:
+        """US3-2：只給里程、沒給國道 → HIGHWAY_REQUIRED。"""
+        body = assert_error_response(client.get(CONDITIONS, params=[("from", "10"), ("to", "20")]),
+                                     "HIGHWAY_REQUIRED")
+        assert body["details"] == {"candidates": {}}
+
+    def test_us3_3_ambiguous_name(self, client) -> None:
+        """US3-3：查國 1「中壢轉接」→ PLACE_AMBIGUOUS，candidates 為兩個名稱。"""
+        body = assert_error_response(client.get(CONDITIONS, params=[("highway", "1"), ("at", "中壢轉接")]),
+                                     "PLACE_AMBIGUOUS")
+        assert body["details"] == {"name": "中壢轉接", "candidates": ["中壢轉接一", "中壢轉接二"]}
+
+    def test_us3_4_name_on_other_highway(self, client) -> None:
+        """US3-4：查國 1「大溪」→ PLACE_NOT_FOUND，places 指出它在國 3。"""
+        body = assert_error_response(client.get(CONDITIONS, params=[("highway", "1"), ("at", "大溪")]),
+                                     "PLACE_NOT_FOUND")
+        assert body["details"] == {"places": [{"name": "大溪", "foundOn": {"3": ["大溪"]}}]}
+
+    @pytest.mark.parametrize("params", [[("highway", "5"), ("at", "60")],
+                                        [("highway", "5"), ("from", "60"), ("to", "70")]])
+    def test_us3_5_km_out_of_range(self, client, params: Params) -> None:
+        """US3-5：國 5（0–54.3）以 60 為中心，或 60 到 70 → KM_OUT_OF_RANGE，km 60、range [0, 54.3]。"""
+        body = assert_error_response(client.get(CONDITIONS, params=params), "KM_OUT_OF_RANGE")
+        assert body["details"] == {"km": 60, "range": [0, 54.3]}
+
+    def test_us3_6_direction_not_on_highway(self, client) -> None:
+        """US3-6：國 2 指定 N → INVALID_ARGUMENT，allowed 為 ["W", "E"]。"""
+        params = [("highway", "2"), ("from", "0"), ("to", "10"), ("direction", "N")]
+        body = assert_error_response(client.get(CONDITIONS, params=params), "INVALID_ARGUMENT")
+        assert body["details"] == {"fields": ["direction"], "allowed": ["W", "E"]}
+
+    def test_us3_8_names_on_different_highways(self, client) -> None:
+        """US3-8：坪林到林口、不指定國道 → PLACE_NOT_FOUND，places 分別列出兩者所在的國道。"""
+        body = assert_error_response(client.get(CONDITIONS, params=[("from", "坪林"), ("to", "林口")]),
+                                     "PLACE_NOT_FOUND")
+        assert body["details"] == {"places": [{"name": "坪林", "foundOn": {"5": ["坪林交控"]}},
+                                              {"name": "林口", "foundOn": {"1": ["林口"]}}]}
+
+    def test_us3_9_direction_error_reported_before_name(self, client) -> None:
+        """US3-9：國 2、方向 N、不存在的名稱 → 只回方向的錯誤。"""
+        params = [("highway", "2"), ("from", "不存在的地點"), ("to", "10"), ("direction", "N")]
+        body = assert_error_response(client.get(CONDITIONS, params=params), "INVALID_ARGUMENT")
+        assert body["details"]["fields"] == ["direction"]
+
+    @pytest.mark.parametrize(("params", "fields"), [
+        ([("highway", "1"), ("from", "10")], ["to"]),
+        ([("highway", "1"), ("to", "10")], ["from"]),
+        ([("highway", "1")], ["from", "to", "at"]),
+        ([("highway", "1"), ("radiusKm", "3")], ["from", "to", "at"]),
+        ([("highway", "1"), ("at", "10"), ("from", "5")], ["at", "from"]),
+        ([("highway", "1"), ("to", "5"), ("at", "10")], ["at", "to"]),
+        ([("highway", "1"), ("from", "5"), ("to", "10"), ("radiusKm", "3")], ["radiusKm"]),
+        ([("highway", "1"), ("from", "5"), ("radiusKm", "3")], ["radiusKm"]),
+    ])
+    def test_us3_10_combination_fields(self, client, params: Params, fields: list[str]) -> None:
+        """US3-10：參數組合錯誤 → INVALID_ARGUMENT，fields 依序列出缺少或衝突的參數。"""
+        assert_invalid(client.get(CONDITIONS, params=params), CONDITIONS, fields)
+
+    @pytest.mark.parametrize(("name", "value"), [("highway", "4"), ("radiusKm", "0"), ("radiusKm", "abc"),
+                                                 ("from", "-5"), ("from", "33-35")])
+    def test_us3_11_invalid_values(self, client, name: str, value: str) -> None:
+        """US3-11：其餘參數完整且合法、單一參數值不合法 → fields 為該參數（空值、過長、重複見 TestGenericChecks）。"""
+        base = ([("highway", "1"), ("at", "10"), ("radiusKm", "3")] if name == "radiusKm"
+                else [("highway", "1"), ("from", "10"), ("to", "20")])
+        body = assert_invalid(client.get(CONDITIONS, params=replaced(base, name, value)), CONDITIONS, [name])
+        if name == "highway":
+            assert body["details"]["allowed"] == ["1", "2", "3", "5"]
+
+    def test_us3_r16_unencoded_plus_in_url(self, client) -> None:
+        """quickstart §4「+ 未編碼」：網址寫 from=33K+500 → 服務端收到 33K 500 → 400，fields ["from"]，message 提示
+        %2B；改寫成 %2B 即 200。"""
+        body = assert_invalid(client.get(CONDITIONS + "?highway=3&from=33K+500&to=35"), CONDITIONS, ["from"])
+        assert "%2B" in body["message"] and "+ 須編碼" in body["message"]
+        assert client.get(CONDITIONS + "?highway=3&from=33K%2B500&to=35").status_code == 200
+        # 訊息建議的 33.5K 不含須編碼的字元，不論以何種方式送出都可用
+        assert "33.5K" in body["message"] and "33K%2B500" not in body["message"]
+        assert client.get(CONDITIONS + "?highway=3&from=33.5K&to=35").status_code == 200
+
+    def test_us3_fr003_fullwidth_digits_are_names(self, client) -> None:
+        """全形數字不是里程，視為名稱 → 查無地點。"""
+        body = assert_error_response(client.get(CONDITIONS, params=[("highway", "1"), ("from", "１０"),
+                                                                    ("to", "20")]), "PLACE_NOT_FOUND")
+        assert body["details"] == {"places": [{"name": "１０", "foundOn": {}}]}
+
+
+def _fix_highway_required(params: Params, d: dict) -> Params:
+    return [("highway", sorted(d["candidates"])[0]), *params]
+
+
+def _fix_ambiguous(params: Params, d: dict) -> Params:
+    return [(k, d["candidates"][0] if v == d["name"] else v) for k, v in params]
+
+
+def _fix_not_found(params: Params, d: dict) -> Params:
+    (place,) = d["places"]
+    hw, names = next(iter(place["foundOn"].items()))
+    return [(k, hw if k == "highway" else names[0] if v == place["name"] else v) for k, v in params]
+
+
+def _fix_out_of_range(params: Params, d: dict) -> Params:
+    """超出的一端改為較近的國道端點。"""
+    lo, hi = d["range"]
+    edge = str(hi if d["km"] > hi else lo)
+    return [(k, edge if k in ("from", "at") else v) for k, v in params]
+
+
+def _fix_allowed(params: Params, d: dict) -> Params:
+    (field,) = d["fields"]
+    return replaced(params, field, d["allowed"][0])
+
+
+# SC-003：(錯誤查詢, code, 依 details 或 message 組出的下一次查詢)；fields 型的修正寫的是 message 指示的動作
+SC003_CASES: list[tuple[str, Params, str, object]] = [
+    ("highway_required_3d", [("at", "新竹系統")], "HIGHWAY_REQUIRED", _fix_highway_required),
+    ("place_ambiguous", [("highway", "1"), ("at", "中壢轉接")], "PLACE_AMBIGUOUS", _fix_ambiguous),
+    ("place_not_found_5b", [("highway", "1"), ("at", "大溪")], "PLACE_NOT_FOUND", _fix_not_found),
+    ("km_out_of_range_6a", [("highway", "5"), ("from", "60"), ("to", "70")], "KM_OUT_OF_RANGE", _fix_out_of_range),
+    ("km_out_of_range_6b", [("highway", "5"), ("at", "60")], "KM_OUT_OF_RANGE", _fix_out_of_range),
+    ("invalid_highway_3a", [("highway", "4"), ("from", "10"), ("to", "20")], "INVALID_ARGUMENT", _fix_allowed),
+    ("invalid_direction_4a", [("highway", "2"), ("from", "0"), ("to", "10"), ("direction", "N")],
+     "INVALID_ARGUMENT", _fix_allowed),
+    ("unknown_param_1a", [("highway", "1"), ("at", "台中"), ("radius", "5")], "INVALID_ARGUMENT",
+     lambda p, d: without(p, *d["fields"])),
+    ("duplicate_1b", [("highway", "1"), ("from", "10"), ("from", "12"), ("to", "20")], "INVALID_ARGUMENT",
+     lambda p, d: [*without(p, *d["fields"]), (d["fields"][0], "10")]),
+    ("too_long_1c", [("highway", "1"), ("from", "台" * 21), ("to", "20")], "INVALID_ARGUMENT",
+     lambda p, d: replaced(p, d["fields"][0], "10")),
+    ("at_with_from_2a", [("highway", "1"), ("at", "10"), ("from", "5")], "INVALID_ARGUMENT",
+     lambda p, d: without(p, *d["fields"][1:])),
+    ("no_range_2b", [("highway", "1")], "INVALID_ARGUMENT", lambda p, d: [*p, ("at", "10")]),
+    ("radius_without_at_2c", [("highway", "1"), ("from", "5"), ("to", "10"), ("radiusKm", "3")], "INVALID_ARGUMENT",
+     lambda p, d: without(p, *d["fields"])),
+    ("missing_to_2d", [("highway", "1"), ("from", "10")], "INVALID_ARGUMENT",
+     lambda p, d: [*p, (d["fields"][0], "20")]),
+    ("km_notation_2e", [("highway", "3"), ("from", "33K 500"), ("to", "35")], "INVALID_ARGUMENT",
+     lambda p, d: replaced(p, d["fields"][0], "33K+500")),
+    ("radius_2f", [("highway", "1"), ("at", "10"), ("radiusKm", "0")], "INVALID_ARGUMENT",
+     lambda p, d: replaced(p, d["fields"][0], "3")),
+]
+
+
+class TestSC003SelfCorrection:
+    """SC-003：每一種錯誤只憑該次回應即可修正——把 details 的候選名稱、國道、可用值或範圍端點代回，或照 message
+    補上、移除、改正 fields 所列參數，下一次回 200。"""
+
+    @pytest.mark.parametrize(("bad", "code", "fix"), [c[1:] for c in SC003_CASES], ids=[c[0] for c in SC003_CASES])
+    def test_us3_sc_003_fix_from_response(self, client, bad: Params, code: str, fix) -> None:
+        r = client.get(CONDITIONS, params=bad)
+        body = assert_error_response(r, code)
+        if "fields" in body["details"]:
+            assert all(f in body["message"] for f in body["details"]["fields"]), body["message"]
+        nxt = fix(bad, body["details"])
+        r2 = client.get(CONDITIONS, params=nxt)
+        assert r2.status_code == 200, (nxt, r2.text)
+
+    def test_us3_sc_003_km_only_message_mentions_highway(self, client) -> None:
+        """例外一：只給里程、沒給國道 → message 含「國道」。"""
+        body = assert_error_response(client.get(CONDITIONS, params=[("from", "10"), ("to", "20")]),
+                                     "HIGHWAY_REQUIRED")
+        assert "國道" in body["message"]
+
+    def test_us3_sc_003_names_on_different_highways_message_names_both(self, client) -> None:
+        """例外二：起迄名稱不在同一條國道 → message 含兩個名稱。"""
+        body = assert_error_response(client.get(CONDITIONS, params=[("from", "坪林"), ("to", "林口")]),
+                                     "PLACE_NOT_FOUND")
+        assert "坪林" in body["message"] and "林口" in body["message"]
