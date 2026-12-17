@@ -210,7 +210,7 @@ description: "008 路段路況查詢 API（agent 群組）實作任務清單"
 - [X] T067 追溯性與邊界檢查（不改產品程式碼，必要時補測試註解）：每個新增或修改的測試都有 `008 FR-nnn`／`US n-m` 標註；`git diff -U0 main | grep "^+" | grep -E "https?://[a-z0-9.-]+\.run\.app"` 無結果，確認本 feature 沒有寫入正式站網址（DEC-2）；`rg -n "from app.transport.schemas" backend/app/transport/agent` 無結果（FR-020）；`rg -n "NotImplementedError" backend/app` 無殘留；agent 程式沒有座標類參數。
 - [X] T068 依 `quickstart.md` §4 完整手動走查（本機 fixture：`APP_ENV=test TDX_MODE=fixture uv run uvicorn app.main:app --port 8080`）：九列指令逐一比對預期，含 web 群組 `/api/v1/highways/1/status` 形狀不變與啟動終端機輸出沒有帶 query 的存取日誌；結束後停掉自己啟動的行程。
 - [X] T069 後端完整測試（完成條件，SC-001～SC-006）：於 `backend/` 執行 `uv run pytest`（設 `TW_FREEWAY_CMS_SKILL_PATH` 與歷史資料，讓 SC-001、SC-002、SC-006 的差分測試實際執行而非 skip）與 `uv run ruff check .`，全綠；回報 skip 的測試與原因是否與 T001 基準加上 AGENTS.md 所列相符。
-- [ ] T070 前端完整測試（SC-005）：於 `frontend/` 執行 `npm run test && npm run typecheck && npm run lint && npm run e2e`，全綠；E2E 若沿用 8181 埠舊伺服器，改用 `E2E_PORT=<其他埠>`。
+- [X] T070 前端完整測試（SC-005）：於 `frontend/` 執行 `npm run test && npm run typecheck && npm run lint && npm run e2e`，全綠；E2E 若沿用 8181 埠舊伺服器，改用 `E2E_PORT=<其他埠>`。
 - [X] T071 **SC-005 最終檢查**（不改檔）：於 repo 根執行 `git diff --stat main -- specs/002-requirement-refinement/contracts/openapi.yaml frontend/tests/fixtures/api-snapshots/ frontend/src/ frontend/tests/ frontend/e2e/ backend/app/transport/routers.py backend/app/transport/schemas.py backend/app/transport/errors.py` 無輸出，且 `uv run pytest tests/integration/test_api_snapshots.py` 通過；`git status` 只有本 feature 預期的檔案（見 plan「Source Code」）。
 - [X] T072 對照本檔「驗收情境與 SC 對照」表，確認 US1-1～US5-7 與 SC-001～SC-006 的每一項都有測試實際執行並通過（不是 skip）；把結果與未決事項整理給主對話（不改 spec／plan／contracts）。
 

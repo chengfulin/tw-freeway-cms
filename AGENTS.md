@@ -53,6 +53,7 @@ skip 數因此依機器而異：兩個環境變數與歷史資料都沒有時為
 - **`test_api_snapshots`**：前端單元測試吃的是後端產生的快照。確認差異是預期的，再於 `backend/` 執行 `uv run python tools/snapshot_api_fixtures.py` 重產，連同前端測試一起提交。
 - **`test_legacy_diff`**：判讀與舊工具不同。差異要有 spec 依據，登記到該檔的 `KNOWN_DEVIATIONS` 並註明條目；`legacy_expected.json` 是舊工具的輸出，維持不動。
 - **E2E 結果像是舊程式**：8181 埠已有伺服器時 Playwright 會直接沿用，不重新建置。改用 `E2E_PORT=<其他埠> npm run e2e`。
+- **E2E 只有 webkit、iphone14 的點擊全部逾時**：先看 macOS 螢幕是否關閉（`pmset -g log | grep "Display is turned" | tail -1`）。曾在螢幕關閉期間全部失敗，螢幕亮起後不改任何東西就通過。讓螢幕亮著，以 `caffeinate -d npm run e2e` 重跑，再判斷是不是程式問題。
 
 ## 程式邊界
 
