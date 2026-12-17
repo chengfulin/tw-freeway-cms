@@ -69,9 +69,9 @@ API_URL=http://localhost:8080
 | 名稱與方向推定 | `… --data-urlencode from=汐止 --data-urlencode to=林口` | 200；`query.highway` 為 `"1"`、`directions` 為 `["S"]` |
 | 公里加公尺 | `… --data-urlencode highway=3 --data-urlencode from=33K+500 --data-urlencode to=35` | 200；`query.km[0]` 為 33.5 |
 | `+` 未編碼 | `curl -s "$API_URL/api/agent/v1/conditions?highway=3&from=33K+500&to=35"` | 400 `INVALID_ARGUMENT`，`fields` 為 `["from"]`，`message` 提示 `+` 要編碼 |
-| 截到端點 | `… --data-urlencode highway=5 --data-urlencode from=50 --data-urlencode to=60` | 200；`query.km` 為 `[50, 54.3]`（以 fixture 的國 5 終點為準） |
+| 截到端點 | `… --data-urlencode highway=5 --data-urlencode from=50 --data-urlencode to=60` | 200；`query.km` 為 `[50, 54.2]`（fixture 的國 5 終點是 54.2，真實資料為 54.3） |
 | 拼錯參數 | `… --data-urlencode highway=1 --data-urlencode at=台中 --data-urlencode radius=5` | 400 `INVALID_ARGUMENT`，`fields` 為 `["radius"]` |
-| 互查 | `curl -s --get "$API_URL/api/agent/v1/places" --data-urlencode name=關西` | 200；`places` 依國道、里程排序 |
+| 互查 | `curl -s --get "$API_URL/api/agent/v1/places" --data-urlencode name=新竹` | 200；`places` 依國道、里程排序 |
 | 兩群並存 | `curl -s "$API_URL/api/v1/highways/1/status" \| head -c 200` | 200；web 群組回應形狀不變 |
 | 日誌 | 檢視啟動 uvicorn 的終端機輸出 | 只有 JSON request log（`path` 無 query）；沒有 `GET /api/agent/v1/conditions?...` 這種存取日誌 |
 

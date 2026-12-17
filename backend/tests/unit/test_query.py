@@ -410,7 +410,7 @@ def test_us3_9_check_order(kw: dict[str, str], code: str, first: str | None) -> 
 
 @pytest.mark.parametrize(("value", "shown"), [("12345678", "12345678K"), ("400.5", "400.5K"), ("400.1234", "400.123K")])
 def test_us3_out_of_range_message_shows_plain_number(value: str, shown: str) -> None:
-    """訊息中的里程不用科學記號，可直接轉述。"""
+    """008 FR-015：訊息中的里程不用科學記號，可直接轉述。"""
     with pytest.raises(QueryError) as exc:
         resolve_conditions(ConditionsArgs(highway="5", at=value), AGENT_PLACES)
     assert shown in exc.value.message
@@ -457,13 +457,13 @@ def test_us5_5_name_and_km_exactly_one(kw: dict[str, str]) -> None:
 @pytest.mark.parametrize("value", ["-5", "+5", "33-35", "33K+1500", "33 K+500", "33K 500", "汐止", "K33", "１０",
                                    "33 公里"])
 def test_us5_km_notation_error(value: str) -> None:
-    """2b：km 不合里程格式（含以文字開頭者）→ fields 為 ["km"]，message 附正確寫法與 + 的編碼提示。"""
+    """008 FR-019，2b：km 不合里程格式（含以文字開頭者）→ fields 為 ["km"]，message 附正確寫法與 + 的編碼提示。"""
     places_error({"highway": "3", "km": value}, "INVALID_ARGUMENT", {"fields": ["km"]}, "km", "33.5K", "%2B")
 
 
 @pytest.mark.parametrize("kw", [{"highway": "4", "name": "關西"}, {"highway": "N1", "km": "33"}])
 def test_us5_invalid_highway(kw: dict[str, str]) -> None:
-    """3a：highway 不是 1、2、3、5 → allowed。"""
+    """008 FR-019，3a：highway 不是 1、2、3、5 → allowed。"""
     places_error(kw, "INVALID_ARGUMENT", {"fields": ["highway"], "allowed": ["1", "2", "3", "5"]}, "1、2、3、5")
 
 
@@ -494,7 +494,7 @@ def test_us5_7_km_out_of_range(kw: dict[str, str], km: float, span: list[float])
     ({"km": "999"}, "HIGHWAY_REQUIRED", None),
 ])
 def test_us5_check_order(kw: dict[str, str], code: str, first: list[str] | None) -> None:
-    """data-model §3.2：組合 → 寫法 → 國道 → 里程範圍，一次只回一種錯誤。"""
+    """008 FR-019，data-model §3.2：組合 → 寫法 → 國道 → 里程範圍，一次只回一種錯誤。"""
     with pytest.raises(QueryError) as exc:
         places_query(**kw)
     assert exc.value.code == code

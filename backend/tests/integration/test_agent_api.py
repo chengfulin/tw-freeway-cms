@@ -444,8 +444,8 @@ class TestUS3Errors:
             assert body["details"]["allowed"] == ["1", "2", "3", "5"]
 
     def test_us3_r16_unencoded_plus_in_url(self, client) -> None:
-        """quickstart §4「+ 未編碼」：網址寫 from=33K+500 → 服務端收到 33K 500 → 400，fields ["from"]，message 提示
-        %2B；改寫成 %2B 即 200。"""
+        """008 FR-003，quickstart §4「+ 未編碼」：網址寫 from=33K+500 → 服務端收到 33K 500 → 400，fields ["from"]，
+        message 提示 %2B；改寫成 %2B 即 200。"""
         body = assert_invalid(client.get(CONDITIONS + "?highway=3&from=33K+500&to=35"), CONDITIONS, ["from"])
         assert "%2B" in body["message"] and "+ 須編碼" in body["message"]
         assert client.get(CONDITIONS + "?highway=3&from=33K%2B500&to=35").status_code == 200
@@ -648,7 +648,7 @@ class TestUS5Places:
         ([("highway", "4"), ("name", "關西")], {"fields": ["highway"], "allowed": ["1", "2", "3", "5"]}),
     ])
     def test_us5_invalid_argument(self, client, params: Params, details: dict) -> None:
-        """data-model §3.2 2b、3a。"""
+        """008 FR-019：data-model §3.2 2b、3a。"""
         assert places_error(client, params, "INVALID_ARGUMENT")["details"] == details
 
 

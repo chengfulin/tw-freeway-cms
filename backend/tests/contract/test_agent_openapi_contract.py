@@ -57,13 +57,14 @@ CONTRACT_EXAMPLES = [(path, status, name, body) for path in sorted(contract_path
 
 
 def test_008_contract_has_200_and_400_examples() -> None:
+    """008 FR-018：契約的兩個端點都有 200 與 400 範例。"""
     assert {(p, s) for p, s, _, _ in CONTRACT_EXAMPLES} == {(p, s) for p in contract_paths() for s in (200, 400)}
 
 
 @pytest.mark.parametrize(("path", "status", "name", "body"), CONTRACT_EXAMPLES,
                          ids=[f"{p}-{s}-{n}" for p, s, n, _ in CONTRACT_EXAMPLES])
 def test_008_contract_examples_conform_to_own_schemas(path: str, status: int, name: str, body: Any) -> None:
-    """輔助函式自我檢查：契約內的 200／400 範例都符合契約 schema。"""
+    """008 FR-018：輔助函式自我檢查，契約內的 200／400 範例都符合契約 schema。"""
     assert_agent_conforms(body, path, status)
 
 
@@ -191,6 +192,7 @@ PLACES_400_SCENARIOS: dict[str, list[tuple[str, str]]] = {
 
 
 def test_us5_every_places_example_has_scenario() -> None:
+    """008 FR-019：契約的每個 places 範例都有對應的查詢情境。"""
     assert set(PLACES_200_SCENARIOS) == set(response_examples("/places", 200))
     assert set(PLACES_400_SCENARIOS) == set(response_examples("/places", 400))
 
@@ -239,6 +241,7 @@ def test_008_r20_unknown_agent_path_404_conforms(client) -> None:
 
 
 def test_008_r20_post_conditions_405_conforms(client) -> None:
+    """008 FR-015：非 GET 方法回 405，格式符合 agent 契約的 Error。"""
     r = client.post(AGENT_PREFIX + "/conditions")
     assert r.status_code == 405
     assert r.json()["code"] == "INVALID_ARGUMENT"

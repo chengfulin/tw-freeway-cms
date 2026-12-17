@@ -13,7 +13,9 @@
 ## 架構
 
 - **前端**：Vue 3＋Vite＋TypeScript SPA（`frontend/`），以交流道、里程或定位查詢，並顯示事件卡、縱向里程示意與語音播報。
-- **後端**：FastAPI（`backend/`），向 TDX 取數，判讀成事件後提供 `/api/v1`：
+- **後端**：FastAPI（`backend/`），向 TDX 取數，判讀成事件後提供兩群 API。兩群各有自己的路徑、契約檔與版本，格式互不相依；取數、快取、看板判讀與交流道主資料則共用同一份。
+
+  web 群組 `/api/v1`：給本專案網頁使用，契約為 `specs/002-requirement-refinement/contracts/openapi.yaml`。
 
   | 路徑 | 用途 |
   |---|---|
@@ -22,8 +24,53 @@
   | `GET /api/v1/geometry` | 國道折線 |
   | `GET /api/v1/health` | 健康檢查與上游快取狀態 |
 
+  agent 群組 `/api/agent/v1`：給 agent skill 或命令列直接呼叫，契約為 `specs/008-conditions-api/contracts/openapi.yaml`，用法見下方「agent 群組」。
+
+  | 路徑 | 用途 |
+  |---|---|
+  | `GET /api/agent/v1/conditions` | 一段路此刻的事件與看板訊息 |
+  | `GET /api/agent/v1/places` | 交流道名稱與里程互查 |
+
 - **部署**：前後端打包成單一映像，部署為一個 Cloud Run 服務，見下方「部署」。
 - 分層：`transport`（HTTP）→ `application`（快取與服務）→ `domain`（純判讀邏輯）← `infrastructure`（TDX client、adapter）。
+
+### agent 群組
+
+兩個端點都只接受 GET 與查詢字串，免登入，與網頁共用快取（即時資料 60 秒）及每個 IP 的速率限制（兩群合計）。不接收座標；不認得、重複、空白或超過 20 字的參數一律回 400。以下範例的 `$API_URL` 是服務根網址，不含路徑，請換成你自己部署或在本機啟動的服務，例如本機為 `http://localhost:8080`。
+
+```bash
+API_URL=http://localhost:8080
+
+# 里程範圍：國 1 的 10K 到 40K，未指定方向時查雙向
+curl -s --get "$API_URL/api/agent/v1/conditions" \
+  --data-urlencode highway=1 --data-urlencode from=10 --data-urlencode to=40
+
+# 交流道名稱：國道與方向可由名稱推定（汐止在林口北邊，所以是南向）
+curl -s --get "$API_URL/api/agent/v1/conditions" \
+  --data-urlencode from=汐止 --data-urlencode to=林口
+
+# 中心點加半徑：新竹前後 5 公里（radiusKm 省略時為 3）
+curl -s --get "$API_URL/api/agent/v1/conditions" \
+  --data-urlencode highway=1 --data-urlencode at=新竹 --data-urlencode radiusKm=5
+
+# 公里加公尺：33K+500 即 33.5K
+curl -s --get "$API_URL/api/agent/v1/conditions" \
+  --data-urlencode highway=3 --data-urlencode from=33K+500 --data-urlencode to=35
+
+# 互查：名稱包含「新竹」的地點；國 3 的 33.5K 前後各一個交流道
+curl -s --get "$API_URL/api/agent/v1/places" --data-urlencode name=新竹
+curl -s --get "$API_URL/api/agent/v1/places" --data-urlencode highway=3 --data-urlencode km=33.5
+```
+
+- **一律用 `--get --data-urlencode`**：名稱是中文，必須做 URL 編碼；`33K+500` 的 `+` 直接寫在網址裡會被解碼成空白，服務會回 400 並提示改寫成 `%2B`。
+- **`conditions` 的範圍**擇一指定：`from`＋`to`，或 `at`（可加 `radiusKm`）。三者都可填里程或交流道名稱。超出國道端點的部分會截掉，實際採用的範圍在回應的 `query.km`；整段在國道外才回 400。範圍沒有上限，但整條國道的回應可能接近 1 萬字元，只查需要的路段。
+- **`events` 為空不等於路況順暢**：它只代表範圍內的看板此刻沒有顯示事故、障礙、壅塞、施工或天候狀況。看板沒有涵蓋的地方、或看板尚未更新的狀況都不會出現。沒有成為事件的看板訊息另列在 `messages`。
+- **`data.stale` 為 `true` 表示資料可能過舊**，有三種情況：資料時間距今超過 10 分鐘；本次向 TDX 取數失敗而沿用先前的快取（沿用不設年限）；TDX 沒有提供資料時間，此時 `data.time` 改填取數時間，因為無法確認資料多新，一律視為過舊。從未成功取數時回 503 `UPSTREAM_UNAVAILABLE`，不會回空的 `events`。
+- **名稱比對**：兩個端點都把「臺」視同「台」。`conditions` 依序比對完全相同、去掉結尾的「交流道」或「端」後相同（保留「系統」）、名稱包含輸入文字且唯一；比對到多個時回 `PLACE_AMBIGUOUS` 並列出候選。`places` 的 `name` 只去掉結尾的「交流道」，不去「端」，接著列出名稱包含該文字的所有地點，含服務區與轉接道。
+- **`places` 的 `highway`＋`km`** 只列交流道，不含服務區、休息站、高公局，以及名稱含「轉接」或「高架」的地點；國道端點外側沒有交流道時只列一個。
+- **錯誤**：400 的回應為 `{code, message, details}`，`code` 為 `INVALID_ARGUMENT`、`HIGHWAY_REQUIRED`、`PLACE_NOT_FOUND`、`PLACE_AMBIGUOUS` 或 `KM_OUT_OF_RANGE`。`details` 列出要修正的參數或候選名稱，依它修正後重查即可；參數的檢查順序為參數組合、國道、方向、名稱、里程範圍，一次只回一種錯誤。
+- **資料來源標示**：回應附有 `source`（`conditions` 在 `data.source`，`places` 在頂層），值固定為「交通部運輸資料流通服務平臺（TDX）」。依 TDX 授權條款，轉述或展示查詢結果時須一併標示此資料來源。
+- 服務自己輸出的日誌不含查詢參數（請求日誌只記方法與路徑，網頁伺服器的存取日誌已停用）；雲端平台自行產生的請求日誌不在此限。
 
 ## 資料來源（TDX，高速公路局）
 
@@ -64,6 +111,7 @@ norm_text → classify → interpret → make_message → is_event_candidate →
   3. 其餘與高架段重疊的國 1 事件推定為平面。
 - **只寫出口、沒有里程的訊息**：「某出口壅塞」「某出口事故」以交流道里程成為事件；「出入口」「入口」，以及「遠離二次事故」這類宣導句不算。
 - **合併**：同類別、國道、方向、層別且里程相鄰的事件合併為一件；事件 id 由這些欄位與路段算出，所以層別改變時 id 也會變。
+  - 兩群的合併規則不同：web 群組另依交流道區間合併，同一交流道區間內不相連的路段也會併成一件；agent 群組只合併里程重疊或端點相接的路段，不相連的路段分開列，也不附事件 id。
 - **摘要**：移除開頭的圖示標籤、國道、層別、方向、里程、類別詞與行車提醒，保留其餘描述，也就是播報文字。
 - **已知限制與待辦**（細節見各 feature 的 spec 決策紀錄）：
   - 夜間出口封閉預告不成事件；
@@ -85,6 +133,7 @@ cd frontend && npm ci && npm run dev                    # Vite 開發伺服器�
 | 後端單元／整合／契約／差分測試 | `cd backend && uv run pytest` |
 | 後端 lint | `cd backend && uv run ruff check .` |
 | 差分測試（與舊 `freeway_cms.py` 比對，含 hypothesis） | 設 `LEGACY_FREEWAY_CMS_PATH` 後跑 `uv run pytest tests/differential` |
+| agent 群組與 skill 比對 | 設 `TW_FREEWAY_CMS_SKILL_PATH`（skill 的 `scripts/` 目錄）並備妥 `backend/.tdx-history/` 的 2026-12-14 資料後跑 `uv run pytest tests/differential/test_agent_vs_skill.py -s` |
 | 前端單元測試／型別／lint | `cd frontend && npm run test`、`npm run typecheck`、`npm run lint` |
 | E2E（Playwright） | `cd frontend && npm run e2e` |
 
@@ -110,10 +159,11 @@ cd frontend && npm ci && npm run dev                    # Vite 開發伺服器�
 | `005-requirement-refinement` | 0.3.0 之後的修正（撤回別名施工定位） | 0.3.1 |
 | `006-requirement-refinement` | 0.3.1 之後的修正：摘要標籤、無 K 區間、層別、出口事故 | 0.4.0 |
 | `007-requirement-refinement` | 0.4.0 之後的修正：依 TDX 資料授權條款標示資料來源 | 0.4.1 |
+| `008-conditions-api` | agent 群組 API：路段路況查詢與交流道里程互查 | 尚未發布 |
 
 ## 部署（Cloud Run）
 
-前端 production build 與 FastAPI 打包成單一映像（根目錄 `Dockerfile`），以單一 Cloud Run 服務提供網頁與 `/api/v1`。
+前端 production build 與 FastAPI 打包成單一映像（根目錄 `Dockerfile`），以單一 Cloud Run 服務提供網頁與兩群 API（`/api/v1`、`/api/agent/v1`）。
 本節只是操作說明：`gcloud run deploy` 會建立／更新雲端資源並產生費用，請確認 GCP 專案與金鑰後**自行手動執行**。
 
 ### 0. 本機先驗證容器（不需 TDX 金鑰）
@@ -198,13 +248,15 @@ gcloud run services describe tw-freeway-cms --region asia-east1 --format='yaml(s
 
 ### 4. 部署後驗證清單
 
-以 `URL=$(gcloud run services describe tw-freeway-cms --region asia-east1 --format='value(status.url)')` 取得網址：
+以 `API_URL=$(gcloud run services describe tw-freeway-cms --region asia-east1 --format='value(status.url)')` 取得網址（只在終端機設定，不寫進任何檔案）：
 
-- [ ] `curl -s -o /dev/null -w '%{http_code}' "$URL/api/v1/health"` 為 `200`，且回應中各 upstream 的 `lastError` 為 `null`
-- [ ] `curl -s -o /dev/null -w '%{http_code}' "$URL/docs"` 為 `404`（`/redoc`、`/openapi.json` 亦同）
-- [ ] `curl -sI "$URL/"` 含 `x-content-type-options: nosniff` 與 `content-security-policy: default-src 'self'; …`
-- [ ] `curl -s "$URL/" | grep '<div id="app">'` 有輸出（SPA 由同一服務提供）
+- [ ] `curl -s -o /dev/null -w '%{http_code}' "$API_URL/api/v1/health"` 為 `200`，且回應中各 upstream 的 `lastError` 為 `null`
+- [ ] `curl -s -o /dev/null -w '%{http_code}' "$API_URL/docs"` 為 `404`（`/redoc`、`/openapi.json` 亦同）
+- [ ] `curl -sI "$API_URL/"` 含 `x-content-type-options: nosniff` 與 `content-security-policy: default-src 'self'; …`
+- [ ] `curl -s "$API_URL/" | grep '<div id="app">'` 有輸出（SPA 由同一服務提供）
+- [ ] `curl -s -D - --get "$API_URL/api/agent/v1/conditions" --data-urlencode from=汐止 --data-urlencode to=林口` 為 `200`、含 `cache-control: no-store`，回應的 `query.directions` 為 `["S"]`、`data.source` 為資料來源全名；同一端點加上不認得的參數（例如 `--data-urlencode radius=5`）回 `400` `INVALID_ARGUMENT`
 - [ ] Cloud Run 日誌無 TDX 金鑰原值、無 5xx 連續出現
+- [ ] 服務日誌（容器的 stdout／stderr）不含查詢參數：上一項查詢的名稱「汐止」與 `?from=` 都不出現，只有記錄方法與路徑的 JSON request log；Cloud Run 平台自己的請求日誌不在此限
 
 ### 5. 手機實機走查清單（使用者手動項）
 

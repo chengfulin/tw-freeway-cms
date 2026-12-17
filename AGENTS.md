@@ -11,7 +11,8 @@
 | 碰 TDX 資料集、欄位、快取 | `README.md`「資料來源」：`Type` 欄位與文件定義不符，事件一律從 `Text` 判讀 |
 | 改任何使用者可見行為 | 下方「變更流程」，再以 ID 找到對應的 spec 條目 |
 | 改畫面 | `specs/003-vertical-mileage-v7/contracts/ui-contracts.md`（結果頁）、`specs/001-freeway-road-status/contracts/ui-contracts.md`（首頁） |
-| 改 `/api/v1` 回應 | `specs/002-requirement-refinement/contracts/openapi.yaml`（現行契約，取代 001 的版本） |
+| 改 `/api/v1` 回應（web 群組） | `specs/002-requirement-refinement/contracts/openapi.yaml`（現行契約，取代 001 的版本） |
+| 改 `/api/agent/v1` 回應（agent 群組） | `specs/008-conditions-api/contracts/openapi.yaml` |
 | 部署、查日誌、發布版本 | `docs/deploy-cloud-run.md` §3（agent 的授權方式）與 `README.md`「3a. 版本發布」 |
 | 判斷能否合併、例外怎麼記 | `.specify/memory/constitution.md` §CP-1～§CP-6、§GV（其餘標【參考】的章節不是合併條件） |
 
@@ -35,7 +36,17 @@
 (cd frontend && npm run test && npm run typecheck && npm run lint && npm run e2e)
 ```
 
-沒有設定 CI，本機結果就是唯一的把關。全程不需 TDX 金鑰。後端固定有 1 個 skip（需要 repo 外的舊檔 `LEGACY_FREEWAY_CMS_PATH`）。首次跑 E2E 前執行 `npx playwright install chromium webkit`。
+沒有設定 CI，本機結果就是唯一的把關。全程不需 TDX 金鑰。首次跑 E2E 前執行 `npx playwright install chromium webkit`。
+
+後端有幾個測試需要 repo 外的檔案，缺少時 skip，skip 訊息會說明缺什麼。下列條件都齊備時後端沒有 skip；兩個環境變數都不設、但有歷史資料時固定 skip 5 個：
+
+| 需要 | 缺少時 skip 的測試（路徑相對於 `backend/tests/`） |
+|---|---|
+| `LEGACY_FREEWAY_CMS_PATH`：舊工具 `freeway_cms.py` 的路徑 | `differential/test_legacy_diff.py::test_live_legacy_hypothesis` |
+| `TW_FREEWAY_CMS_SKILL_PATH`：`tw-freeway-cms` skill 的 `scripts/` 目錄，版本須是 `test_agent_vs_skill.py` 記載的 commit | `differential/test_agent_vs_skill.py` 的 `test_hist_conditions_match_skill`、`test_hist_names_match_skill`、`test_hist_places_match_skill`、`test_live_fixture_matches_skill` |
+| `backend/.tdx-history/` 的 2026-12-14 資料（`static-2026-12-14.json`、`cmslive-2026-12-14.jsonl`，在 `backend/` 執行 `uv run python tools/tdx_history.py fetch 2026-12-14` 取得，需金鑰） | `differential/test_agent_vs_skill.py` 的 `test_hist_*` 四個（含只需歷史資料的 `test_hist_response_size`）、`unit/test_places.py::test_008_agent_places_match_tdx_history` |
+
+skip 數因此依機器而異：兩個環境變數與歷史資料都沒有時為 7 個。`differential/skill_expected.json` 是提交的期望檔，缺檔時測試失敗而不是 skip。
 
 測試失敗時的處理：
 
@@ -47,6 +58,7 @@
 
 後端 `backend/app/`：
 - `domain/` 是純函式，只 import `domain/`。I/O 放 `infrastructure/`，組裝在 `main.py`。
+- API 分兩群：web 群組（`/api/v1`）在 `transport/` 的 `routers.py`、`schemas.py`、`errors.py`；agent 群組（`/api/agent/v1`）在 `transport/agent/`。兩群的 schema 互不 import，只共用錯誤外框 `{code, message, details}`。看板判讀與事件合併只寫在 `domain/`；判讀與成為事件的條件兩群共用，合併規則則不同（見 `README.md`「看板訊息判讀」）；agent 的參數規則（組合、名稱比對、里程寫法、檢查順序）在 `domain/query.py`。改 web 群組的程式會影響網頁，前端快照與 E2E 都要重跑。
 - 目前時間從注入的 `Clock` 取得，測試才能固定時間。
 - 看板原文的判讀規則放在 `domain/`，同一個 pattern 只定義一次（例如改走句在 `interpret.py`，`summarize.py` 匯入使用）。
 - 事件 id 由類別、國道、方向、層別與路段算出，前端靠它辨認新事件；動到這些欄位就是改變 id。

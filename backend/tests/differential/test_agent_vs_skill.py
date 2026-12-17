@@ -385,7 +385,7 @@ def test_fixture_places_match_committed_skill_expected() -> None:
 
 
 def test_live_fixture_matches_skill(skill) -> None:
-    """設了 skill 路徑時即時以 prototype-v7 跑 skill：結果等於提交的期望檔（期望檔沒有過期）。"""
+    """008 SC-001、SC-006：設了 skill 路徑時即時以 prototype-v7 跑 skill，結果等於提交的期望檔（期望檔沒有過期）。"""
     assert EXPECTED_PATH.is_file()
     committed = json.loads(EXPECTED_PATH.read_text(encoding="utf-8"))
     generated = generate(skill)
