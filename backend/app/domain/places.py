@@ -75,3 +75,11 @@ def section_label(stops: Sequence[tuple[str, float]], i: int) -> str:
     prev = stops[i - 1][0] if i > 0 else "^"
     nxt = stops[i][0] if i < len(stops) else "$"
     return f"{prev}~{nxt}"
+
+
+def highway_range(places: dict[str, dict[str, float]], highway: str) -> tuple[float, float]:
+    """008 research R-15：國道里程範圍＝該國道全部地點（含服務區、轉接道等不列入選單者）里程的最小、最大值。
+
+    與 /api/v1/highways 的 minKm／maxKm 同一定義；國道沒有任何地點時為 (0.0, 0.0)。"""
+    kms = places.get(highway, {}).values()
+    return min(kms, default=0.0), max(kms, default=0.0)

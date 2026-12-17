@@ -33,6 +33,36 @@
         "low": 7
       },
       "remediated": 22
+    },
+    "implement": {
+      "done": false,
+      "stories": {
+        "US1": {
+          "validated": false,
+          "reviewed": false,
+          "committed": false
+        },
+        "US2": {
+          "validated": false,
+          "reviewed": false,
+          "committed": false
+        },
+        "US3": {
+          "validated": false,
+          "reviewed": false,
+          "committed": false
+        },
+        "US4": {
+          "validated": false,
+          "reviewed": false,
+          "committed": false
+        },
+        "US5": {
+          "validated": false,
+          "reviewed": false,
+          "committed": false
+        }
+      }
     }
   }
 }

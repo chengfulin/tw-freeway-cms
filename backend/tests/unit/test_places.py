@@ -168,3 +168,75 @@ def test_elevated_ranges_from_elevated_polylines():
 
 def test_elevated_ranges_empty_without_elevated_lines():
     assert elevated_ranges([]) == []
+
+
+# ---------- 008 highway_range（research R-15；FR-009、DEC-5）----------
+# 國道範圍＝該國道全部地點（含服務區、轉接道）的最小與最大里程，與 /api/v1/highways 的 minKm／maxKm 同一定義。
+
+HISTORY_STATIC = Path(__file__).resolve().parents[2] / ".tdx-history" / "static-2026-12-14.json"
+
+
+def _fixture_highways() -> dict[str, dict]:
+    from fastapi.testclient import TestClient
+
+    from app.config import Settings
+    from app.main import create_app
+
+    app = create_app(Settings(app_env="test", tdx_mode="fixture"), prewarm=False, configure_logs=False)
+    with TestClient(app) as c:
+        return {h["id"]: h for h in c.get("/api/v1/highways").json()["highways"]}
+
+
+def _fixture_places() -> dict[str, dict[str, float]]:
+    import asyncio
+
+    from app.infrastructure.fake_tdx import FakeTdxTransport
+    from app.infrastructure.tdx_adapters import parse_sections
+
+    return load_places(parse_sections(asyncio.run(FakeTdxTransport().fetch("section"))))
+
+
+def test_008_highway_range_same_as_highways_min_max_km_on_fixture():
+    from app.domain.places import highway_range
+
+    places, api = _fixture_places(), _fixture_highways()
+    for h in ("1", "2", "3", "5"):
+        assert highway_range(places, h) == (api[h]["minKm"], api[h]["maxKm"]), h
+
+
+def test_008_highway_range_all_highways_start_at_zero():
+    from app.domain.places import highway_range
+    from tests.agent_places import AGENT_PLACES
+
+    for places in (_fixture_places(), AGENT_PLACES):
+        for h in ("1", "2", "3", "5"):
+            assert highway_range(places, h)[0] == 0.0, h
+
+
+def test_008_highway_range_includes_non_interchange_places():
+    """最大值取全部地點（含服務區等不列入選單者）的最大里程。"""
+    from app.domain.places import highway_range
+
+    places = {"1": {"甲": 0.0, "乙": 10.0, "丙服務區": 12.5}, "2": {}, "3": {}, "5": {}}
+    assert highway_range(places, "1") == (0.0, 12.5)
+
+
+def test_008_us2_7_highway_range_highway_5_from_agent_places():
+    """US2-7、US3-5、US5-7：國 5 的里程為 0–54.3。"""
+    from app.domain.places import highway_range
+    from tests.agent_places import AGENT_PLACES
+
+    assert highway_range(AGENT_PLACES, "5") == (0.0, 54.3)
+
+
+@pytest.mark.skipif(not HISTORY_STATIC.exists(),
+                    reason=f"缺 {HISTORY_STATIC.name}（tools/tdx_history.py fetch 2026-12-14）")
+def test_008_agent_places_match_tdx_history():
+    """008 T012：測試用地點表的里程與 TDX 2026-12-14 靜態資料一致，且含各國道的起點與終點。"""
+    from app.infrastructure.tdx_adapters import parse_sections
+    from tests.agent_places import AGENT_PLACES
+
+    hist = load_places(parse_sections(json.loads(HISTORY_STATIC.read_text(encoding="utf-8"))["section"]))
+    for h, table in AGENT_PLACES.items():
+        assert table == {n: hist[h][n] for n in table}, h
+        assert (min(table.values()), max(table.values())) == (min(hist[h].values()), max(hist[h].values())), h

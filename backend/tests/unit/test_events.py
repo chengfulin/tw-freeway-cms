@@ -781,3 +781,149 @@ def test_006_cr03_board_flag_other_highways_unchanged():
     m = make_message(board("3", "S", 26.0, elevated=True), "前方30K 事故", None, PLACES, ELEVATED)
     assert m is not None and m.where is not None
     assert m.where.level == "elevated"
+
+
+# ---------- 008：共用事件候選與「只合併相接路段」（FR-010；research R-5）----------
+# 抽出的 event_candidates 必須與 build_status 原本的 list comprehension 逐項相同（web 輸出不變，SC-005）；
+# merge_contiguous＝merge_candidates(cands, stops={})：只依範圍重疊或端點相同遞移合併，不依交流道區間。
+
+def _v7_messages():
+    """prototype-v7（含 late 事件）全部看板訊息，判讀方式同 StatusService.interpret_live。"""
+    import asyncio
+
+    from app.domain.places import load_places
+    from app.domain.polylines import elevated_ranges, load_polylines
+    from app.infrastructure.fake_tdx import FakeTdxTransport
+    from app.infrastructure.tdx_adapters import parse_cms_live, parse_cms_static, parse_sections, parse_vds
+
+    t = FakeTdxTransport(include_late=True)
+
+    async def fetch_all():
+        return [await t.fetch(name) for name in ("cms_static", "section", "vd_static", "cms_live")]
+
+    cms_static, section, vd_static, cms_live = asyncio.run(fetch_all())
+    boards = parse_cms_static(cms_static)
+    places = load_places(parse_sections(section))
+    ranges = tuple(elevated_ranges(load_polylines(parse_vds(vd_static), boards.values())))
+    live = parse_cms_live(cms_live, boards)
+    out = [m for r in live.records if (m := make_message(r.board, r.text, r.type, places, ranges)) is not None]
+    return out, places
+
+
+def _reference_candidates(ms):
+    """build_status 抽出前的 list comprehension（原樣保留作為對照）。"""
+    from app.domain.events import Candidate, is_event_candidate
+
+    return [
+        Candidate(m.category, m.where.highway, m.where.level, m.where.direction, m.where.km_from, m.where.km_to,
+                  m.where.place, m.text, i)
+        for i, m in enumerate(ms)
+        if is_event_candidate(m) and m.where is not None
+    ]
+
+
+def test_008_fr010_event_candidates_equal_original_comprehension_on_v7():
+    from app.domain.events import event_candidates
+
+    ms, _ = _v7_messages()
+    expected = _reference_candidates(ms)
+    assert expected, "prototype-v7 應有事件候選"
+    assert event_candidates(ms) == expected
+
+
+def _cand(km_from: float, km_to: float, member: int, text: str = "施工", direction: str | None = "S",
+          category: str = "work", highway: str = "5", level=None):
+    from app.domain.events import Candidate
+
+    return Candidate(category, highway, level, direction, km_from, km_to, None, text, member)
+
+
+def _spans(groups) -> list[tuple[float, float]]:
+    return sorted((g.km_from, g.km_to) for g in groups)
+
+
+def test_008_us1_10_contiguous_endpoint_touching_merges():
+    """US1-10：同方向 45–50K 與 50–53K 端點相同 → 併為一件 45→53。"""
+    from app.domain.events import merge_contiguous
+
+    (g,) = merge_contiguous([_cand(45, 50, 0), _cand(50, 53, 1)])
+    assert (g.km_from, g.km_to) == (45, 53)
+    assert sorted(g.members) == [0, 1]
+
+
+def test_008_us1_10_contiguous_gap_splits():
+    """US1-10：45–50K 與 50.1–53K 有間隔 → 兩件。"""
+    from app.domain.events import merge_contiguous
+
+    assert _spans(merge_contiguous([_cand(45, 50, 0), _cand(50.1, 53, 1)])) == [(45, 50), (50.1, 53)]
+
+
+def test_008_us1_1_contiguous_disjoint_ranges_split():
+    """US1-1：45–50K 與 51–53K 不相連 → 兩件，各自只含該段的成員。"""
+    from app.domain.events import merge_contiguous
+
+    groups = sorted(merge_contiguous([_cand(45, 50, 0), _cand(51, 53, 1)]), key=lambda g: g.km_from)
+    assert [(g.km_from, g.km_to, g.members) for g in groups] == [(45, 50, [0]), (51, 53, [1])]
+
+
+def test_008_fr010_contiguous_merge_is_transitive_and_northbound_descending():
+    """008 FR-010：重疊或端點相同遞移合併（45–50、52–55 經 50–52 相連）；北向里程依行進方向遞減。"""
+    from app.domain.events import merge_contiguous
+
+    (g,) = merge_contiguous([_cand(45, 50, 0, direction="N"), _cand(52, 55, 1, direction="N"),
+                             _cand(50, 52, 2, direction="N")])
+    assert (g.km_from, g.km_to) == (55, 45)
+    assert sorted(g.members) == [0, 1, 2]
+
+
+def test_008_fr010_contiguous_keeps_merge_key():
+    """008 FR-010：類別、國道、方向、層別不同者不合併（沿用既有合併鍵）。"""
+    from app.domain.events import merge_contiguous
+
+    groups = merge_contiguous([
+        _cand(45, 50, 0), _cand(46, 49, 1, category="congestion"), _cand(46, 49, 2, direction="N"),
+        _cand(46, 49, 3, highway="3"), _cand(46, 49, 4, level="surface"),
+    ])
+    assert len(groups) == 5
+
+
+def test_008_fr010_point_inside_range_joins():
+    """008 FR-010：單點落在範圍內視為重疊。"""
+    from app.domain.events import merge_contiguous
+
+    (g,) = merge_contiguous([_cand(45, 50, 0), _cand(47, 47, 1)])
+    assert (g.km_from, g.km_to) == (45, 50)
+
+
+def test_008_us1_1_same_candidates_web_merges_agent_splits():
+    """US1-1：國 5 南向 45–50K 外線施工與 51–53K 內側封閉同在羅東–蘇澳區間：
+    web（merge_candidates＋menu_stops，002 CR-03）併為一件；merge_contiguous 分為兩件、原文各屬其段。"""
+    from app.domain.events import event_candidates, merge_candidates, merge_contiguous
+    from tests.agent_places import AGENT_PLACES
+
+    ms = [make_message(board("5", "S", 44.0), "國5 南向45- 50K外線施工 請小心駕駛", None, AGENT_PLACES),
+          make_message(board("5", "S", 50.5), "51-53K內側封閉", None, AGENT_PLACES)]
+    assert all(m is not None for m in ms)
+    cands = event_candidates(ms)  # type: ignore[arg-type]
+    assert len(cands) == 2
+
+    stops = {hw: menu_stops(t) for hw, t in AGENT_PLACES.items()}
+    (web,) = merge_candidates(cands, stops)
+    assert (web.km_from, web.km_to) == (45, 53)
+
+    agent = sorted(merge_contiguous(cands), key=lambda g: g.km_from)
+    assert [(g.km_from, g.km_to) for g in agent] == [(45, 50), (51, 53)]
+    assert [[ms[i].text for i in g.members] for g in agent] == [["國5 南向45- 50K外線施工 請小心駕駛"],
+                                                                ["51-53K內側封閉"]]
+
+
+def test_008_fr010_build_status_unchanged_on_v7():
+    """SC-005：build_status 改呼叫 event_candidates 後，v7 的事件與其他訊息與以參考候選重算者相同。"""
+    from app.domain.events import merge_candidates
+
+    ms, places = _v7_messages()
+    events, _ = build_status(ms, places)
+    stops = {hw: menu_stops(t) for hw, t in places.items()}
+    groups = merge_candidates(_reference_candidates(ms), stops)
+    assert [(e.category, e.highway, e.direction, e.km_from, e.km_to, e.text) for e in events] == \
+        [(g.category, g.highway, g.direction, g.km_from, g.km_to, g.text) for g in groups]

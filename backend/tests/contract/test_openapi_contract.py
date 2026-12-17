@@ -1,6 +1,8 @@
 """T033：四端點回應符合 specs/002-requirement-refinement/contracts/openapi.yaml（camelCase、統一錯誤格式）。
 
 001 契約凍結於 0.1.0；002 起以 002 契約為準（001 契約＋Event.id 規則、Event.segments）。
+008 起 API 分兩群（FR-018、R-13）：本檔只對照 web 群組（/api/v1），路徑與參數的斷言先取 /api/v1/ 開頭者、內容不變；
+agent 群組（/api/agent/v1）見 test_agent_openapi_contract.py。座標與 request body 的禁止擴及 008 契約與全部路徑。
 """
 
 from __future__ import annotations
@@ -25,8 +27,11 @@ from app.transport.routers import api
 REPO = Path(__file__).resolve().parents[3]
 SPEC_PATH = REPO / "specs" / "002-requirement-refinement" / "contracts" / "openapi.yaml"
 SPEC: dict[str, Any] = yaml.safe_load(SPEC_PATH.read_text(encoding="utf-8"))
+AGENT_SPEC_PATH = REPO / "specs" / "008-conditions-api" / "contracts" / "openapi.yaml"
+AGENT_SPEC: dict[str, Any] = yaml.safe_load(AGENT_SPEC_PATH.read_text(encoding="utf-8"))
 REGISTRY = Registry().with_resource("urn:spec", Resource.from_contents(SPEC, default_specification=DRAFT202012))
 PREFIX = "/api/v1"
+AGENT_PREFIX = "/api/agent/v1"
 
 
 def response_schema(path: str, status: int) -> dict[str, Any]:
@@ -158,26 +163,39 @@ def dev_openapi() -> dict[str, Any]:
     return app.openapi()
 
 
+def web_paths(openapi: dict[str, Any]) -> dict[str, Any]:
+    """開發模式 OpenAPI 中屬 web 群組（/api/v1/）的路徑 → 操作（008 R-13）。"""
+    return {p: ops for p, ops in openapi["paths"].items() if p.startswith(PREFIX + "/")}
+
+
 def test_routes_match_contract_paths() -> None:
     routes = {r.path.removeprefix(PREFIX) for r in api.routes if isinstance(r, APIRoute) and r.include_in_schema}
     assert routes == set(SPEC["paths"])
-    assert {p.removeprefix(PREFIX) for p in dev_openapi()["paths"]} == set(SPEC["paths"])
+    assert {p.removeprefix(PREFIX) for p in web_paths(dev_openapi())} == set(SPEC["paths"])
+
+
+def test_008_fr018_every_api_path_belongs_to_exactly_one_group() -> None:
+    """008 FR-018：每個 /api/ 路徑恰屬 web（/api/v1/）或 agent（/api/agent/v1/）之一，不出現第三群。"""
+    for path in dev_openapi()["paths"]:
+        groups = [g for g in (PREFIX + "/", AGENT_PREFIX + "/") if path.startswith(g)]
+        assert len(groups) == 1, path
 
 
 def test_no_coordinate_parameters_anywhere() -> None:
-    """FR-007、R-5：API 不接收任何座標。"""
+    """FR-007、R-5：API 不接收任何座標（008 FR-017：兩群皆然，含 008 契約）。"""
     coord = re.compile(r"lat|lon|lng|coord|position|gps|geo", re.I)
-    for spec in (SPEC, dev_openapi()):
+    for spec in (SPEC, AGENT_SPEC, dev_openapi()):
         for path, ops in spec["paths"].items():
             for op in ops.values():
                 for p in op.get("parameters", []):
                     assert not coord.search(p["name"]), (path, p["name"])
                 assert "requestBody" not in op, path
-    gen = dev_openapi()
-    params = {p["name"] for ops in gen["paths"].values() for op in ops.values() for p in op.get("parameters", [])}
+    gen = web_paths(dev_openapi())
+    params = {p["name"] for ops in gen.values() for op in ops.values() for p in op.get("parameters", [])}
     assert params == {"highway"}
 
 
 def test_fixture_scenario_header_not_in_contracts() -> None:
     assert "x-fixture-scenario" not in SPEC_PATH.read_text(encoding="utf-8").lower()
+    assert "x-fixture-scenario" not in AGENT_SPEC_PATH.read_text(encoding="utf-8").lower()
     assert "x-fixture-scenario" not in str(dev_openapi()).lower()
