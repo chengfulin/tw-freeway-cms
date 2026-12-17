@@ -1,83 +1,25 @@
 openapi: 3.1.0
 info:
-  title: tw-freeway-cms API
-  version: 1.2.0
+  title: tw-freeway-cms Agent API
+  version: 1.0.0
   description: |
-    國道即時路況查詢 Web App 的同源後端 API（spec 001-freeway-road-status；002-requirement-refinement 修改 Event：id 規則、新增 segments；
-    008-conditions-api 新增 /conditions，供 agent skill 查詢一段路）。本檔取代 002 的版本，既有四個端點不變。
-    - 免登入（FR-008）；共用記憶體快取（Live 60 s、靜態 24 h）；簡單速率限制（429 → 前端視同取得失敗，FR-055）。
-    - 不接收任何使用者座標（FR-007、research R-5）。TDX 憑證只在伺服器端。
-    - 時間一律 ISO 8601 含 +08:00（Asia/Taipei，FR-009）。
-    - 實作以 FastAPI 自動產生 OpenAPI，須與本檔一致（§API-2）；/docs 僅 APP_ENV=development 開啟（§API-3）。
+    給 agent skill 或命令列直接呼叫的唯讀 API（spec 008-conditions-api）。
+    網頁使用的 /api/v1 是另一群，契約見 specs/002-requirement-refinement/contracts/openapi.yaml；兩群的格式與版本各自獨立。
+    - 免登入；與網頁共用快取（即時資料 60 秒）與每 IP 速率限制。
+    - 不接收座標。不認得的參數一律回 400。
+    - 時間一律 ISO 8601 含 +08:00。名稱等非 ASCII 參數須做 URL 編碼。
 servers:
-  - url: /api/v1
+  - url: /api/agent/v1
 paths:
-  /highways:
-    get:
-      operationId: listHighways
-      summary: 交流道與里程主資料（FR-002、FR-054）
-      description: 四條國道、方向、里程範圍、交流道（依里程排序）、平面／高架分層範圍。交流道來源 TDX Section，國道與方向來源 CMS 靜態；elevatedRanges 由高架折線（VD 靜態＋主線 CMS）推得（research R-7）。快取 24 h。
-      responses:
-        '200':
-          description: OK
-          headers:
-            Cache-Control: { schema: { type: string, example: 'public, max-age=3600' } }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/HighwaysResponse' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
-  /geometry:
-    get:
-      operationId: getGeometry
-      summary: 折線主資料（前端座標→里程投影用，FR-030、FR-034）
-      description: 每條國道每方向（平面／高架分開）一條折線，點為 [km, lat, lon]。移植 load_polylines，快取 24 h。支援 ETag。
-      parameters:
-        - in: header
-          name: If-None-Match
-          required: false
-          schema: { type: string }
-      responses:
-        '200':
-          description: OK
-          headers:
-            ETag: { schema: { type: string } }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/GeometryResponse' }
-        '304': { description: Not Modified }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
-  /highways/{highway}/status:
-    get:
-      operationId: getHighwayStatus
-      summary: 某國道（兩個方向）的事件與看板訊息（FR-004～FR-006、FR-009）
-      description: |
-        回傳該國道全部已判讀事件（合併後）與「其他看板訊息／已通過候選」，前端自行依查詢範圍或目前位置篩選。
-        TDX 失敗但有舊快取時仍回 200，dataTime 為舊資料時間、staleFromCache=true；從未取得過則 503。
-      parameters:
-        - in: path
-          name: highway
-          required: true
-          schema: { $ref: '#/components/schemas/HighwayId' }
-      responses:
-        '200':
-          description: OK
-          headers:
-            Cache-Control: { schema: { type: string, example: 'no-store' } }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/StatusResponse' }
-        '400': { $ref: '#/components/responses/InvalidArgument' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
   /conditions:
     get:
       operationId: getConditions
-      summary: 一段路此刻的事件與看板訊息（008；供 agent 使用）
+      summary: 一段路此刻的事件與看板訊息
       description: |
         範圍擇一指定：`from`＋`to`，或 `at`（可加 `radiusKm`）。三者都可填里程或交流道名稱。
         只回範圍內的資料；不相連的路段分開列，`texts` 只含該段的看板原文。
+        範圍超出國道端點的部分會截掉，實際範圍見 `query.km`；完全在國道外才回 400。
+        範圍沒有上限，但整條國道的回應可能近 1 萬字元，只查需要的路段。
         `events` 為空只代表看板沒有顯示狀況，不代表順暢。
         不認得或重複的參數回 400。參數檢查順序：參數組合 → 國道 → 方向 → 名稱 → 里程範圍。
       parameters:
@@ -89,7 +31,7 @@ paths:
         - in: query
           name: from
           required: false
-          description: 起點。純數字（可帶小數與結尾的 K）為里程，其餘為交流道、服務區等名稱
+          description: 起點。里程寫成 33、33.5、33.5K 或 33K+500；其餘為交流道、服務區等名稱。以數字或正負號開頭但不合里程格式的回 400
           schema: { type: string, minLength: 1, maxLength: 20 }
           examples:
             km: { value: '33' }
@@ -157,7 +99,7 @@ paths:
           description: 參數有誤；依 details 修正後重查，或向使用者確認
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ConditionsError' }
+              schema: { $ref: '#/components/schemas/ArgumentError' }
               examples:
                 highwayRequired:
                   value:
@@ -189,6 +131,11 @@ paths:
                     code: INVALID_ARGUMENT
                     message: 國道 2 號的方向只有 W、E。
                     details: { fields: [direction], allowed: [W, E] }
+                missingEnd:
+                  value:
+                    code: INVALID_ARGUMENT
+                    message: 只給了起點，請加上迄點 to；查單點請改用 at。
+                    details: { fields: [to] }
                 unknownParameter:
                   value:
                     code: INVALID_ARGUMENT
@@ -196,179 +143,71 @@ paths:
                     details: { fields: [radius] }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/UpstreamUnavailable' }
-  /health:
+  /places:
     get:
-      operationId: health
-      summary: 健康檢查（§API-7）
+      operationId: findPlaces
+      summary: 交流道、服務區與里程互查
+      description: |
+        條件擇一：`name`（可加 `highway`），列出名稱包含該文字的地點，含服務區與轉接道；
+        或 `highway`＋`km`，依里程列出前一個（小於或等於 km）與後一個交流道，不含服務區與轉接道。
+        查路況時不必先查這裡，/conditions 可直接使用名稱。
+      parameters:
+        - in: query
+          name: highway
+          required: false
+          description: 國道編號；用 km 查詢時必填
+          schema: { $ref: '#/components/schemas/HighwayId' }
+        - in: query
+          name: name
+          required: false
+          description: 名稱包含的文字；不可與 km 併用
+          schema: { type: string, minLength: 1, maxLength: 20 }
+          example: 關西
+        - in: query
+          name: km
+          required: false
+          description: 里程，格式同 /conditions 的 from
+          schema: { type: string, minLength: 1, maxLength: 20 }
+          example: '33'
       responses:
         '200':
-          description: 服務存活；upstream 只給各資料集是否有快取與快取年齡，不含機密
+          description: OK；沒有符合的名稱時 places 為空
+          headers:
+            Cache-Control: { schema: { type: string, example: 'no-store' } }
           content:
             application/json:
-              schema:
-                type: object
-                required: [status]
-                properties:
-                  status: { type: string, enum: [ok] }
-                  upstream:
-                    type: object
-                    additionalProperties:
-                      type: object
-                      properties:
-                        cached: { type: boolean }
-                        ageSec: { type: [integer, 'null'] }
+              schema: { $ref: '#/components/schemas/PlacesResponse' }
+              examples:
+                byName:
+                  value:
+                    places: [{ highway: '1', name: 新竹系統, km: 99.4 }, { highway: '3', name: 新竹系統, km: 100.8 }]
+                    source: 交通部運輸資料流通服務平臺（TDX）
+                byKm:
+                  value:
+                    places: [{ highway: '3', name: 安坑, km: 31.1 }, { highway: '3', name: 中和, km: 35.9 }]
+                    source: 交通部運輸資料流通服務平臺（TDX）
+        '400':
+          description: 參數有誤
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArgumentError' }
+              examples:
+                highwayRequired:
+                  value:
+                    code: HIGHWAY_REQUIRED
+                    message: 以里程查詢時必須指定國道。
+                    details: { candidates: {} }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
 components:
   schemas:
     HighwayId: { type: string, enum: ['1', '2', '3', '5'] }
     Direction: { type: string, enum: [N, S, E, W] }
     Level: { type: [string, 'null'], enum: [surface, elevated, null] }
     Category: { type: string, enum: [accident, obstacle, congestion, work, weather] }
-    Interchange:
-      type: object
-      required: [name, km]
-      properties:
-        name: { type: string, example: 頭份 }
-        km: { type: number, example: 110.4 }
-    Highway:
-      type: object
-      required: [id, label, shortLabel, directions, incDirection, minKm, maxKm, interchanges, elevatedRanges]
-      properties:
-        id: { $ref: '#/components/schemas/HighwayId' }
-        label: { type: string, example: 國道 1 號 }
-        shortLabel: { type: string, example: 國 1 }
-        directions:
-          type: array
-          items: { $ref: '#/components/schemas/Direction' }
-          minItems: 2
-          maxItems: 2
-          description: 國 2 為 [E, W]，其餘 [N, S]
-        incDirection: { $ref: '#/components/schemas/Direction' }
-        minKm: { type: number }
-        maxKm: { type: number, example: 54.2 }
-        interchanges:
-          type: array
-          items: { $ref: '#/components/schemas/Interchange' }
-          description: 依 km 升冪
-        elevatedRanges:
-          type: array
-          description: 平面／高架重疊里程範圍（只國 1 有，FR-003、FR-060）；後端取國 1 高架折線（elevated=true，VD 靜態＋主線 CMS）的里程範圍，不寫死（research R-7）
-          items:
-            type: object
-            required: [fromKm, toKm]
-            properties:
-              fromKm: { type: number }
-              toKm: { type: number }
-    HighwaysResponse:
-      type: object
-      required: [highways, generatedAt]
-      properties:
-        generatedAt: { type: string, format: date-time }
-        highways:
-          type: array
-          items: { $ref: '#/components/schemas/Highway' }
-    Polyline:
-      type: object
-      required: [highway, direction, elevated, points]
-      properties:
-        highway: { $ref: '#/components/schemas/HighwayId' }
-        direction: { $ref: '#/components/schemas/Direction' }
-        elevated: { type: boolean }
-        points:
-          type: array
-          description: '[km, lat, lon]，依 km 升冪'
-          items:
-            type: array
-            prefixItems: [{ type: number }, { type: number }, { type: number }]
-            minItems: 3
-            maxItems: 3
-    GeometryResponse:
-      type: object
-      required: [lines, generatedAt]
-      properties:
-        generatedAt: { type: string, format: date-time }
-        lines:
-          type: array
-          items: { $ref: '#/components/schemas/Polyline' }
-    Source:
-      type: object
-      required: [boardId, boardDirection, boardLevel, boardKm, text]
-      properties:
-        boardId: { type: string }
-        boardDirection:
-          oneOf:
-            - { $ref: '#/components/schemas/Direction' }
-            - { type: 'null' }
-          description: null＝來源看板無方向（CMS 靜態 RoadDirection 缺值）
-        boardLevel: { $ref: '#/components/schemas/Level' }
-        boardKm: { type: number, example: 111.2 }
-        text: { type: string, example: 國1北向108-107K 外側車道施工封閉 }
-    Event:
-      type: object
-      required: [id, category, highway, direction, level, kmFrom, kmTo, nearFrom, nearTo, segments, summary, sources]
-      properties:
-        id: { type: string, description: '穩定 id（類別、國道、方向、層別、下游端交流道區間；國道無交流道表時為里程 0.1 km）；前端以此判斷新出現（002 R-05）' }
-        category: { $ref: '#/components/schemas/Category' }
-        highway: { $ref: '#/components/schemas/HighwayId' }
-        direction:
-          oneOf:
-            - { $ref: '#/components/schemas/Direction' }
-            - { type: 'null' }
-          description: null＝雙向或判不出（兩個方向都列入）
-        level: { $ref: '#/components/schemas/Level' }
-        kmFrom: { type: number, description: 整體起迄（第一段起點～最後一段終點），依行進順序；單點事件 kmFrom＝kmTo }
-        kmTo: { type: number }
-        nearFrom: { type: [string, 'null'], example: 頭份 }
-        nearTo: { type: [string, 'null'], example: 新竹系統 }
-        segments:
-          type: array
-          minItems: 1
-          description: 各段里程（002 R-07）：組內看板範圍重疊或相接者併為一段，段間無回報路段不屬事件；依行進順序；單段事件與整體起迄相同
-          items: { $ref: '#/components/schemas/EventSegment' }
-        summary: { type: string, example: 車速 30 以下 }
-        sources:
-          type: array
-          minItems: 1
-          items: { $ref: '#/components/schemas/Source' }
-    EventSegment:
-      type: object
-      required: [kmFrom, kmTo, nearFrom, nearTo]
-      properties:
-        kmFrom: { type: number, description: 依行進順序；單點時 kmFrom＝kmTo }
-        kmTo: { type: number }
-        nearFrom: { type: [string, 'null'], description: 該段起點最近的起迄選單交流道（002 R-02） }
-        nearTo: { type: [string, 'null'], description: 該段終點最近交流道；與 nearFrom 相同時為 null }
-    BoardMessage:
-      type: object
-      description: 五類訊息（旅行時間、宣導、講別條國道者不出）；eventId 非 null 表示是某事件的來源（已通過清單會列，「其他看板訊息」不列）
-      required: [boardId, direction, level, km, text, category, eventId]
-      properties:
-        boardId: { type: string }
-        direction:
-          oneOf:
-            - { $ref: '#/components/schemas/Direction' }
-            - { type: 'null' }
-          description: null＝來源看板無方向（Board.direction 為 None）；前端兩個方向都列入（同 Event.direction）
-        level: { $ref: '#/components/schemas/Level' }
-        km: { type: number }
-        text: { type: string }
-        category: { $ref: '#/components/schemas/Category' }
-        eventId: { type: [string, 'null'] }
-    StatusResponse:
-      type: object
-      required: [highway, dataTime, staleFromCache, events, messages]
-      properties:
-        highway: { $ref: '#/components/schemas/HighwayId' }
-        dataTime: { type: string, format: date-time, description: TDX 回傳的資料更新時間（+08:00） }
-        staleFromCache: { type: boolean, description: 本次 TDX 取數失敗而沿用舊快取 }
-        events:
-          type: array
-          items: { $ref: '#/components/schemas/Event' }
-        messages:
-          type: array
-          items: { $ref: '#/components/schemas/BoardMessage' }
     NearPlaces:
       type: array
-      description: 起、迄里程各自最近的交流道；相同時只有一個
+      description: 起、迄里程各自最近的交流道；相同時只有一個。在 query 中順序同 km，在事件中順序同 kmFrom、kmTo
       minItems: 1
       maxItems: 2
       items: { type: string }
@@ -378,7 +217,7 @@ components:
         - { type: 'null' }
     ConditionEvent:
       type: object
-      description: 一段連續里程上的同類狀況。不相連的路段各自成一件，沒有 id（與 Event 不同）
+      description: 一段連續里程上的同類狀況。不相連的路段各自成一件，沒有 id
       required: [category, direction, level, kmFrom, kmTo, near, boards, texts]
       properties:
         category: { $ref: '#/components/schemas/Category' }
@@ -429,10 +268,11 @@ components:
               type: array
               minItems: 1
               maxItems: 2
+              description: 雙向時里程遞減的方向在前（N 或 W）
               items: { $ref: '#/components/schemas/Direction' }
             km:
               type: array
-              description: '[起, 迄]，由小到大，與行進方向無關'
+              description: '[起, 迄]，由小到大，與行進方向無關；已截到國道端點'
               minItems: 2
               maxItems: 2
               items: { type: number }
@@ -450,9 +290,26 @@ components:
           items: { $ref: '#/components/schemas/ConditionEvent' }
         messages:
           type: array
+          description: 排序同 events，里程取第一個 boardKm；單向查詢也含沒有方向資料的看板
           items: { $ref: '#/components/schemas/ConditionMessage' }
-    ConditionsError:
-      description: /conditions 的參數錯誤；details 依 code 而異
+    Place:
+      type: object
+      required: [highway, name, km]
+      properties:
+        highway: { $ref: '#/components/schemas/HighwayId' }
+        name: { type: string }
+        km: { type: number }
+    PlacesResponse:
+      type: object
+      required: [places, source]
+      properties:
+        places:
+          type: array
+          description: 依國道、里程排序
+          items: { $ref: '#/components/schemas/Place' }
+        source: { type: string, const: 交通部運輸資料流通服務平臺（TDX）, description: 授權條款要求標示的資料來源 }
+    ArgumentError:
+      description: 參數錯誤；details 依 code 而異
       allOf:
         - { $ref: '#/components/schemas/Error' }
         - type: object
@@ -462,7 +319,7 @@ components:
             details:
               type: object
               properties:
-                fields: { type: array, items: { type: string }, description: INVALID_ARGUMENT：有問題的參數名稱 }
+                fields: { type: array, items: { type: string }, description: INVALID_ARGUMENT：缺少、衝突、不認得或值不合法的參數名稱 }
                 allowed: { type: array, items: { type: string }, description: INVALID_ARGUMENT：該參數可用的值 }
                 name: { type: string, description: PLACE_AMBIGUOUS：輸入的名稱 }
                 candidates:
@@ -479,7 +336,7 @@ components:
                     properties:
                       name: { type: string }
                       foundOn: { $ref: '#/components/schemas/PlacesByHighway' }
-                km: { type: number, description: KM_OUT_OF_RANGE：超出範圍的里程 }
+                km: { type: number, description: KM_OUT_OF_RANGE：超出範圍的里程；起迄皆超出時為 from 的里程 }
                 range: { type: array, minItems: 2, maxItems: 2, items: { type: number }, description: KM_OUT_OF_RANGE：該國道的里程範圍 }
     PlacesByHighway:
       type: object
@@ -494,11 +351,6 @@ components:
         message: { type: string }
         details: { type: object }
   responses:
-    InvalidArgument:
-      description: 參數不合法
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/Error' }
     RateLimited:
       description: 超過速率限制（RATE_LIMIT_PER_MINUTE）
       headers:

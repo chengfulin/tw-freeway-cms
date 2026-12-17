@@ -8,6 +8,15 @@
   "steps": {
     "specify": {
       "done": true
+    },
+    "clarify": {
+      "done": true,
+      "clarifier_findings": {
+        "critical": 0,
+        "high": 0,
+        "medium": 7,
+        "info": 2
+      }
     }
   }
 }
