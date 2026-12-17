@@ -1,0 +1,13 @@
+{
+  "feature": "008-conditions-api",
+  "flow": "full",
+  "brief": {
+    "artifact_url": "https://claude.ai/artifact/6tGqZzszTMELqbKSEUoYUM",
+    "artifact_slug": "2fa662bd-feca-4bfe-98d0-fe94c3c079ce"
+  },
+  "steps": {
+    "specify": {
+      "done": true
+    }
+  }
+}
