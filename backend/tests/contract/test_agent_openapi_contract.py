@@ -1,7 +1,8 @@
 """008 T007：agent 群組（/api/agent/v1）符合 specs/008-conditions-api/contracts/openapi.yaml（FR-017、FR-018、R-13）。
 
 本檔涵蓋：端點集合、逐端點參數名稱、無座標與 request body、無 X-Fixture-Scenario、未知路徑 404 與非 GET 405
-的錯誤格式（R-20）；conditions 200 與 conditions 400 範例情境。429、503 與 places 的回應尚無對應測試。
+的錯誤格式（R-20）；conditions 200 與 conditions 400 範例情境；conditions 的 data 欄位、429（Retry-After）
+與 503（無快取）（FR-014、FR-016）。places 的回應尚無對應測試。
 web 群組（002 契約）的對應檢查在 test_openapi_contract.py。
 """
 
@@ -191,3 +192,54 @@ def test_008_r20_post_conditions_405_conforms(client) -> None:
     assert r.json()["code"] == "INVALID_ARGUMENT"
     assert set(r.json()) == {"code", "message", "details"}
     assert_agent_error(r.json())
+
+
+# ---------- data、429、503（FR-014、FR-016）----------
+
+def test_us4_conditions_data_fields_conform() -> None:
+    """data 恰為 time、stale、source；time 為 +08:00 的 ISO 8601、stale 為布林、source 為 TDX 標示。"""
+    from datetime import UTC, datetime, timedelta
+
+    from app.infrastructure.clock import FakeClock
+    from tests.integration.agent_support import AgentTdxTransport, make_agent_client
+
+    schema = AGENT_SPEC["components"]["schemas"]["ConditionsResponse"]["properties"]["data"]
+    for clock, stale in ((FakeClock(), False), (FakeClock(datetime(2026, 12, 12, 0, 43, tzinfo=UTC)
+                                                           + timedelta(minutes=11)), True)):
+        with make_agent_client(AgentTdxTransport(), clock=clock, rate_limit_per_minute=100_000) as c:
+            r = c.get(AGENT_PREFIX + "/conditions", params={"highway": "1", "from": "10", "to": "20"})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert_agent_conforms(body, "/conditions", 200)
+        data = body["data"]
+        assert set(data) == set(schema["properties"]) == set(schema["required"]) == {"time", "stale", "source"}
+        assert datetime.fromisoformat(data["time"]).utcoffset() == timedelta(hours=8)
+        assert data["stale"] is stale
+        assert data["source"] == "交通部運輸資料流通服務平臺（TDX）"
+
+
+def test_us4_conditions_429_conforms_with_retry_after() -> None:
+    from tests.integration.agent_support import make_agent_client
+
+    with make_agent_client(rate_limit_per_minute=1) as c:
+        c.get(AGENT_PREFIX + "/conditions", params={"highway": "1", "from": "10", "to": "20"})
+        r = c.get(AGENT_PREFIX + "/conditions", params={"highway": "1", "from": "10", "to": "20"})
+    assert r.status_code == 429
+    assert r.json()["code"] == "RATE_LIMITED"
+    assert set(r.json()) == {"code", "message", "details"}
+    assert "Retry-After" in AGENT_SPEC["components"]["responses"]["RateLimited"]["headers"]
+    assert int(r.headers["retry-after"]) >= 1
+    assert_agent_conforms(r.json(), "/conditions", 429)
+
+
+def test_us4_conditions_503_without_cache_conforms() -> None:
+    from tests.integration.agent_support import AgentTdxTransport, make_agent_client
+
+    t = AgentTdxTransport()
+    t.fail("cms_live")
+    with make_agent_client(t, rate_limit_per_minute=100_000) as c:
+        r = c.get(AGENT_PREFIX + "/conditions", params={"highway": "1", "from": "10", "to": "20"})
+    assert r.status_code == 503
+    assert r.json()["code"] == "UPSTREAM_UNAVAILABLE"
+    assert set(r.json()) == {"code", "message", "details"}
+    assert_agent_conforms(r.json(), "/conditions", 503)

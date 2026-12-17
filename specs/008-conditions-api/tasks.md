@@ -158,17 +158,17 @@ description: "008 路段路況查詢 API（agent 群組）實作任務清單"
 
 ### Tests for User Story 4（先寫、先失敗）
 
-- [ ] T046 [P] [US4] 整合測試 `backend/tests/integration/test_agent_api.py` 加入 US4-1～US4-5（FR-014、FR-016；以 `FakeClock` 固定時間）：US4-1 資料時間 11 分鐘前 → 200、`data.stale` 為 `true`、`data.time` 為該資料時間；US4-2 TDX 取數失敗但有舊快取 → 200、`stale` 為 `true`（超過 30 分鐘也相同，DEC-11）；即時資料沒有資料時間 → `data.time` 為取數時間、`stale` 為 `true`；US4-3 取數失敗且從未取得 → 503 `UPSTREAM_UNAVAILABLE`、不回空 `events`；US4-4 `data.source` 為「交通部運輸資料流通服務平臺（TDX）」；US4-5 快取有效時連續查詢 `conditions` 與 web `/api/v1/highways/1/status` 不再向 TDX 取數（以 T008 衍生 transport 的取數計數斷言）；200 回應 `Cache-Control: no-store`。
-- [ ] T047 [P] [US4] 整合測試 `backend/tests/integration/test_transport.py` 加入兩群合計限流（US4-5、FR-021）：把每分鐘上限設小，混合呼叫 `/api/agent/v1/conditions` 與 `/api/v1/highways/1/status`，合計超過即回 429 且帶 `Retry-After`、格式符合契約 `Error`。
-- [ ] T048 [P] [US4] 新增整合測試 `backend/tests/integration/test_no_query_in_logs.py`（US4-6、FR-017，research R-10）：讀根目錄 `Dockerfile` 的 `CMD`，以相同指令在 `backend/` 啟動真實 uvicorn 行程（`APP_ENV=test TDX_MODE=fixture`、隨機埠），送出帶特徵值的 `conditions`、`places` 查詢（請求清單見 R-10，`conditions` 都帶 `highway`；含 200、400 與 URL 編碼的中文名稱），結束行程後檢查 stdout＋stderr：特徵值的原文與 URL 編碼形式都不出現，且確實有這些請求的 JSON request log 行（證明有在記錄）。
-- [ ] T049 [P] [US4] 效能測試 `backend/tests/integration/test_perf.py` 加入 agent `conditions` 查詢案例（SC-004、research R-18）：fixture 模式、快取命中時連續查詢，p95 < 1,000 ms。
-- [ ] T050 [P] [US4] 契約測試 `backend/tests/contract/test_agent_openapi_contract.py` 加入 429（`Retry-After`）與 503（無快取）符合契約 `Error`、`data` 欄位（`time`、`stale`、`source`）符合契約。
+- [X] T046 [P] [US4] 整合測試 `backend/tests/integration/test_agent_api.py` 加入 US4-1～US4-5（FR-014、FR-016；以 `FakeClock` 固定時間）：US4-1 資料時間 11 分鐘前 → 200、`data.stale` 為 `true`、`data.time` 為該資料時間；US4-2 TDX 取數失敗但有舊快取 → 200、`stale` 為 `true`（超過 30 分鐘也相同，DEC-11）；即時資料沒有資料時間 → `data.time` 為取數時間、`stale` 為 `true`；US4-3 取數失敗且從未取得 → 503 `UPSTREAM_UNAVAILABLE`、不回空 `events`；US4-4 `data.source` 為「交通部運輸資料流通服務平臺（TDX）」；US4-5 快取有效時連續查詢 `conditions` 與 web `/api/v1/highways/1/status` 不再向 TDX 取數（以 T008 衍生 transport 的取數計數斷言）；200 回應 `Cache-Control: no-store`。
+- [X] T047 [P] [US4] 整合測試 `backend/tests/integration/test_transport.py` 加入兩群合計限流（US4-5、FR-021）：把每分鐘上限設小，混合呼叫 `/api/agent/v1/conditions` 與 `/api/v1/highways/1/status`，合計超過即回 429 且帶 `Retry-After`、格式符合契約 `Error`。
+- [X] T048 [P] [US4] 新增整合測試 `backend/tests/integration/test_no_query_in_logs.py`（US4-6、FR-017，research R-10）：讀根目錄 `Dockerfile` 的 `CMD`，以相同指令在 `backend/` 啟動真實 uvicorn 行程（`APP_ENV=test TDX_MODE=fixture`、隨機埠），送出帶特徵值的 `conditions`、`places` 查詢（請求清單見 R-10，`conditions` 都帶 `highway`；含 200、400 與 URL 編碼的中文名稱），結束行程後檢查 stdout＋stderr：特徵值的原文與 URL 編碼形式都不出現，且確實有這些請求的 JSON request log 行（證明有在記錄）。
+- [X] T049 [P] [US4] 效能測試 `backend/tests/integration/test_perf.py` 加入 agent `conditions` 查詢案例（SC-004、research R-18）：fixture 模式、快取命中時連續查詢，p95 < 1,000 ms。
+- [X] T050 [P] [US4] 契約測試 `backend/tests/contract/test_agent_openapi_contract.py` 加入 429（`Retry-After`）與 503（無快取）符合契約 `Error`、`data` 欄位（`time`、`stale`、`source`）符合契約。
 
 ### Implementation for User Story 4
 
-- [ ] T051 [US4] 在 `backend/app/application/conditions_service.py` 實作 `stale` 判定（FR-014、research R-14）：`STALE_AFTER_SEC = 600`；快取結果為沿用舊資料（即時或靜態）、即時資料沒有資料時間，或 `clock.now() − data.time > 600 秒` 時為 `True`；時鐘取自注入的 `Datasets.clock`。
-- [ ] T052 [P] [US4] 修改 `backend/app/infrastructure/logging.py` 的 `configure_logging`：停用 `uvicorn.access` logger（FR-017，research R-9）；專案自己的每請求一行 JSON log（method、path、status、耗時）不變。
-- [ ] T053 [US4] 驗證 US4（不改檔）：執行 Independent Test 的指令；`uv run pytest tests/unit/test_logging_no_secrets.py tests/integration/test_transport.py tests/integration/test_api_snapshots.py` 與 `uv run ruff check .` 通過（logging、限流改動不影響 web）；`quickstart.md` §4「日誌」走查。
+- [X] T051 [US4] 在 `backend/app/application/conditions_service.py` 實作 `stale` 判定（FR-014、research R-14）：`STALE_AFTER_SEC = 600`；快取結果為沿用舊資料（即時或靜態）、即時資料沒有資料時間，或 `clock.now() − data.time > 600 秒` 時為 `True`；時鐘取自注入的 `Datasets.clock`。
+- [X] T052 [P] [US4] 修改 `backend/app/infrastructure/logging.py` 的 `configure_logging`：停用 `uvicorn.access` logger（FR-017，research R-9）；專案自己的每請求一行 JSON log（method、path、status、耗時）不變。
+- [X] T053 [US4] 驗證 US4（不改檔）：執行 Independent Test 的指令；`uv run pytest tests/unit/test_logging_no_secrets.py tests/integration/test_transport.py tests/integration/test_api_snapshots.py` 與 `uv run ruff check .` 通過（logging、限流改動不影響 web）；`quickstart.md` §4「日誌」走查。
 
 **Checkpoint**: US4 可獨立驗證；SC-004 達成；服務自身日誌（含 uvicorn 存取日誌）找不到查詢參數值。
 

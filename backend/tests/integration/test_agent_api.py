@@ -1,16 +1,19 @@
 """008：agent 群組 /api/agent/v1 整合測試（US1～US5、SC-003）。
 
 經 TestClient＋tests/integration/agent_support.py 組出即時資料與 FakeClock。驗收情境的測試名稱含情境編號
-（us3_7…），其餘以 008 FR-nnn 標示。依類別分組：通用檢查、US1、US2、US3、SC-003。
+（us3_7…），其餘以 008 FR-nnn 標示。依類別分組：通用檢查、US1、US2、US3、SC-003、US4。
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.infrastructure.clock import FakeClock
 from tests.agent_places import AGENT_PLACES
 from tests.contract.agent_contract import assert_agent_conforms
 from tests.integration.agent_support import AgentTdxTransport, make_agent_client
@@ -538,3 +541,129 @@ class TestSC003SelfCorrection:
         body = assert_error_response(client.get(CONDITIONS, params=[("from", "坪林"), ("to", "林口")]),
                                      "PLACE_NOT_FOUND")
         assert "坪林" in body["message"] and "林口" in body["message"]
+
+
+# ---------- US4：分辨資料是否可信 ----------
+
+DATA_TIME = datetime(2026, 12, 12, 0, 43, tzinfo=UTC)  # FIXTURE_DATA_TIME（08:43 台北）
+US4_QUERY = [("highway", "1"), ("from", "10"), ("to", "40")]
+
+
+def us4_transport(**kw) -> AgentTdxTransport:
+    t = AgentTdxTransport(**kw)
+    t.board("1", "S", 20.0, "南向 25-30K 外線施工")
+    return t
+
+
+def conditions_ok(c: TestClient) -> dict:
+    """查 US4_QUERY：斷言 200、no-store、符合 008 契約、data.source 為 TDX 標示（US4-4）。"""
+    r = c.get(CONDITIONS, params=US4_QUERY)
+    assert r.status_code == 200, r.text
+    assert r.headers["cache-control"] == "no-store"
+    body = r.json()
+    assert_agent_conforms(body, "/conditions", 200)
+    assert body["data"]["source"] == "交通部運輸資料流通服務平臺（TDX）"
+    return body
+
+
+class TestUS4Trust:
+    """US4：資料過舊、沿用舊快取、完全查不到（008 FR-014、FR-016；research R-14）。時鐘以 FakeClock 固定。"""
+
+    def test_us4_1_data_older_than_10_minutes_is_stale(self) -> None:
+        """US4-1：資料時間為 11 分鐘前 → 200、stale true、time 為該資料時間。"""
+        clock = FakeClock(DATA_TIME + timedelta(minutes=11))
+        with make_agent_client(us4_transport(), clock=clock, rate_limit_per_minute=100_000) as c:
+            body = conditions_ok(c)
+        assert body["data"]["time"] == "2026-12-12T08:43:00+08:00"
+        assert body["data"]["stale"] is True
+        assert spans(body) == [("work", 25, 30)]
+
+    @pytest.mark.parametrize(("age_sec", "stale"), [(0, False), (599, False), (600, False), (601, True)])
+    def test_us4_1_stale_boundary_is_strictly_more_than_600_seconds(self, age_sec: int, stale: bool) -> None:
+        """FR-014「超過 10 分鐘」：恰好 600 秒不算過舊，601 秒起為過舊。"""
+        clock = FakeClock(DATA_TIME + timedelta(seconds=age_sec))
+        with make_agent_client(us4_transport(), clock=clock, rate_limit_per_minute=100_000) as c:
+            assert conditions_ok(c)["data"]["stale"] is stale
+
+    @pytest.mark.parametrize("later_sec", [61, 31 * 60])
+    def test_us4_2_live_fetch_failed_with_old_cache_is_stale(self, later_sec: int) -> None:
+        """US4-2：即時資料取數失敗但有舊快取 → 200、stale true；超過 30 分鐘仍回 200（沿用舊資料不設年限，DEC-11）。
+        61 秒時資料時間未滿 10 分鐘，stale 只來自沿用舊快取。"""
+        t = us4_transport()
+        clock = FakeClock(DATA_TIME)
+        with make_agent_client(t, clock=clock, rate_limit_per_minute=100_000) as c:
+            assert conditions_ok(c)["data"]["stale"] is False
+            t.fail("cms_live")
+            clock.advance(later_sec)  # 超過即時資料的快取 TTL（60 秒），需要重新取數
+            body = conditions_ok(c)
+        assert body["data"] == {"time": "2026-12-12T08:43:00+08:00", "stale": True,
+                                "source": "交通部運輸資料流通服務平臺（TDX）"}
+        assert spans(body) == [("work", 25, 30)]
+
+    @pytest.mark.parametrize("dataset", ["section", "cms_static", "vd_static"])
+    def test_us4_2_static_fetch_failed_with_old_cache_is_stale(self, dataset: str) -> None:
+        """靜態資料（交通部看板、路段、VD）取數失敗而沿用舊快取 → stale true；即時資料仍在有效期內、資料時間 31 秒。"""
+        t = us4_transport()
+        clock = FakeClock(DATA_TIME)
+        with make_agent_client(t, clock=clock, rate_limit_per_minute=100_000, static_ttl_sec=30) as c:
+            assert conditions_ok(c)["data"]["stale"] is False
+            t.fail(dataset)
+            clock.advance(31)
+            body = conditions_ok(c)
+        assert t.calls["cms_live"] == 1  # 即時資料未重取：stale 只來自靜態資料沿用舊快取
+        assert body["data"]["stale"] is True
+
+    def test_us4_2_recovered_fetch_is_not_stale(self) -> None:
+        """取數恢復後重新取得即時資料 → stale 回到 false。"""
+        t = us4_transport()
+        clock = FakeClock(DATA_TIME)
+        with make_agent_client(t, clock=clock, rate_limit_per_minute=100_000, tdx_retry_backoff_sec=0) as c:
+            t.fail("cms_live")
+            r = c.get(CONDITIONS, params=US4_QUERY)
+            assert r.status_code == 503
+            t.recover()
+            assert conditions_ok(c)["data"]["stale"] is False
+
+    def test_008_fr014_live_without_data_time_uses_fetch_time_and_is_stale(self) -> None:
+        """TDX 沒有提供資料時間 → data.time 為取數時間（+08:00），stale 一律 true（無法確認資料多新）。"""
+        clock = FakeClock(datetime(2026, 12, 12, 1, 5, 30, tzinfo=UTC))
+        with make_agent_client(us4_transport(data_time=None), clock=clock, rate_limit_per_minute=100_000) as c:
+            body = conditions_ok(c)
+        assert body["data"]["time"] == "2026-12-12T09:05:30+08:00"
+        assert body["data"]["stale"] is True
+
+    @pytest.mark.parametrize("dataset", ["cms_live", "section", "cms_static", "vd_static"])
+    def test_us4_3_fetch_failed_without_cache_is_503(self, dataset: str) -> None:
+        """US4-3：取數失敗且從未取得 → 503 UPSTREAM_UNAVAILABLE，不回空的 events。"""
+        t = us4_transport()
+        t.fail(dataset)
+        with make_agent_client(t, rate_limit_per_minute=100_000) as c:
+            r = c.get(CONDITIONS, params=US4_QUERY)
+        assert r.status_code == 503, r.text
+        body = r.json()
+        assert body["code"] == "UPSTREAM_UNAVAILABLE"
+        assert set(body) == {"code", "message", "details"}
+        assert "events" not in body and "events" not in json.dumps(body)
+        assert_agent_conforms(body, "/conditions", 503)
+
+    def test_us4_4_source_on_every_success(self) -> None:
+        """US4-4：任何成功回應（過舊、沿用舊快取、無資料時間皆同）的 data.source 都是 TDX 標示。"""
+        for t, clock in ((us4_transport(), FakeClock(DATA_TIME)),
+                         (us4_transport(), FakeClock(DATA_TIME + timedelta(hours=2))),
+                         (us4_transport(data_time=None), FakeClock(DATA_TIME))):
+            with make_agent_client(t, clock=clock, rate_limit_per_minute=100_000) as c:
+                conditions_ok(c)
+
+    def test_us4_5_cache_shared_with_web_group(self) -> None:
+        """US4-5（FR-016）：快取有效時連續查 conditions 與 web 的 /status，不再向 TDX 取數。"""
+        t = us4_transport()
+        with make_agent_client(t, clock=FakeClock(DATA_TIME), rate_limit_per_minute=100_000) as c:
+            conditions_ok(c)
+            assert c.get("/api/v1/highways/1/status").status_code == 200
+            first = dict(t.calls)
+            assert set(first) == {"cms_static", "section", "vd_static", "cms_live"}
+            assert all(n == 1 for n in first.values()), first
+            for _ in range(3):
+                conditions_ok(c)
+                assert c.get("/api/v1/highways/1/status").status_code == 200
+        assert dict(t.calls) == first

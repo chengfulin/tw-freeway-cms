@@ -333,6 +333,27 @@ def test_scenario_header_ignored_elsewhere(overrides: dict) -> None:
     assert r0.json() == r1.json()
 
 
+def test_008_us4_5_mixed_conditions_and_status_share_limit_with_retry_after() -> None:
+    """US4-5（FR-016、FR-021）：混合呼叫 conditions 與 web /status，合計超過每分鐘上限即 429；兩群的 429 都帶
+    Retry-After，agent 群組的 429 符合 008 契約的 RateLimited（Error）。"""
+    from tests.contract.agent_contract import assert_agent_conforms
+
+    conditions = "/api/agent/v1/conditions?highway=1&from=10&to=20"
+    with make_client(rate_limit_per_minute=4) as c:
+        assert c.get(conditions).status_code == 200
+        assert c.get("/api/v1/highways/1/status").status_code == 200
+        assert c.get(conditions).status_code == 200
+        assert c.get("/api/v1/highways/1/status").status_code == 200
+        agent = c.get(conditions)
+        web = c.get("/api/v1/highways/1/status")
+    for r in (agent, web):
+        assert r.status_code == 429
+        assert r.json()["code"] == "RATE_LIMITED"
+        assert set(r.json()) == {"code", "message", "details"}
+        assert int(r.headers["retry-after"]) >= 1
+    assert_agent_conforms(agent.json(), "/conditions", 429)
+
+
 # ---------- 未預期例外（審查 R1／R2）----------
 
 def test_unexpected_error_returns_500_internal_with_headers(monkeypatch) -> None:

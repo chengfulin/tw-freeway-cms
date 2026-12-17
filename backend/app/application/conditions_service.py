@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from app.application.datasets import Datasets, Memo, StaticData
 from app.domain.conditions import RoadMessage, SegmentEvent, SnapshotConditions, segment_events, select_conditions
@@ -17,6 +17,8 @@ from app.domain.events import make_message
 from app.domain.places import near_places
 from app.domain.query import ConditionsArgs, ResolvedQuery, resolve_conditions
 from app.infrastructure.tdx_adapters import TAIPEI, LiveData
+
+STALE_AFTER_SEC = 600  # FR-014：資料時間距今「超過」10 分鐘為過舊；恰好 600 秒不算
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +42,11 @@ def snapshot_conditions(live: LiveData, static: StaticData) -> SnapshotCondition
     return segment_events(msgs, static.places)
 
 
+def is_stale(*, now: datetime, data_time: datetime, has_data_time: bool, from_cache: bool) -> bool:
+    """FR-014：沿用舊快取（不設年限，DEC-11）、來源沒有資料時間，或資料時間距今超過 STALE_AFTER_SEC 秒。"""
+    return from_cache or not has_data_time or now - data_time > timedelta(seconds=STALE_AFTER_SEC)
+
+
 def query_near(places: dict[str, dict[str, float]], query: ResolvedQuery) -> tuple[str, ...]:
     """query.near：起迄各自最近的交流道，順序同 query.km，相同時 1 個（FR-008）。"""
     return tuple(n for n in near_places(places.get(query.highway, {}), query.lo, query.hi) if n is not None)
@@ -55,16 +62,18 @@ class ConditionsService:
 
         先取靜態資料（名稱與國道範圍需要交流道表）並解析參數，參數有誤時不取即時資料。分段事件以（即時資料、
         交流道表、高架範圍）物件身分記憶（research R-7），每次查詢只篩選與排序。data_time 為即時資料時間，
-        沒有時為取數時間（Asia/Taipei）。stale 暫為 False，US4 實作 FR-014 的判定。"""
+        沒有時為取數時間（Asia/Taipei）。stale 依 is_stale 判定：即時或靜態資料任一沿用舊快取即為過舊，時鐘取
+        Datasets.clock。"""
         static = await self._ds.static()
         query = resolve_conditions(args, static.places)
         live, raw = await self._ds.live(static)
         snapshot = self._memo.get((live, static.places, static.elevated_ranges),
                                   lambda: snapshot_conditions(live, static))
         events, messages = select_conditions(snapshot, query)
+        data_time = live.data_time or raw.fetched_at.astimezone(TAIPEI)
+        stale = is_stale(now=self._ds.clock.now(), data_time=data_time, has_data_time=live.data_time is not None,
+                         from_cache=raw.stale_from_cache or static.stale_from_cache)
         return ConditionsResult(
-            query=query, near=query_near(static.places, query),
-            data_time=live.data_time or raw.fetched_at.astimezone(TAIPEI),
-            stale=False,  # US4（FR-014）
+            query=query, near=query_near(static.places, query), data_time=data_time, stale=stale,
             events=tuple(events), messages=tuple(messages),
         )
