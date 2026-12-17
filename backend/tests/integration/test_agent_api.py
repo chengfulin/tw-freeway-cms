@@ -256,3 +256,84 @@ class TestUS1Range:
                                 "source": "交通部運輸資料流通服務平臺（TDX）"}
         point = get_conditions(AgentTdxTransport(), [("highway", "1"), ("from", "41.5"), ("to", "41.5")])
         assert point["query"]["near"] == ["林口"]
+
+
+# ---------- US2：以交流道名稱查詢 ----------
+
+def us2_transport() -> AgentTdxTransport:
+    """國 1 汐止到林口之間南北向各一件施工（南向 20–22K、北向 25→23K），國 1 台中附近一件南向壅塞。"""
+    t = AgentTdxTransport()
+    t.board("1", "S", 18.0, "南向 20-22K 外線施工")
+    t.board("1", "N", 27.0, "北向 25-23K 內線施工")
+    t.board("1", "S", 175.0, "南向 177-179K 壅塞")
+    return t
+
+
+def directions_of(body: dict) -> list[str | None]:
+    return [e["direction"] for e in body["events"]]
+
+
+class TestUS2Names:
+    """US2：以交流道名稱查詢（008 FR-002～FR-006、FR-008、FR-009）。地點里程見 tests/agent_places.py。"""
+
+    def test_us2_1_names_infer_highway_and_direction(self) -> None:
+        """US2-1：汐止到林口、不指定國道 → highway 1、directions ["S"]、km [10.5, 41.5]；只回南向事件。"""
+        body = get_conditions(us2_transport(), [("from", "汐止"), ("to", "林口")])
+        assert body["query"] == {"highway": "1", "directions": ["S"], "km": [10.5, 41.5], "near": ["汐止", "林口"]}
+        assert spans(body) == [("work", 20, 22)]
+
+    def test_us2_2_swapped_names_reverse_direction(self) -> None:
+        """US2-2：起迄對調 → directions ["N"]、km 不變；只回北向事件。"""
+        body = get_conditions(us2_transport(), [("from", "林口"), ("to", "汐止")])
+        assert body["query"] == {"highway": "1", "directions": ["N"], "km": [10.5, 41.5], "near": ["汐止", "林口"]}
+        assert spans(body) == [("work", 25, 23)]
+
+    def test_us2_3_names_with_both_directions(self) -> None:
+        """US2-3：另外指定查雙向 → 兩個方向。"""
+        body = get_conditions(us2_transport(), [("from", "汐止"), ("to", "林口"), ("direction", "both")])
+        assert body["query"]["directions"] == ["N", "S"]
+        assert sorted(directions_of(body)) == ["N", "S"]
+
+    @pytest.mark.parametrize("params", [
+        [("from", "林口"), ("to", "50")],
+        [("highway", "1"), ("from", "林口"), ("to", "50")],
+        [("from", "50"), ("to", "林口")],
+    ])
+    def test_us2_4_name_and_km_mixed(self, params: list[tuple[str, str]]) -> None:
+        """US2-4：一端林口、一端里程 50，不論有沒有指定國 1 → highway 1、雙向（不推定方向）。"""
+        body = get_conditions(us2_transport(), params)
+        assert body["query"] == {"highway": "1", "directions": ["N", "S"], "km": [41.5, 50], "near": ["林口"]}
+
+    def test_us2_5_at_with_radius(self) -> None:
+        """US2-5：以台中（178.6K）為中心、半徑 5 查國 1 → km [173.6, 183.6]、雙向。"""
+        body = get_conditions(us2_transport(), [("highway", "1"), ("at", "台中"), ("radiusKm", "5")])
+        assert body["query"] == {"highway": "1", "directions": ["N", "S"], "km": [173.6, 183.6], "near": ["台中"]}
+        assert spans(body) == [("congestion", 177, 179)]
+
+    def test_008_fr002_at_default_radius(self) -> None:
+        body = get_conditions(us2_transport(), [("highway", "1"), ("at", "台中")])
+        assert body["query"]["km"] == [175.6, 181.6]
+
+    @pytest.mark.parametrize("name", ["臺中", "台中交流道"])
+    @pytest.mark.parametrize("highway", [[("highway", "1")], []])
+    def test_us2_6_name_spellings_same_result(self, name: str, highway: list[tuple[str, str]]) -> None:
+        """US2-6：「臺中」「台中交流道」與「台中」結果相同（指定或省略國道皆然）。"""
+        t = us2_transport()
+        want = get_conditions(t, [("highway", "1"), ("at", "台中")])
+        assert get_conditions(t, [*highway, ("at", name)]) == want
+
+    def test_us2_7_range_clipped_to_highway_end(self) -> None:
+        """US2-7：國 5 為 0–54.3，查南向 50 到 60 → 200，km [50, 54.3]。"""
+        body = get_conditions(us2_transport(), [("highway", "5"), ("from", "50"), ("to", "60"), ("direction", "S")])
+        assert body["query"] == {"highway": "5", "directions": ["S"], "km": [50, 54.3], "near": ["羅東", "蘇澳"]}
+
+    def test_us2_8_km_notations_same_result(self) -> None:
+        """US2-8：33.5、33.5K、33.5 k、33K+500 四者結果相同（+ 由 httpx 編碼為 %2B）。"""
+        t = AgentTdxTransport()
+        t.board("3", "S", 32.0, "南向 34-35K 外線施工")
+        bodies = [get_conditions(t, [("highway", "3"), ("from", v), ("to", "35")])
+                  for v in ("33.5", "33.5K", "33.5 k", "33K+500")]
+        assert all(b == bodies[0] for b in bodies)
+        assert bodies[0]["query"] == {"highway": "3", "directions": ["N", "S"], "km": [33.5, 35],
+                                      "near": ["安坑", "中和"]}
+        assert spans(bodies[0]) == [("work", 34, 35)]

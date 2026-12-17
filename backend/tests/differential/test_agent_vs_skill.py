@@ -7,11 +7,12 @@ make_message。輸入與 skill 的載入見 gen_skill_expected.py。
 | 測試 | 需要 | 缺少時 |
 |---|---|---|
 | test_hist_conditions_match_skill（SC-001） | skill 路徑＋.tdx-history 的 2026-12-14 資料 | skip |
+| test_hist_names_match_skill（SC-001 名稱換算） | skill 路徑＋歷史資料的交流道表 | skip |
 | test_hist_response_size（SC-002） | 歷史資料 | skip |
 | test_fixture_matches_committed_skill_expected | 提交的 skill_expected.json | **缺檔即失敗** |
 | test_live_fixture_matches_skill | TW_FREEWAY_CMS_SKILL_PATH | skip |
 
-SC-001 名稱換算（test_hist_names_match_skill）屬 US2，SC-006（places）屬 US5，由各該 story 加入。
+SC-006（places）由 US5 加入。
 """
 
 from __future__ import annotations
@@ -30,7 +31,8 @@ import pytest
 
 from app.application.conditions_service import ConditionsResult, query_near
 from app.domain.conditions import SnapshotConditions, segment_events, select_conditions
-from app.domain.query import ConditionsArgs, resolve_conditions
+from app.domain.places import highway_range
+from app.domain.query import ConditionsArgs, QueryError, resolve_conditions
 from app.infrastructure.tdx_adapters import TAIPEI, parse_cms_live
 from app.transport.agent.schemas import conditions_body
 from tests.differential.gen_skill_expected import (
@@ -44,6 +46,7 @@ from tests.differential.gen_skill_expected import (
     segment_queries,
     skill_conditions,
     skill_path,
+    skill_query,
     static_from_tdx,
 )
 
@@ -59,7 +62,8 @@ FALLBACK_TIME = datetime(2026, 12, 14, tzinfo=TAIPEI)  # 快照沒有資料時�
 # ---------- 共用 ----------
 
 def args_of(q: dict[str, str]) -> ConditionsArgs:
-    return ConditionsArgs(highway=q["highway"], from_=q["from"], to=q["to"], direction=q.get("direction"))
+    return ConditionsArgs(highway=q.get("highway"), from_=q.get("from"), to=q.get("to"), at=q.get("at"),
+                          radius_km=q.get("radiusKm"), direction=q.get("direction"))
 
 
 def backend_body(snapshot: SnapshotConditions, places: dict[str, dict[str, float]], q: dict[str, str],
@@ -168,6 +172,51 @@ def test_hist_conditions_match_skill(hist_static, skill, monkeypatch) -> None:
           f"{'+' if len(diffs) >= 20 else ''}、{elapsed:.1f} 秒")
     assert n_snap == HIST_SNAPSHOTS
     assert not diffs, "\n".join(diffs)
+
+
+def name_queries(places: dict[str, dict[str, float]]) -> list[dict[str, str]]:
+    """research R-11 名稱換算：四條國道的每個地點名稱，各以省略國道與指定國道查單點（from＝to，以及 at）。"""
+    out: list[dict[str, str]] = []
+    for hw, table in places.items():
+        for name in table:
+            for given in ({}, {"highway": hw}):
+                out += [{**given, "from": name, "to": name}, {**given, "at": name}]
+    return out
+
+
+def test_hist_names_match_skill(hist_static, skill) -> None:
+    """SC-001 名稱換算：HIST 交流道表每個名稱 × 省略／指定國道 × 起迄同名／at，後端 resolve_conditions 與 skill
+    resolve_query 的（國道、方向、lo、hi）一致，差異 0。
+
+    at 的範圍在國道端點外時後端截斷、skill 不截（DEC-5），比對前把 skill 的 lo、hi 截到國道範圍。skill 無法換算者
+    （需指定國道、歧義、查無）只確認後端也不回結果；錯誤碼與候選內容的比對屬錯誤處理的範圍。"""
+    places = hist_static.places
+    queries = name_queries(places)
+    n_ok = n_err = 0
+    diffs: list[str] = []
+    for q in queries:
+        try:
+            road, directions, lo, hi = skill_query(skill, q, places)
+        except skill.QueryError as e:
+            n_err += 1
+            try:
+                got = resolve_conditions(args_of(q), places)
+            except (QueryError, NotImplementedError):
+                continue
+            diffs.append(f"{q}：skill 為 {e.code}，後端卻回 {got}")
+            continue
+        n_ok += 1
+        min_km, max_km = highway_range(places, road)
+        want = (road, tuple(directions), max(lo, min_km), min(hi, max_km))
+        rq = resolve_conditions(args_of(q), places)
+        got = (rq.highway, rq.directions, rq.lo, rq.hi)
+        if got != want:
+            diffs.append(f"{q}：後端 {got}、skill {want}")
+    n_names = sum(len(t) for t in places.values())
+    print(f"\nSC-001 名稱換算：{n_names} 個名稱、{len(queries)} 次查詢、可唯一換算 {n_ok}、需指定國道或歧義 {n_err}、"
+          f"差異 {len(diffs)}")
+    assert n_ok > 0
+    assert not diffs, "\n".join(diffs[:20])
 
 
 def test_hist_response_size(hist_static) -> None:

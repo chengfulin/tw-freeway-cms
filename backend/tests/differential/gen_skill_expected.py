@@ -9,7 +9,8 @@ skill 來源為 `chengfulin/skills` commit 6ad45f6 的 `skills/tw-freeway-cms/sc
 `fixtures/prototype-v7` 經 FakeTdxTransport 產生的 TDX 資料：靜態資料以後端 adapter 解析一次，再轉成 skill 的形狀；
 即時資料以後端 parse_cms_live 取得（看板、原文、Type），雙方各自呼叫自己的 make_message（不經 skill 的 parse_live，
 比對的是判讀、選取與合併，不是取數）。查詢集合為 research R-11（四條國道從 ceil(min) 起每 20 公里一段，雙向與兩個
-單向）加上 US1 驗收情境的查詢形狀；skill 側以 skill 自己的 resolve_query 解析參數。
+單向）加上 US1、US2 驗收情境的查詢形狀；skill 側以 skill 自己的 resolve_query 解析參數。US2 的名稱查詢只收
+skill 能解析、且範圍不超出國道端點者（超出時後端截斷、skill 報錯，是刻意差異 DEC-5）。
 
 本檔也提供 test_agent_vs_skill.py 共用的輔助：載入 skill、靜態資料轉換、查詢集合、skill 輸出轉契約欄位名稱。
 期望檔的 places 部分由 US5 補上。
@@ -38,6 +39,7 @@ from app.domain.events import make_message  # noqa: E402
 from app.domain.models import Board, BoardMessage  # noqa: E402
 from app.domain.places import highway_range, load_places  # noqa: E402
 from app.domain.polylines import elevated_ranges, load_polylines  # noqa: E402
+from app.domain.query import parse_km  # noqa: E402
 from app.infrastructure.tdx_adapters import (  # noqa: E402
     LiveRecord,
     parse_cms_live,
@@ -66,6 +68,26 @@ US1_QUERIES: tuple[dict[str, str], ...] = (
     {"highway": "1", "from": "100", "to": "130", "direction": "S"},
     {"highway": "3", "from": "35", "to": "40"},  # 端點相接
     {"highway": "3", "from": "34", "to": "34"},  # 起迄相同
+)
+
+# US2 驗收情境的查詢形狀（名稱取 prototype-v7 交流道表；skill 無法解析或超出國道端點者略過）
+US2_QUERIES: tuple[dict[str, str], ...] = (
+    {"from": "汐止", "to": "林口"},  # US2-1
+    {"from": "林口", "to": "汐止"},  # US2-2
+    {"from": "汐止", "to": "林口", "direction": "both"},  # US2-3
+    {"from": "汐止", "to": "林口", "direction": "N"},
+    {"from": "林口", "to": "50"},  # US2-4
+    {"highway": "1", "from": "林口", "to": "50"},
+    {"highway": "1", "at": "台中", "radiusKm": "5"},  # US2-5
+    {"at": "台中"},
+    {"highway": "1", "at": "臺中"},  # US2-6
+    {"at": "台中交流道"},
+    {"from": "新竹系統交流道", "to": "台中"},
+    {"highway": "3", "from": "33.5", "to": "35"},  # US2-8（K 寫法由單元、整合測試涵蓋；skill 只收數字）
+    {"from": "坪林", "to": "宜蘭"},
+    {"from": "大溪", "to": "鶯歌系統"},
+    {"highway": "2", "from": "大園", "to": "南桃園"},
+    {"highway": "5", "at": "頭城", "radiusKm": "2", "direction": "S"},
 )
 
 
@@ -178,12 +200,36 @@ def in_range(q: dict[str, str], places: dict[str, dict[str, float]]) -> bool:
 
 # ---------- skill 側 ----------
 
+def skill_args(q: dict[str, str]) -> argparse.Namespace:
+    """契約參數 → skill 的 CLI 參數：from／to／at 以後端 parse_km 分成里程（--*-km）或名稱（--*-place），
+    direction 為 both 時用 --both-dirs，radiusKm 省略時為 3。"""
+    def split(key: str) -> tuple[float | None, str | None]:
+        v = q.get(key)
+        if v is None:
+            return None, None
+        km = parse_km(v)
+        return (km, None) if km is not None else (None, v)
+
+    (from_km, from_place), (to_km, to_place), (km, place) = split("from"), split("to"), split("at")
+    d = q.get("direction")
+    return argparse.Namespace(road=q.get("highway"), dir=None if d == "both" else d, both_dirs=d == "both",
+                              from_km=from_km, to_km=to_km, from_place=from_place, to_place=to_place,
+                              km=km, place=place, radius_km=float(q.get("radiusKm", "3")))
+
+
 def skill_query(skill: ModuleType, q: dict[str, str], places: dict[str, dict[str, float]]) -> tuple:
-    """以 skill 自己的 resolve_query 解析（--road、--from-km、--to-km、--dir）→ (國道, 方向清單, lo, hi)。"""
-    args = argparse.Namespace(road=q["highway"], dir=q.get("direction"), both_dirs=False,
-                              from_km=float(q["from"]), to_km=float(q["to"]), from_place=None, to_place=None,
-                              km=None, place=None, radius_km=3.0)
-    return skill.resolve_query(args, places)
+    """以 skill 自己的 resolve_query 解析 → (國道, 方向清單, lo, hi)；無法解析時拋 skill 的 QueryError。"""
+    return skill.resolve_query(skill_args(q), places)
+
+
+def skill_resolvable_in_range(skill: ModuleType, q: dict[str, str], places: dict[str, dict[str, float]]) -> bool:
+    """skill 能解析且範圍在國道端點內（端點外後端截斷、skill 報錯或不截，屬 DEC-5 的刻意差異）。"""
+    try:
+        road, _, lo, hi = skill_query(skill, q, places)
+    except skill.QueryError:
+        return False
+    min_km, max_km = highway_range(places, road)
+    return min_km <= lo and hi <= max_km
 
 
 def skill_conditions(skill: ModuleType, msgs: Sequence[Any], q: dict[str, str],
@@ -220,8 +266,9 @@ def fixture_inputs() -> tuple[Static, tuple[LiveRecord, ...]]:
     return static, parse_cms_live(cms_live, static.boards).records
 
 
-def fixture_queries(places: dict[str, dict[str, float]]) -> list[dict[str, str]]:
-    return [*segment_queries(places), *(q for q in US1_QUERIES if in_range(q, places))]
+def fixture_queries(places: dict[str, dict[str, float]], skill: ModuleType) -> list[dict[str, str]]:
+    return [*segment_queries(places), *(q for q in US1_QUERIES if in_range(q, places)),
+            *(q for q in US2_QUERIES if skill_resolvable_in_range(skill, q, places))]
 
 
 def generate(skill: ModuleType) -> dict[str, Any]:
@@ -231,7 +278,7 @@ def generate(skill: ModuleType) -> dict[str, Any]:
         "_comment": ("008 research R-12：以 prototype-v7 跑 tw-freeway-cms skill（chengfulin/skills "
                      f"{SKILL_COMMIT}）的 resolve_query＋select 產生；重產見 gen_skill_expected.py。"),
         "conditions": [{"args": q, **skill_conditions(skill, skill_msgs, q, static.places)}
-                       for q in fixture_queries(static.places)],
+                       for q in fixture_queries(static.places, skill)],
     }
 
 

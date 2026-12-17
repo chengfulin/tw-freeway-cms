@@ -4568,6 +4568,669 @@
    },
    "events": [],
    "messages": []
+  },
+  {
+   "args": {
+    "from": "汐止",
+    "to": "林口"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     10.5,
+     41.6
+    ],
+    "near": [
+     "汐止",
+     "林口"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "S",
+     "level": "elevated",
+     "kmFrom": 30.5,
+     "kmTo": 30.5,
+     "near": [
+      "五股"
+     ],
+     "boards": 1,
+     "texts": [
+      "汐五高架南向30.5K事故 佔用外側車道"
+     ]
+    },
+    {
+     "category": "obstacle",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 35.2,
+     "kmTo": 35.2,
+     "near": [
+      "五股"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向35.2K 散落物 注意"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 23.0,
+     "kmTo": 27.0,
+     "near": [
+      "圓山",
+      "三重"
+     ],
+     "boards": 2,
+     "texts": [
+      "國1南向23-27K壅塞 車速20以下",
+      "南向24-27K車多"
+     ]
+    },
+    {
+     "category": "work",
+     "direction": "S",
+     "level": "elevated",
+     "kmFrom": 38.0,
+     "kmTo": 40.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "五楊高架南向38-40K 內側車道施工封閉"
+     ]
+    },
+    {
+     "category": "weather",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 39.0,
+     "kmTo": 41.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向39-41K 強風 減速慢行"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "text": "林口出口 車多",
+     "boardKm": [
+      40.2
+     ],
+     "placeKm": 41.6,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "from": "林口",
+    "to": "汐止"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     10.5,
+     41.6
+    ],
+    "near": [
+     "汐止",
+     "林口"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "from": "汐止",
+    "to": "林口",
+    "direction": "both"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     10.5,
+     41.6
+    ],
+    "near": [
+     "汐止",
+     "林口"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "S",
+     "level": "elevated",
+     "kmFrom": 30.5,
+     "kmTo": 30.5,
+     "near": [
+      "五股"
+     ],
+     "boards": 1,
+     "texts": [
+      "汐五高架南向30.5K事故 佔用外側車道"
+     ]
+    },
+    {
+     "category": "obstacle",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 35.2,
+     "kmTo": 35.2,
+     "near": [
+      "五股"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向35.2K 散落物 注意"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 23.0,
+     "kmTo": 27.0,
+     "near": [
+      "圓山",
+      "三重"
+     ],
+     "boards": 2,
+     "texts": [
+      "國1南向23-27K壅塞 車速20以下",
+      "南向24-27K車多"
+     ]
+    },
+    {
+     "category": "work",
+     "direction": "S",
+     "level": "elevated",
+     "kmFrom": 38.0,
+     "kmTo": 40.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "五楊高架南向38-40K 內側車道施工封閉"
+     ]
+    },
+    {
+     "category": "weather",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 39.0,
+     "kmTo": 41.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向39-41K 強風 減速慢行"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "text": "林口出口 車多",
+     "boardKm": [
+      40.2
+     ],
+     "placeKm": 41.6,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "from": "汐止",
+    "to": "林口",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     10.5,
+     41.6
+    ],
+    "near": [
+     "汐止",
+     "林口"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "from": "林口",
+    "to": "50"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     41.6,
+     50.0
+    ],
+    "near": [
+     "林口",
+     "桃園"
+    ]
+   },
+   "events": [],
+   "messages": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "text": "林口出口 車多",
+     "boardKm": [
+      40.2
+     ],
+     "placeKm": 41.6,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "林口",
+    "to": "50"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     41.6,
+     50.0
+    ],
+    "near": [
+     "林口",
+     "桃園"
+    ]
+   },
+   "events": [],
+   "messages": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "text": "林口出口 車多",
+     "boardKm": [
+      40.2
+     ],
+     "placeKm": 41.6,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "at": "台中",
+    "radiusKm": "5"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     173.0,
+     183.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "at": "台中"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     175.0,
+     181.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "at": "臺中"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     175.0,
+     181.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "at": "台中交流道"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     175.0,
+     181.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "from": "新竹系統交流道",
+    "to": "台中"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     99.6,
+     178.0
+    ],
+    "near": [
+     "新竹系統",
+     "台中"
+    ]
+   },
+   "events": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 99.0,
+     "kmTo": 102.0,
+     "near": [
+      "新竹系統"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向99-102K 車多壅塞"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "33.5",
+    "to": "35"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     33.5,
+     35.0
+    ],
+    "near": [
+     "中和"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "from": "坪林",
+    "to": "宜蘭"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     14.9,
+     38.0
+    ],
+    "near": [
+     "坪林",
+     "宜蘭"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 18.4,
+     "kmTo": 18.4,
+     "near": [
+      "坪林"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向18.4K事故 佔用外側車道"
+     ]
+    },
+    {
+     "category": "obstacle",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 26.0,
+     "kmTo": 26.0,
+     "near": [
+      "頭城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向26K 散落物 注意"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 15.0,
+     "kmTo": 17.5,
+     "near": [
+      "坪林"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向15-17.5K壅塞 車速20以下"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 26.0,
+     "kmTo": 29.5,
+     "near": [
+      "頭城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向26-29.5K車多壅塞"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "work",
+     "direction": "S",
+     "text": "今晚 23 時起 南向外側車道封閉預告",
+     "boardKm": [
+      20.5
+     ],
+     "placeKm": null,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "from": "大溪",
+    "to": "鶯歌系統"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     54.6,
+     62.7
+    ],
+    "near": [
+     "鶯歌系統",
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "2",
+    "from": "大園",
+    "to": "南桃園"
+   },
+   "query": {
+    "highway": "2",
+    "directions": [
+     "E"
+    ],
+    "km": [
+     1.0,
+     11.6
+    ],
+    "near": [
+     "大園",
+     "南桃園"
+    ]
+   },
+   "events": [
+    {
+     "category": "obstacle",
+     "direction": "E",
+     "level": null,
+     "kmFrom": 11.0,
+     "kmTo": 11.0,
+     "near": [
+      "南桃園"
+     ],
+     "boards": 1,
+     "texts": [
+      "國2東向11K 故障車 佔用路肩"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "5",
+    "at": "頭城",
+    "radiusKm": "2",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     28.3,
+     32.3
+    ],
+    "near": [
+     "頭城"
+    ]
+   },
+   "events": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 26.0,
+     "kmTo": 29.5,
+     "near": [
+      "頭城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向26-29.5K車多壅塞"
+     ]
+    }
+   ],
+   "messages": []
   }
  ]
 }

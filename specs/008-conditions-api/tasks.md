@@ -117,13 +117,13 @@ description: "008 路段路況查詢 API（agent 群組）實作任務清單"
 
 ### Tests for User Story 2（先寫、先失敗）
 
-- [ ] T037 [P] [US2] 單元測試 `backend/tests/unit/test_query.py` 加入（FR-002～FR-006、FR-009）：`parse_km` 的 `33.5`、`33.5K`、`33.5 k`、`33K+500`（→ 33.5）四者相同（US2-8）；名稱比對順序＝完全相同 → 去尾「交流道」「端」（保留「系統」）後相同 → 包含且唯一，「臺中」「台中交流道」＝「台中」（US2-6）；省略 `highway` 時只有一條國道具備全部名稱即推定（汐止＋林口 → 國 1；林口＋里程 50 → 國 1 且雙向，US2-1、US2-4）；方向推定（起迄皆名稱且里程不同，依順序：汐止到林口 → `["S"]`，對調 → `["N"]`；指定 `both` → 雙向，US2-1～US2-3）；`at`＋`radiusKm`（預設 3，台中 178.6K 半徑 5 → `[173.6, 183.6]` 雙向，US2-5）；範圍有一端超出國道端點時截到端點（國 5 的 50 到 60 → `[50, 54.3]`，US2-7，用 `highway_range`）。
-- [ ] T038 [P] [US2] 差分測試 `backend/tests/differential/test_agent_vs_skill.py` 加入 `test_hist_names_match_skill`（SC-001 名稱換算，research R-11），並在 `gen_skill_expected.py` 與 committed 測試加入名稱查詢、重新產生 `skill_expected.json`（既有部分不得改變；需指定國道的情況待 US3 補錯誤後比對）；整合測試 `backend/tests/integration/test_agent_api.py` 加入 US2-1～US2-8：逐條驗收情境，含 `query.highway`、`query.directions`、`query.km`、`query.near`；200 回應符合契約。
+- [X] T037 [P] [US2] 單元測試 `backend/tests/unit/test_query.py` 加入（FR-002～FR-006、FR-009）：`parse_km` 的 `33.5`、`33.5K`、`33.5 k`、`33K+500`（→ 33.5）四者相同（US2-8）；名稱比對順序＝完全相同 → 去尾「交流道」「端」（保留「系統」）後相同 → 包含且唯一，「臺中」「台中交流道」＝「台中」（US2-6）；省略 `highway` 時只有一條國道具備全部名稱即推定（汐止＋林口 → 國 1；林口＋里程 50 → 國 1 且雙向，US2-1、US2-4）；方向推定（起迄皆名稱且里程不同，依順序：汐止到林口 → `["S"]`，對調 → `["N"]`；指定 `both` → 雙向，US2-1～US2-3）；`at`＋`radiusKm`（預設 3，台中 178.6K 半徑 5 → `[173.6, 183.6]` 雙向，US2-5）；範圍有一端超出國道端點時截到端點（國 5 的 50 到 60 → `[50, 54.3]`，US2-7，用 `highway_range`）。
+- [X] T038 [P] [US2] 差分測試 `backend/tests/differential/test_agent_vs_skill.py` 加入 `test_hist_names_match_skill`（SC-001 名稱換算，research R-11），並在 `gen_skill_expected.py` 與 committed 測試加入名稱查詢、重新產生 `skill_expected.json`（既有部分不得改變；需指定國道的情況待 US3 補錯誤後比對）；整合測試 `backend/tests/integration/test_agent_api.py` 加入 US2-1～US2-8：逐條驗收情境，含 `query.highway`、`query.directions`、`query.km`、`query.near`；200 回應符合契約。
 
 ### Implementation for User Story 2
 
-- [ ] T039 [US2] 擴充 `backend/app/domain/query.py` 的 `parse_km` 與 `resolve_conditions`（FR-002～FR-006、FR-009；相依 US1）：`parse_km` 支援 `K` 結尾（大小寫、前面可有空白）與 `<整數>K+<整數公尺>`；`from`／`to`／`at` 可為里程或名稱（里程格式以外為名稱）；`match_place` 三段比對與「臺→台」；省略 `highway` 時的推定；方向推定；`at`＋`radiusKm`（有限正數，預設 3）；截到國道端點（`highway_range`）。無交集、推定失敗、歧義等錯誤碼與 `details` 留給 US3。使 T037、T038 通過。
-- [ ] T040 [US2] 驗證 US2（不改檔）：執行 Independent Test 的指令與 `uv run ruff check .`；US1 的測試仍通過；設 `TW_FREEWAY_CMS_SKILL_PATH` 跑 `test_agent_vs_skill.py`，可唯一換算的名稱差異 0。
+- [X] T039 [US2] 擴充 `backend/app/domain/query.py` 的 `parse_km` 與 `resolve_conditions`（FR-002～FR-006、FR-009；相依 US1）：`parse_km` 支援 `K` 結尾（大小寫、前面可有空白）與 `<整數>K+<整數公尺>`；`from`／`to`／`at` 可為里程或名稱（里程格式以外為名稱）；`match_place` 三段比對與「臺→台」；省略 `highway` 時的推定；方向推定；`at`＋`radiusKm`（有限正數，預設 3）；截到國道端點（`highway_range`）。無交集、推定失敗、歧義等錯誤碼與 `details` 留給 US3。使 T037、T038 通過。
+- [X] T040 [US2] 驗證 US2（不改檔）：執行 Independent Test 的指令與 `uv run ruff check .`；US1 的測試仍通過；設 `TW_FREEWAY_CMS_SKILL_PATH` 跑 `test_agent_vs_skill.py`，可唯一換算的名稱差異 0。
 
 **Checkpoint**: US1＋US2 皆可獨立運作；只用交流道名稱可正確查到國道、方向、里程。
 

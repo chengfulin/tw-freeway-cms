@@ -43,9 +43,9 @@
           "committed": true
         },
         "US2": {
-          "validated": false,
-          "reviewed": false,
-          "committed": false
+          "validated": true,
+          "reviewed": true,
+          "committed": true
         },
         "US3": {
           "validated": false,
