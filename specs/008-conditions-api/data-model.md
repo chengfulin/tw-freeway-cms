@@ -19,7 +19,7 @@ transport 完成 FR-007 檢查後，把字串原樣（已去頭尾空白）交�
 |---|---|---|
 | 里程寫法 | 去頭尾空白後完全符合其一：`<數字>`、`<數字>K`（`K` 大小寫皆可，前面可有空白），數字為非負、可帶小數；或 `<整數>K+<整數公尺>`（`33K+500` → 33.5）。以數字或 `+`、`-` 開頭但不符合者為格式錯誤；其餘視為名稱 | FR-003 |
 | 名稱正規化（conditions） | 「臺」→「台」；比對順序：完全相同 → 去掉結尾「交流道」「端」（保留「系統」）後完全相同 → 包含且唯一 | FR-004、research R-17 |
-| 名稱正規化（places） | 「臺」→「台」、去掉結尾「交流道」；列出所有包含者 | FR-019 |
+| 名稱正規化（places） | 「臺」→「台」、去掉結尾「交流道」；列出所有包含者，去尾後為空時沒有符合 | FR-019 |
 | `radiusKm` | 有限正數；預設 3 | FR-002 |
 | `direction` | `N`、`S`、`E`、`W`、`both`；國 2 只能 `E`、`W`，其餘只能 `N`、`S` | FR-006 |
 | 國道範圍 | 該國道全部地點里程的最小、最大值（`highway_range`；四條國道皆從 0K 起） | research R-15 |
@@ -44,15 +44,15 @@ transport 完成 FR-007 檢查後，把字串原樣（已去頭尾空白）交�
 | 2f | 範圍寫法 | `radiusKm` 不是有限正數 | `INVALID_ARGUMENT` | `fields`：`["radiusKm"]` | radiusKm 須為大於 0 的數字。 |
 | 3a | 國道 | `highway` 不是 1、2、3、5 | `INVALID_ARGUMENT` | `fields`：`["highway"]`，`allowed`：`["1","2","3","5"]` | 國道只能是 1、2、3、5。 |
 | 3b | 國道 | 省略 `highway` 且沒有任何一端是名稱 | `HIGHWAY_REQUIRED` | `candidates`：`{}` | 只給里程時必須指定國道 highway。 |
-| 3c | 國道 | 省略且沒有國道具備全部名稱 | `PLACE_NOT_FOUND` | `places`：每個名稱 `{name, foundOn}` | 沒有一條國道同時有「坪林」與「林口」。 |
+| 3c | 國道 | 省略且沒有國道具備全部名稱；或指定國道，而起迄名稱各自查得到、卻沒有共同的國道（在步驟 5 比對名稱之前檢查） | `PLACE_NOT_FOUND` | `places`：每個名稱 `{name, foundOn}` | 沒有一條國道同時有「坪林」與「林口」。 |
 | 3d | 國道 | 省略且多條國道具備全部名稱 | `HIGHWAY_REQUIRED` | `candidates`：`{國道: [候選名稱]}` | 「新竹系統」在多條國道都有，請指定國道。 |
 | 4a | 方向 | `direction` 不在列舉內，或不屬於該國道 | `INVALID_ARGUMENT` | `fields`：`["direction"]`，`allowed`：`[遞減方向, 遞增方向]` | 國道 2 號的方向只有 W、E。 |
 | 5a | 名稱 | 該國道有多個包含者 | `PLACE_AMBIGUOUS` | `name`、`candidates`：名稱清單 | 「中壢轉接」在國道 1 號有多個符合，請指定其一。 |
-| 5b | 名稱 | 該國道沒有 | `PLACE_NOT_FOUND` | `places`：`[{name, foundOn: {其他國道: [候選]}}]` | 國道 1 號沒有「大溪」。 |
+| 5b | 名稱 | 該國道沒有（不屬於 3c 的情況） | `PLACE_NOT_FOUND` | `places`：`[{name, foundOn: {其他國道: [候選]}}]`；起迄名稱有共同的國道時只列共同的國道，讓改查一次就成功；有名稱在各國道都查不到時先回報它 | 國道 1 號沒有「大溪」。 |
 | 6a | 里程範圍 | `from`～`to` 整段在國道範圍外 | `KM_OUT_OF_RANGE` | `km`：`from` 的里程，`range`：`[min, max]` | 國道 5 號的里程範圍是 0–54.3K。 |
 | 6b | 里程範圍 | `at` 的中心點在國道範圍外 | `KM_OUT_OF_RANGE` | `km`：中心點，`range` | 同上 |
 
-步驟 1 在 `transport/agent/params.py`；步驟 2～6 在 `domain/query.py` 的 `resolve_conditions`。2e 的訊息含 `%2B` 提示依 research R-16。
+步驟 1 在 `transport/agent/params.py`；步驟 2～6 在 `domain/query.py` 的 `resolve_conditions`；其中不需要地點表的 2、3a、3b 與指定國道時的 4a 由 `check_conditions_args` 在取靜態資料之前先檢查，`places` 的步驟 2、3 同理（`check_places_args`），所以 TDX 取數失敗時這些錯誤仍回 400。2e 的訊息含 `%2B` 提示依 research R-16。
 
 ### 3.2 `GET /places`
 

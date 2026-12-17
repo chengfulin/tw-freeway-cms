@@ -320,16 +320,16 @@ def test_hist_response_size(hist_static) -> None:
 
 
 def test_hist_places_match_skill(hist_static, skill, monkeypatch) -> None:
-    """SC-006：HIST 交流道表，四條國道全部名稱各以「省略國道」與「指定所屬國道」查 name（另加去尾後為空的
-    「交流道」），以及每條國道 ceil(min)～floor(max) 每一整數公里查 highway＋km；後端與 skill 的 places 一致，差異 0。
+    """SC-006：HIST 交流道表，四條國道全部名稱各以「省略國道」與「指定所屬國道」查 name，
+    以及每條國道 ceil(min)～floor(max) 每一整數公里查 highway＋km；後端與 skill 的 places 一致，差異 0。
 
     名稱查詢以排序後的（國道、名稱、里程）比對（skill_places 已排序；後端本身即依國道、里程、名稱排序，也一併
     驗證），里程查詢比對前後兩個交流道（含順序）。
 
-    名稱前後的空白由後端先去掉，skill 的 cmd_places 不會；這是刻意的差異，查詢集合不含這種輸入。"""
+    刻意的差異（查詢集合不含）：名稱前後的空白由後端先去掉；只給「交流道」時後端視為沒有符合，skill 列出全部地點。"""
     places = hist_static.places
     monkeypatch.setattr(skill, "load_static", lambda: {"places": places})
-    queries: list[dict[str, str]] = [{"name": "交流道"}]
+    queries: list[dict[str, str]] = []
     for hw, table in places.items():
         queries += [q for n in table for q in ({"name": n}, {"name": n, "highway": hw})]
     n_name = len(queries)
@@ -342,7 +342,7 @@ def test_hist_places_match_skill(hist_static, skill, monkeypatch) -> None:
         if got != want:
             diffs.append(f"{q}：後端 {got}、skill {want}")
     print(f"\nSC-006：名稱 {n_name} 次、里程 {len(queries) - n_name} 次，共 {len(queries)} 次查詢、差異 {len(diffs)}")
-    assert n_name > 1 and len(queries) > n_name
+    assert n_name > 0 and len(queries) > n_name
     assert not diffs, "\n".join(diffs[:20])
 
 

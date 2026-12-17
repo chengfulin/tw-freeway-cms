@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from app.domain.events import event_candidates, is_event_candidate, merge_contiguous
 from app.domain.models import DEC_DIR, EVENT_CATEGORIES, BoardMessage, Category, Direction, Level
-from app.domain.places import near_places
+from app.domain.places import near_names
 from app.domain.query import ResolvedQuery
 
 MAX_TEXTS = 5  # FR-011：一件事件最多附幾則不同的原文（規格常數）
@@ -81,7 +81,7 @@ def segment_events(msgs: Sequence[BoardMessage], places: dict[str, dict[str, flo
     for g in merge_contiguous(event_candidates(msgs)):
         members = sorted(g.members, key=lambda i: (-(_span(msgs[i])[1] - _span(msgs[i])[0]), *_span(msgs[i]), i))
         texts = tuple(dict.fromkeys(msgs[i].text for i in members))[:MAX_TEXTS]
-        near = tuple(n for n in near_places(places.get(g.highway, {}), g.km_from, g.km_to) if n is not None)
+        near = near_names(places.get(g.highway, {}), g.km_from, g.km_to)
         events.setdefault(g.highway, []).append(SegmentEvent(
             category=g.category, direction=g.direction, level=g.level,  # type: ignore[arg-type]
             km_from=g.km_from, km_to=g.km_to, near=near,

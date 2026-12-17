@@ -268,15 +268,13 @@ def test_008_fr019_find_places(text: str, highway: str | None, expected: list[tu
     assert find_places(AGENT_PLACES, text, highway) == expected
 
 
-def test_008_fr019_find_places_empty_text_after_trimming_lists_all() -> None:
-    """name 為「交流道」，去結尾後為空字串：與 skill 的 cmd_places 相同，空字串包含於每個名稱，列出全部地點
-    （依國道、里程、名稱排序；給 highway 時只列該國道）。"""
+def test_008_fr019_find_places_empty_text_after_trimming_finds_none() -> None:
+    """name 為「交流道」，去結尾後沒有可比對的文字：視為沒有符合，不列出全部地點。"""
     from app.domain.places import find_places
     from tests.agent_places import AGENT_PLACES
 
-    assert find_places(AGENT_PLACES, "交流道") == sorted(
-        ((h, n, k) for h, t in AGENT_PLACES.items() for n, k in t.items()), key=lambda p: (p[0], p[2], p[1]))
-    assert find_places(AGENT_PLACES, "交流道", "5") == [("5", n, k) for n, k in AGENT_PLACES["5"].items()]
+    assert find_places(AGENT_PLACES, "交流道") == []
+    assert find_places(AGENT_PLACES, "交流道", "5") == []
 
 
 def test_008_fr019_find_places_same_km_sorted_by_name() -> None:

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from app.application.datasets import Datasets
 from app.domain.models import HighwayId
 from app.domain.places import find_places, menu_stops, places_around
-from app.domain.query import ByName, PlacesArgs, PlacesQuery, resolve_places_query
+from app.domain.query import ByName, PlacesArgs, PlacesQuery, check_places_args, resolve_places_query
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +43,9 @@ class PlacesService:
         self._ds = datasets
 
     async def places(self, args: PlacesArgs) -> PlacesResult:
-        """取靜態資料（交流道表）→ 解析參數（QueryError 直接拋出）→ 依名稱或里程查地點。不需要即時資料。"""
+        """檢查參數（QueryError 直接拋出）→ 取靜態資料（交流道表）→ 依名稱或里程查地點。不需要即時資料。
+
+        不需要交流道表的檢查在取數之前，TDX 取數失敗時參數錯誤仍回 400（FR-015）。"""
+        check_places_args(args)
         static = await self._ds.static()
         return lookup_places(static.places, resolve_places_query(args, static.places))

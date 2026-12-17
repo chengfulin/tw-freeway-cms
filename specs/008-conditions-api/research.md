@@ -170,7 +170,7 @@
 - **Decision**：
   - `conditions` 的名稱：輸入去頭尾空白、「臺」換「台」；依序為完全相同 → 去掉結尾「交流道」「端」（保留「系統」，例：「新竹系統交流道」→「新竹系統」）後完全相同 → 名稱包含該文字且唯一。包含多個 → `PLACE_AMBIGUOUS`；零個 → `PLACE_NOT_FOUND`（`foundOn` 列出其他國道的候選）。比對對象是該國道的全部地點（含服務區）。
   - 國道推定：對每條國道，看每個名稱是否至少有一個候選（含有歧義者）；恰一條 → 採用；零條 → `PLACE_NOT_FOUND`（各名稱的 `foundOn`）；多條 → `HIGHWAY_REQUIRED`（`candidates` 為各國道的候選聯集，排序）。
-  - `places` 的 `name`：「臺」換「台」、去掉結尾「交流道」（不去「端」，FR-019 只列「臺」「交流道」），列出名稱包含該文字的所有地點；`places` 的 `km`：`menu_stops` 中里程 ≤ km 的最後一個與 > km 的第一個。排序為國道（1、2、3、5）、里程、名稱。
+  - `places` 的 `name`：「臺」換「台」、去掉結尾「交流道」（不去「端」，FR-019 只列「臺」「交流道」），列出名稱包含該文字的所有地點，去尾後為空時沒有符合（DEC-12，與 skill 不同）；`places` 的 `km`：`menu_stops` 中里程 ≤ km 的最後一個與 > km 的第一個。排序為國道（1、2、3、5）、里程、名稱。
 - **Rationale**：與 skill 的 `find_place`、`resolve_road`、`cmd_places` 一致（SC-006）；`menu_stops` 與 skill 的 `stops_of` 排除的名稱相同（服務區、休息站、轉接、高公局、高架）。
 
 ## R-18 效能（SC-004）

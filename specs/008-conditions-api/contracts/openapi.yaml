@@ -160,7 +160,7 @@ paths:
         - in: query
           name: name
           required: false
-          description: 名稱包含的文字；不可與 km 併用
+          description: 名稱包含的文字；不可與 km 併用。結尾的「交流道」會去掉，去掉後沒有文字時視為沒有符合
           schema: { type: string, minLength: 1, maxLength: 20 }
           example: 關西
         - in: query
@@ -339,7 +339,7 @@ components:
                     - { $ref: '#/components/schemas/PlacesByHighway' }
                 places:
                   type: array
-                  description: PLACE_NOT_FOUND：找不到的名稱，以及它所在的國道（都沒有時為空物件）
+                  description: PLACE_NOT_FOUND：找不到的名稱，以及可改查的國道（都沒有時為空物件）；起迄名稱沒有共同的國道時，列出兩個名稱各自所在的國道
                   items:
                     type: object
                     required: [name, foundOn]

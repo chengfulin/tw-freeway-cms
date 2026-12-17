@@ -354,8 +354,8 @@ def test_us3_fr005_ambiguous_name_after_highway_inferred() -> None:
 
 @pytest.mark.parametrize(("kw", "places"), [
     ({"highway": "1", "at": "大溪"}, [{"name": "大溪", "foundOn": {"3": ["大溪"]}}]),  # US3-4
-    ({"highway": "1", "from_": "林口", "to": "大溪"}, [{"name": "大溪", "foundOn": {"3": ["大溪"]}}]),
-    ({"highway": "1", "from_": "不存在", "to": "大溪"}, [{"name": "不存在", "foundOn": {}}]),  # 依 from 先報
+    ({"highway": "1", "from_": "不存在", "to": "大溪"}, [{"name": "不存在", "foundOn": {}}]),
+    ({"highway": "1", "from_": "大溪", "to": "不存在"}, [{"name": "不存在", "foundOn": {}}]),  # 先報各國道都查不到的
     ({"highway": "5", "at": "汐止"}, [{"name": "汐止", "foundOn": {"1": ["汐止"], "3": ["汐止系統"]}}]),
     ({"highway": "1", "at": "１０"}, [{"name": "１０", "foundOn": {}}]),
 ])
@@ -364,6 +364,23 @@ def test_us3_4_name_not_on_highway(kw: dict[str, str], places: list[dict]) -> No
     e = assert_error(kw, "PLACE_NOT_FOUND", {"places": places}, places[0]["name"], f"國道 {kw['highway']} 號")
     for hw in places[0]["foundOn"]:
         assert f"國道 {hw} 號" in e.message
+
+
+@pytest.mark.parametrize("highway", [None, "1", "2", "3"])
+def test_us3_8_no_common_highway_lists_both(highway: str | None) -> None:
+    """US3-8：起迄名稱沒有共同的國道時，不論是否指定國道都一次列出兩者所在的國道。"""
+    assert_error({"highway": highway, "from_": "林口", "to": "大溪"}, "PLACE_NOT_FOUND",
+                 {"places": [{"name": "林口", "foundOn": {"1": ["林口"]}},
+                             {"name": "大溪", "foundOn": {"3": ["大溪"]}}]},
+                 "林口", "大溪")
+
+
+def test_us3_4_both_names_on_another_highway() -> None:
+    """指定的國道沒有、但另一條國道同時具備起迄名稱 → 指出該國道，改查即可。"""
+    e = assert_error({"highway": "1", "from_": "安坑", "to": "大溪"}, "PLACE_NOT_FOUND",
+                     {"places": [{"name": "安坑", "foundOn": {"3": ["安坑"]}}]}, "國道 3 號")
+    assert "可改查" in e.message
+    resolve_conditions(ConditionsArgs(highway="3", from_="安坑", to="大溪"), AGENT_PLACES)
 
 
 @pytest.mark.parametrize(("kw", "km"), [
@@ -500,3 +517,41 @@ def test_us5_check_order(kw: dict[str, str], code: str, first: list[str] | None)
     assert exc.value.code == code
     if first is not None:
         assert exc.value.details["fields"] == first
+
+
+# 「南港」在國 3、國 5 都有候選，「彰化」在國 1、國 3 都有候選；同時具備兩者的只有國 3
+SHARED_NAMES: dict[str, dict[str, float]] = {
+    "1": {"基隆端": 0.0, "彰化": 198.0, "高雄端": 374.0}, "2": {"機場端": 0.0, "鶯歌系統": 20.0},
+    "3": {"南港": 14.0, "彰化系統": 202.0, "大鵬灣端": 431.0}, "5": {"南港系統": 0.0, "蘇澳": 54.0},
+}
+
+
+def test_us3_sc003_suggests_only_highways_with_both_names() -> None:
+    """起迄名稱有共同的國道時，foundOn 只列共同的國道；列出只有其中一個名稱的國道會讓改查再次失敗。"""
+    with pytest.raises(QueryError) as exc:
+        resolve_conditions(ConditionsArgs(highway="1", from_="南港", to="彰化"), SHARED_NAMES)
+    assert (exc.value.code, exc.value.details) == (
+        "PLACE_NOT_FOUND", {"places": [{"name": "南港", "foundOn": {"3": ["南港"]}}]})
+    assert "國道 5 號" not in exc.value.message
+
+
+@pytest.mark.parametrize("places", [AGENT_PLACES, SHARED_NAMES], ids=["agent_places", "shared_names"])
+def test_us3_sc003_suggested_highway_always_has_both_names(places: dict[str, dict[str, float]]) -> None:
+    """窮舉「指定國道 × 任兩個名稱」：照 foundOn 改查國道後，不會再因名稱不在該國道而失敗。"""
+    names = sorted({n for t in places.values() for n in t})
+    suggested = 0
+    for highway in places:
+        for a in names:
+            for b in names:
+                try:
+                    resolve_conditions(ConditionsArgs(highway=highway, from_=a, to=b), places)
+                except QueryError as e:
+                    if e.code != "PLACE_NOT_FOUND" or len(e.details["places"]) > 1:
+                        continue
+                    for other in e.details["places"][0]["foundOn"]:
+                        suggested += 1
+                        try:
+                            resolve_conditions(ConditionsArgs(highway=other, from_=a, to=b), places)
+                        except QueryError as again:
+                            assert again.code != "PLACE_NOT_FOUND", (highway, other, a, b, again.message)
+    assert suggested

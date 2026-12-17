@@ -542,6 +542,26 @@ class TestSC003SelfCorrection:
                                      "PLACE_NOT_FOUND")
         assert "坪林" in body["message"] and "林口" in body["message"]
 
+    @pytest.mark.parametrize("highway", ["1", "2", "3"])
+    def test_us3_sc_003_names_on_different_highways_with_highway_given(self, client, highway: str) -> None:
+        """指定國道、但沒有一條國道同時有起迄名稱 → 一次指出兩者各在哪條國道，不會建議改查另一條而來回循環。"""
+        body = assert_error_response(
+            client.get(CONDITIONS, params=[("highway", highway), ("from", "大溪"), ("to", "林口")]), "PLACE_NOT_FOUND")
+        assert body["details"] == {"places": [{"name": "大溪", "foundOn": {"3": ["大溪"]}},
+                                              {"name": "林口", "foundOn": {"1": ["林口"]}}]}
+        assert "大溪" in body["message"] and "林口" in body["message"] and "可改查" not in body["message"]
+
+    @pytest.mark.parametrize("params", [[("highway", "1"), ("from", "10")], [("highway", "4"), ("at", "3")],
+                                        [("highway", "1"), ("at", "3"), ("radiusKm", "0")], [("at", "3")],
+                                        [("highway", "2"), ("at", "3"), ("direction", "N")]])
+    def test_us3_argument_error_is_400_without_static_data(self, params: Params) -> None:
+        """FR-015：不需要地點表就能判定的參數錯誤，靜態資料從未取得時仍回 400；參數正確時才是 503。"""
+        transport = AgentTdxTransport()
+        transport.fail("section", "cms_static", "vd_static")
+        with make_agent_client(transport) as c:
+            assert c.get(CONDITIONS, params=params).status_code == 400
+            assert c.get(CONDITIONS, params=[("highway", "1"), ("at", "3")]).status_code == 503
+
 
 # ---------- US5：交流道與里程互查 ----------
 
@@ -615,10 +635,20 @@ class TestUS5Places:
         """FR-019：「臺」視同「台」、去結尾「交流道」。"""
         assert places_ok(client, [("name", "臺中交流道")]) == [{"highway": "1", "name": "台中", "km": 178.6}]
 
-    def test_us5_name_empty_after_trimming_lists_all(self, client) -> None:
-        """name 為「交流道」（去尾後為空）→ 與 skill 相同列出全部地點，依國道、里程排序。"""
-        got = places_ok(client, [("name", "交流道"), ("highway", "5")])
-        assert got == [{"highway": "5", "name": n, "km": k} for n, k in AGENT_PLACES["5"].items()]
+    @pytest.mark.parametrize("extra", [[], [("highway", "5")]])
+    def test_us5_4_name_empty_after_trimming(self, client, extra: Params) -> None:
+        """US5-4、FR-019：name 為「交流道」（去尾後沒有可比對的文字）→ 200、places 為空。"""
+        assert places_ok(client, [("name", "交流道"), *extra]) == []
+
+    @pytest.mark.parametrize("params", [[("name", "a"), ("km", "3")], [("highway", "1"), ("km", "abc")],
+                                        [("highway", "4"), ("name", "a")], [("km", "33")]])
+    def test_us5_argument_error_is_400_without_static_data(self, params: Params) -> None:
+        """FR-015：不需要地點表就能判定的參數錯誤，靜態資料從未取得時仍回 400。"""
+        transport = AgentTdxTransport()
+        transport.fail("section", "cms_static", "vd_static")
+        with make_agent_client(transport) as c:
+            assert c.get(PLACES, params=params).status_code == 400
+            assert c.get(PLACES, params=[("name", "新竹")]).status_code == 503
 
     def test_us5_5_km_without_highway(self, client) -> None:
         """US5-5：只給里程、沒給國道 → HIGHWAY_REQUIRED，candidates 為空物件。"""

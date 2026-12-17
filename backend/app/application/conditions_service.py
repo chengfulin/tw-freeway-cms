@@ -14,8 +14,8 @@ from datetime import datetime, timedelta
 from app.application.datasets import Datasets, Memo, StaticData
 from app.domain.conditions import RoadMessage, SegmentEvent, SnapshotConditions, segment_events, select_conditions
 from app.domain.events import make_message
-from app.domain.places import near_places
-from app.domain.query import ConditionsArgs, ResolvedQuery, resolve_conditions
+from app.domain.places import near_names
+from app.domain.query import ConditionsArgs, ResolvedQuery, check_conditions_args, resolve_conditions
 from app.infrastructure.tdx_adapters import TAIPEI, LiveData
 
 STALE_AFTER_SEC = 600  # FR-014：資料時間距今「超過」10 分鐘為過舊；恰好 600 秒不算
@@ -49,7 +49,7 @@ def is_stale(*, now: datetime, data_time: datetime, has_data_time: bool, from_ca
 
 def query_near(places: dict[str, dict[str, float]], query: ResolvedQuery) -> tuple[str, ...]:
     """query.near：起迄各自最近的交流道，順序同 query.km，相同時 1 個（FR-008）。"""
-    return tuple(n for n in near_places(places.get(query.highway, {}), query.lo, query.hi) if n is not None)
+    return near_names(places.get(query.highway, {}), query.lo, query.hi)
 
 
 class ConditionsService:
@@ -60,10 +60,12 @@ class ConditionsService:
     async def conditions(self, args: ConditionsArgs) -> ConditionsResult:
         """解析參數（QueryError 直接拋出）→ 取快取資料 → 分段事件（記憶）→ 篩選與排序。
 
-        先取靜態資料（名稱與國道範圍需要交流道表）並解析參數，參數有誤時不取即時資料。分段事件以（即時資料、
+        不需要交流道表的參數檢查在取數之前，TDX 取數失敗時參數錯誤仍回 400（FR-015）；名稱與國道範圍需要靜態資料，
+        有誤時不取即時資料。分段事件以（即時資料、
         交流道表、高架範圍）物件身分記憶（research R-7），每次查詢只篩選與排序。data_time 為即時資料時間，
         沒有時為取數時間（Asia/Taipei）。stale 依 is_stale 判定：即時或靜態資料任一沿用舊快取即為過舊，時鐘取
         Datasets.clock。"""
+        check_conditions_args(args)
         static = await self._ds.static()
         query = resolve_conditions(args, static.places)
         live, raw = await self._ds.live(static)

@@ -139,10 +139,9 @@ def test_008_sc_004_agent_conditions_p95_under_1s_on_cache_hit(client: TestClien
     assert p95 < AGENT_P95_LIMIT_MS, f"conditions {name} p95 {p95:.1f} ms ≥ {AGENT_P95_LIMIT_MS} ms"
 
 
-# 名稱（含多條國道、去尾「交流道」後為空而列出全部）與國道＋里程
+# 名稱（含多條國道）與國道＋里程
 AGENT_PLACES_QUERIES = {
     "name": {"name": "系統"},
-    "name-all": {"name": "交流道"},
     "km": {"highway": "1", "km": "50"},
 }
 

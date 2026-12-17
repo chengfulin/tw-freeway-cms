@@ -39,13 +39,13 @@ REQUEST_TIMEOUT_SEC = 10.0
 ENV_ALLOWLIST = ("HOME", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT")
 
 CONDITIONS, PLACES = "/api/agent/v1/conditions", "/api/agent/v1/places"
-# (路徑, 參數, conditions 預期狀態碼；places 尚未定案，不斷言狀態碼)
-REQUESTS: list[tuple[str, list[tuple[str, str]], int | None]] = [
+# (路徑, 參數, 預期狀態碼)
+REQUESTS: list[tuple[str, list[tuple[str, str]], int]] = [
     (CONDITIONS, [("highway", "1"), ("from", "987.25"), ("to", "987.75")], 400),  # KM_OUT_OF_RANGE
     (CONDITIONS, [("highway", "1"), ("at", "汐止"), ("radiusKm", "4.125")], 200),
     (CONDITIONS, [("highway", "1"), ("at", "汐止"), ("radius", "4.375")], 400),  # 拼錯參數名稱
-    (PLACES, [("name", "關西")], None),
-    (PLACES, [("highway", "3"), ("km", "33.125")], None),
+    (PLACES, [("name", "關西")], 200),
+    (PLACES, [("highway", "3"), ("km", "33.125")], 200),
 ]
 MARKERS = ("987.25", "987.75", "4.125", "4.375", "33.125", "汐止", "關西")
 
@@ -146,8 +146,7 @@ def test_us4_6_dockerfile_cmd_output_has_no_query_values(tmp_path: Path) -> None
     output = log_path.read_text(encoding="utf-8", errors="replace")
 
     for (path, _, expected), got in zip(REQUESTS, statuses, strict=True):
-        if expected is not None:
-            assert got == expected, (path, got, output)
+        assert got == expected, (path, got, output)
     assert_no_markers(output)
 
     request_logs = [r for r in json_lines(output) if r.get("event") == "request"]

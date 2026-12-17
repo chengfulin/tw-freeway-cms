@@ -103,8 +103,6 @@ US5_PLACES_QUERIES: tuple[dict[str, str], ...] = (
     {"name": "新竹系統", "highway": "3"},  # US5-6
     {"name": "臺中交流道"},  # 「臺」與結尾「交流道」
     {"name": "系統"},
-    {"name": "交流道"},  # 去尾後為空：列出全部
-    {"name": "交流道", "highway": "5"},
 )
 PLACES_KM_STEP = 10
 
