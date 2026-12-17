@@ -17,6 +17,9 @@
         "medium": 7,
         "info": 2
       }
+    },
+    "plan": {
+      "done": true
     }
   }
 }

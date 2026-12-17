@@ -65,7 +65,7 @@ pre{margin:0;font-size:.82rem;line-height:1.5;font-family:ui-monospace,Menlo,Con
 
 <main>
 <h1>路段路況查詢（008-conditions-api）</h1>
-<p class="meta">clarify · 第 2 輪 ｜ 2026-12-17 ｜ 第 1 輪釐清後使用者要求修改，本輪為分群修訂｜ 一併 review：<code>contracts/openapi.yaml</code>（現在只含 agent 群組）</p>
+<p class="meta">plan · 第 1 輪 ｜ 2026-12-18 ｜ 以 clarify 第 2 輪簡報為底；spec 與 <code>contracts/openapi.yaml</code> 已通過 review，本輪看 <code>plan.md</code>、<code>research.md</code>（R-1～R-21）、<code>data-model.md</code>、<code>quickstart.md</code></p>
 <div class="note">本頁為理解參照；spec.md 為唯一權威，兩者不一致時以 spec 為準。</div>
 
 <h2>看懂它</h2>
@@ -149,7 +149,7 @@ pre{margin:0;font-size:.82rem;line-height:1.5;font-family:ui-monospace,Menlo,Con
 </section>
 
 <section class="panel">
-  <span class="num">分群 · 第 2 輪新增</span>
+  <span class="num">分群</span>
   <h3>網頁與 skill 走各自的路徑，共用同一組服務</h3>
   <div class="pic"><svg viewBox="0 0 860 310" role="img" aria-label="網頁走 web 群組，skill 或 curl 走 agent 群組，兩群共用快取、看板判讀與交流道資料">
     <use href="#person" x="40" y="36" width="70" height="77" color="var(--blue)"/>
@@ -198,6 +198,57 @@ pre{margin:0;font-size:.82rem;line-height:1.5;font-family:ui-monospace,Menlo,Con
     <text x="430" y="336" text-anchor="middle" font-size="14" fill="var(--sub)">取數失敗但有舊資料：仍回 200，stale＝true</text>
   </svg></div>
   <p class="cap">參數<b>一次只回一種錯誤</b>，順序固定；範圍只有一部分超出國道端點時截掉、不報錯。<small>來源：Edge Cases（檢查順序、超出端點）、FR-009、FR-014、FR-015、US4-2、US4-3</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">架構 · plan 新增</span>
+  <h3>分群只發生在 transport 層，其餘沿用既有分層</h3>
+  <div class="pic"><svg viewBox="0 0 860 575" role="img" aria-label="後端分層圖：速率限制、transport 兩群、application、domain、基礎設施，標示新增、修改、不動">
+    <g stroke-width="2.5" font-size="14" fill="var(--ink)">
+      <rect x="20" y="20" width="820" height="56" rx="10" fill="var(--yellow-soft)" stroke="var(--yellow)"/>
+      <text x="36" y="44" font-size="15" font-weight="900">速率限制中介層（改）</text>
+      <text x="36" y="65">規則表：/api/agent/ → shared、/api/ → shared　同一個 limiter，兩群合計計數；日後分開只改 main.py 一處</text>
+      <text x="20" y="100" font-size="13" fill="var(--sub)">transport 層（HTTP 參數、序列化）</text>
+      <rect x="20" y="108" width="250" height="90" rx="10" fill="var(--card)" stroke="var(--grey)"/>
+      <text x="36" y="134" font-size="15" font-weight="900">web 群組　/api/v1</text><text x="36" y="160">routers.py、schemas.py</text><text x="36" y="182" fill="var(--sub)">errors.py（全部不動）</text>
+      <rect x="290" y="108" width="550" height="90" rx="10" fill="var(--coral-soft)" stroke="var(--coral)"/>
+      <text x="306" y="134" font-size="15" font-weight="900">agent 群組　/api/agent/v1　transport/agent/（新）</text><text x="306" y="160">routers.py　params.py　schemas.py　errors.py</text><text x="306" y="182" fill="var(--sub)">params：FR-007 檢查　errors：QueryError → 400　兩群 schema 互不 import</text>
+      <text x="20" y="222" font-size="13" fill="var(--sub)">application 層（取資料、組裝）</text>
+      <rect x="20" y="230" width="250" height="84" rx="10" fill="var(--yellow-soft)" stroke="var(--yellow)"/>
+      <text x="36" y="258" font-size="15" font-weight="900">status_service（改）</text><text x="36" y="284">改用 LiveMessages，輸出不變</text>
+      <rect x="290" y="230" width="270" height="84" rx="10" fill="var(--coral-soft)" stroke="var(--coral)"/>
+      <text x="306" y="258" font-size="15" font-weight="900">conditions／places service（新）</text><text x="306" y="284">資料時間、stale、呼叫 domain</text>
+      <rect x="580" y="230" width="260" height="84" rx="10" fill="var(--coral-soft)" stroke="var(--coral)"/>
+      <text x="596" y="258" font-size="15" font-weight="900">live_messages（新）</text><text x="596" y="284">看板判讀結果的記憶，兩群共用</text>
+      <text x="20" y="338" font-size="13" fill="var(--sub)">domain 層（純函式，只 import domain）</text>
+      <rect x="20" y="346" width="190" height="80" rx="10" fill="var(--coral-soft)" stroke="var(--coral)"/>
+      <text x="36" y="374" font-size="15" font-weight="900">query.py（新）</text><text x="36" y="400">參數規則、檢查順序</text>
+      <rect x="230" y="346" width="190" height="80" rx="10" fill="var(--coral-soft)" stroke="var(--coral)"/>
+      <text x="246" y="374" font-size="15" font-weight="900">conditions.py（新）</text><text x="246" y="400">選取、排序、原文取 5 則</text>
+      <rect x="440" y="346" width="190" height="80" rx="10" fill="var(--yellow-soft)" stroke="var(--yellow)"/>
+      <text x="456" y="374" font-size="15" font-weight="900">events.py（改）</text><text x="456" y="400" font-size="13">event_candidates、merge_contiguous</text>
+      <rect x="650" y="346" width="190" height="80" rx="10" fill="var(--yellow-soft)" stroke="var(--yellow)"/>
+      <text x="666" y="374" font-size="15" font-weight="900">places.py（改）</text><text x="666" y="400" font-size="13">find_places、highway_range</text>
+      <text x="20" y="450" font-size="13" fill="var(--sub)">infrastructure 與外部</text>
+      <rect x="20" y="458" width="330" height="64" rx="10" fill="var(--card)" stroke="var(--grey)"/>
+      <text x="36" y="484" font-size="15" font-weight="900">Datasets（不動）</text><text x="36" y="508">取數與快取：即時 60 秒、靜態 24 小時</text>
+      <rect x="370" y="458" width="250" height="64" rx="10" fill="var(--yellow-soft)" stroke="var(--yellow)"/>
+      <text x="386" y="484" font-size="15" font-weight="900">logging.py（改）</text><text x="386" y="508">停用 uvicorn.access</text>
+      <rect x="640" y="458" width="200" height="64" rx="10" fill="var(--card)" stroke="var(--grey)" stroke-dasharray="6 4"/>
+      <text x="656" y="484" font-size="15" font-weight="900">TDX 資料平臺</text><text x="656" y="508" fill="var(--sub)">外部依賴</text>
+    </g>
+    <g stroke="var(--grey)" stroke-width="5" marker-end="url(#arr)"><path d="M145 76 v26"/><path d="M425 76 v26"/><path d="M145 198 v26"/><path d="M425 198 v26"/><path d="M145 314 v26"/><path d="M425 314 v26"/></g>
+    <g font-size="13" fill="var(--ink)">
+      <rect x="20" y="545" width="16" height="16" rx="3" fill="var(--coral-soft)" stroke="var(--coral)" stroke-width="2"/><text x="42" y="558">新增</text>
+      <rect x="100" y="545" width="16" height="16" rx="3" fill="var(--yellow-soft)" stroke="var(--yellow)" stroke-width="2"/><text x="122" y="558">修改（web 輸出不變）</text>
+      <rect x="290" y="545" width="16" height="16" rx="3" fill="var(--card)" stroke="var(--grey)" stroke-width="2"/><text x="312" y="558">不動　箭頭只畫請求主流向</text>
+    </g>
+  </svg></div>
+  <ul class="cap">
+    <li><b>兩群只在 transport 分開</b>：各自的路由、schema、錯誤碼型別；取數、判讀、合併共用。<small>來源：plan「分層與程式邊界」、R-2、FR-018、FR-020</small></li>
+    <li><b>不另寫判讀</b>：agent 以同一個合併程式處理，只是不依交流道區間合併；web 輸出由既有快照測試把關。<small>來源：R-5、FR-010、SC-005</small></li>
+    <li><b>範圍之外</b>：前端、Dockerfile、compose、設定檔、web 4 個端點與 002 契約都不動。<small>來源：plan「變更影響範圍」</small></li>
+  </ul>
 </section>
 
 <h3>請求與回應對照（取自 contracts/openapi.yaml；路徑已改為 agent 群組）</h3>
@@ -263,24 +314,29 @@ GET /api/agent/v1/conditions?highway=5&amp;from=50&amp;to=60&amp;direction=S   �
 <tr><td><code>events</code> 為空</td><td>只代表看板沒顯示狀況，不代表順暢</td><td>openapi description</td></tr>
 </table></div>
 
-<h2>本輪變更（整個 clarify 階段：第 1～2 輪）</h2>
-<p class="meta">「輪」欄標 <b>第 2 輪新增</b> 者為本輪新增；第 1 輪項目已有內容，若被第 2 輪改動會註明。</p>
+<h2>本輪變更（plan：技術選型與關鍵設計）</h2>
+<p class="meta">clarify 階段（兩輪）已結案，變更內容已併入上方各圖與下方已決事項 DEC-1～DEC-8，不再逐列重述。</p>
+<h3>技術選型</h3>
 <div class="box"><table>
-<tr><th>輪</th><th>小節</th><th>變更前</th><th>變更後</th><th>影響</th></tr>
-<tr><td><b>第 2 輪新增</b></td><td>FR-001、FR-018、FR-020、FR-021、範圍與基準、對基準的影響、SC-005、DEC-8</td><td>新端點放在 <code>/api/v1/conditions</code>；008 契約檔取代 002，與既有四個端點同一組</td><td>API 分兩群：web 群組 <code>/api/v1</code> 不變（契約仍是 002）；agent 群組 <code>/api/agent/v1</code> 有獨立契約與版本；取數、快取、判讀、交流道資料共用；存取控制與限速可依群組分別設定（現不啟用差異）；<code>conditions</code> 路徑改為 <code>/api/agent/v1/conditions</code></td><td>全部 story、SC-005</td></tr>
-<tr><td><b>第 2 輪新增</b></td><td>FR-019、US5、SC-006、DEC-6、後續：skill 改接</td><td>第 1 輪：不加端點，skill 單問交流道里程改查既有 <code>/highways</code></td><td>agent 群組新增 <code>GET /api/agent/v1/places</code>（名稱查里程、里程查前後交流道，含服務區）；skill 只呼叫 agent 群組；新增 US5 與 SC-006</td><td>US5（新）、skill 改接</td></tr>
-<tr><td><b>第 2 輪新增</b></td><td>FR-007、FR-016、US4-5、契約測試與 <code>AGENTS.md</code>／<code>README.md</code> 列</td><td>「不認得的參數一律 400」只適用 <code>conditions</code>；快取共用對象寫「既有端點」</td><td>400 規則適用 agent 群組所有端點、不適用 web 群組；快取與限速改述為兩群共用；契約測試兩群各對照自己的契約；端點表加入 agent 群組</td><td>US3、US4、US5</td></tr>
-<tr><td><b>第 2 輪新增</b></td><td>DEC-7（006 凍結文件）</td><td><code>specs/006-requirement-refinement/evidence/…-report.md</code> 含正式站網址</td><td>例外修改凍結文件：網址換成佔位文字並在原處註記（開源與不寫死位置是 006 凍結後才決定）；git 歷史仍查得到舊網址，已知並接受</td><td>無 story；僅文件</td></tr>
-<tr><td>1</td><td>DEC-2、後續：skill 改接、Assumptions、SA-1</td><td><code>SKILL.md</code> 直接寫入正式服務網址</td><td>兩個專案都開源：skill 不寫死也不放預設網址，由使用者指定（對話或專案指示優先，其次環境變數 <code>TW_FREEWAY_CMS_API_URL</code>；都沒有就請使用者提供並指引自行部署）；規模假設改為「各使用者自行部署；維護者的服務目前只有本人少量使用」</td><td>skill 改接（不在本 feature 實作）</td></tr>
-<tr><td>1</td><td>FR-009、Edge Cases、US2-7、US3-5、DEC-5</td><td>只有「中心點加半徑」超出端點才截；起迄超出的處理未寫</td><td>起迄與中心點加半徑一律截到端點，<code>query.km</code> 回報實際範圍；起迄皆超出或中心點超出才回 <code>KM_OUT_OF_RANGE</code>，<code>details</code> 加 <code>km</code></td><td>US1、US2、US3</td></tr>
-<tr><td>1</td><td>FR-003、US2-8、US3-11</td><td>純數字（可帶 K）為里程，其餘為名稱</td><td>里程格式明定（含 <code>33K+500</code>）；以數字或正負號開頭但格式不合，回 <code>INVALID_ARGUMENT</code>，不當成名稱</td><td>US2、US3</td></tr>
-<tr><td>1</td><td>FR-002、FR-015、US3-10</td><td>參數組合錯誤的 <code>details.fields</code> 未定義</td><td>明定各種組合列哪些欄位；<code>radiusKm</code> 須為有限正數</td><td>US3</td></tr>
-<tr><td>1</td><td>FR-010、FR-008、FR-011、FR-013、US1-10</td><td>「相接」未定義；<code>near</code>、方向、訊息排序與無方向看板的列入規則未寫</td><td>端點相同才併，有間隔就分開；各排序與列入規則明定（沿用現行 skill）</td><td>US1、US2</td></tr>
-<tr><td>1</td><td>FR-017、US4-6、對基準的影響</td><td>只限制應用程式日誌</td><td>含網頁伺服器存取日誌；容器啟動方式須改（現行會印出含查詢參數與來源 IP 的網址）；雲端平台自身日誌不在此限</td><td>US4</td></tr>
-<tr><td>1</td><td>SC-001、SC-002</td><td>刻意差異為「單點截端點」；95% 回應 ≤1,200 字</td><td>只比範圍內的查詢；門檻改 ≤1,500 字（以不含多餘空白的 JSON 計）</td><td>全部 story</td></tr>
-<tr><td>1（已被第 2 輪取代）</td><td>DEC-6</td><td>skill 的 <code>places</code> 去處未定</td><td>第 1 輪曾決定改查既有 <code>/highways</code>；第 2 輪改為新增 agent 群組 <code>places</code>（見上方第 2 輪列）</td><td>skill 改接</td></tr>
+<tr><th>項目</th><th>選擇</th><th>偏離 tech-standards</th></tr>
+<tr><td>語言與框架</td><td>Python 3.12、FastAPI、uvicorn、httpx、pydantic v2、pydantic-settings（皆沿用）</td><td>無（Python API 建議 FastAPI，一致）</td></tr>
+<tr><td>測試與檢查</td><td>pytest（unit、contract、integration、differential）、ruff；契約驗證沿用 dev 群組既有套件</td><td>無</td></tr>
+<tr><td>部署</td><td>GCP Cloud Run 單一服務、單一映像、<code>--max-instances 1</code>（DEC-1）</td><td>無</td></tr>
+<tr><td>新增依賴</td><td>執行期與 dev 皆不新增；理由記為「沿用既有專案」</td><td>—</td></tr>
 </table></div>
-<p class="meta">openapi 已同步：第 1 輪補了截端點、里程格式、<code>missingEnd</code> 範例、順序說明、<code>fields</code>／<code>km</code> 定義；第 2 輪改為只含 agent 群組（<code>servers</code> 為 <code>/api/agent/v1</code>），新增 <code>/places</code> 與 <code>PlacesResponse</code>。第 1 輪審查（sdd-spec-clarifier）：0 CRITICAL、0 HIGH、7 MEDIUM 已處理、2 INFO；第 2 輪未提供審查結果。</p>
+<h3>關鍵設計</h3>
+<div class="box"><table>
+<tr><th>設計</th><th>做法</th><th>出處</th></tr>
+<tr><td>分群</td><td>新子套件 <code>transport/agent/</code>；兩群 schema 互不 import；共用的 404／405／429／500 handler 產生的格式同時符合兩份契約</td><td>R-2、R-20</td></tr>
+<tr><td>參數接收</td><td>agent 參數一律宣告 <code>str | None</code>，檢查讀原始 query（FastAPI 偵測不到重複與多餘參數）；因此不會進 web 用的全域驗證錯誤 handler</td><td>R-3</td></tr>
+<tr><td>檢查順序</td><td>通用（FR-007）→ 組合與里程格式 → 國道 → 方向 → 名稱 → 範圍；spec 的五步相對順序保留，FR-007、FR-003 的檢查由 plan 補排</td><td>R-4</td></tr>
+<tr><td>合併規則共用</td><td>抽出 <code>event_candidates</code>；<code>merge_contiguous</code> ＝ 既有合併程式傳入空的交流道表</td><td>R-5</td></tr>
+<tr><td>限流與存取控制</td><td>限流改規則表（前綴 → limiter），兩群指向同一個；存取控制接縫是各群組自己的 <code>APIRouter</code>；不新增環境變數</td><td>R-8</td></tr>
+<tr><td>日誌</td><td><code>configure_logging</code> 停用 <code>uvicorn.access</code>，涵蓋所有啟動方式；以 Dockerfile <code>CMD</code> 起真實行程驗證</td><td>R-9、R-10</td></tr>
+<tr><td>過舊判定</td><td>後端以注入的時鐘判斷，資料時間超過 10 分鐘或沿用舊資料即 <code>stale</code></td><td>R-14</td></tr>
+<tr><td>與現行 skill 比對</td><td>差分測試需 repo 外的 skill 腳本與歷史資料，缺檔即 skip；平時由提交的期望檔把關，缺檔即失敗</td><td>R-11、R-12</td></tr>
+</table></div>
+<p class="meta">憲章對照：§CP-1～§CP-6、§GV 的 MUST 皆通過，Complexity Tracking 為空。變更影響範圍：後端 API、事件合併（抽函式）、速率限制、日誌設定；<code>frontend/</code> 與 web 群組不動。</p>
 
 <h2>工程師要決定的事</h2>
 
@@ -299,22 +355,34 @@ GET /api/agent/v1/conditions?highway=5&amp;from=50&amp;to=60&amp;direction=S   �
 
 <h3>驗收條件盤點</h3>
 <div class="box"><table>
-<tr><th>Story／來源</th><th>驗收條件</th><th>標記</th><th>小節</th></tr>
-<tr><td>US1</td><td>US1-1～US1-10（範圍、對調、方向、看板訊息、空結果、排序、原文上限、相接才併）</td><td class="ok">可驗證</td><td>User Story 1</td></tr>
-<tr><td>US2</td><td>US2-1～US2-8（名稱、方向推定、半徑、「臺」同「台」、截到端點、里程寫法）</td><td class="ok">可驗證</td><td>User Story 2</td></tr>
-<tr><td>US3</td><td>US3-1～US3-11（各錯誤碼、details 欄位、檢查順序、參數組合與不合法值）</td><td class="ok">可驗證</td><td>User Story 3</td></tr>
-<tr><td>US4</td><td>US4-1～US4-6（過舊、沿用舊資料、503、來源標示、與 web 群組共用快取、含存取日誌的輸出不見參數）</td><td class="ok">可驗證</td><td>User Story 4</td></tr>
-<tr><td>US5（第 2 輪新增）</td><td>US5-1～US5-5（名稱查詢、含服務區、里程前後交流道、無符合為空、參數缺漏）</td><td class="ok">可驗證</td><td>User Story 5</td></tr>
-<tr><td>SC</td><td>SC-001、SC-002、SC-004、SC-005（改為 web 群組契約與快照不變）、SC-006（places 與現行 skill 差異為 0，第 2 輪新增）；SC-003（以 details 代回原查詢後回 200；兩項例外檢查 message 內容）</td><td class="ok">可驗證</td><td>Success Criteria</td></tr>
+<tr><th>Story／來源</th><th>驗收條件</th><th>標記</th><th>plan 的驗證方式</th></tr>
+<tr><td>US1</td><td>US1-1～US1-10（範圍、對調、方向、看板訊息、空結果、排序、原文上限、相接才併）</td><td class="ok">可驗證</td><td><code>test_conditions</code>、整合測試</td></tr>
+<tr><td>US2</td><td>US2-1～US2-8（名稱、方向推定、半徑、「臺」同「台」、截到端點、里程寫法）</td><td class="ok">可驗證</td><td><code>test_query</code>、整合測試</td></tr>
+<tr><td>US3</td><td>US3-1～US3-11（各錯誤碼、details 欄位、檢查順序、參數組合與不合法值）</td><td class="ok">可驗證</td><td>整合測試、契約的 400 範例</td></tr>
+<tr><td>US4</td><td>US4-1～US4-6（過舊、沿用舊資料、503、來源標示、兩群合計限流、日誌不見參數）</td><td class="ok">可驗證</td><td>整合測試；US4-6 以真實行程</td></tr>
+<tr><td>US5</td><td>US5-1～US5-5（名稱查詢、含服務區、里程前後交流道、無符合為空、參數缺漏）</td><td class="ok">可驗證</td><td>整合測試、places 差分</td></tr>
+<tr><td>SC-003～SC-005</td><td>錯誤 details 代回後 200（兩項例外檢查 message）；查詢 p95 &lt; 1 秒；web 契約與快照不變</td><td class="ok">可驗證</td><td>整合、<code>test_perf</code>、快照與前端測試</td></tr>
+<tr><td>SC-001、SC-002、SC-006</td><td>與現行 skill 差異為 0、回應字數、places 差異為 0（對 HIST 全部快照）</td><td class="ok">可驗證，需本機資料</td><td>完整版需 repo 外的 skill 與歷史資料，缺則 skip；平時只跑提交的期望檔</td></tr>
 </table></div>
 
 <h3>tech-standards 缺漏或變更</h3>
-<p>無。spec 不指定技術選型；憲章 §API-5（輸入驗證）、§API-6（統一錯誤格式）由 FR-007、FR-015 滿足；§API-9 CORS 不適用（呼叫端非瀏覽器，且列為不在範圍）。</p>
+<p>無缺漏，plan 無偏離。§API-5（認證）兩群皆免登入，接縫留在各群組的 <code>APIRouter</code>；§API-6 沿用 <code>{code, message, details}</code>；§API-9 CORS 不開放（呼叫端非瀏覽器）。</p>
 
 <h3>CRITICAL／HIGH 衝突與影響</h3>
 <p>無。spec 為 Standard 風險分級（免登入；里程與來源 IP 見 DEC-3）；FR-017 與憲章 §CP-2、§TR-4（日誌不記機密）方向一致。規模假設：各使用者自行部署；維護者的服務目前只有本人少量使用（SA-2）。</p>
 
 <h3>本輪判斷點</h3>
-<p>無待決事項；DEC-1～DEC-8 皆已決定（DEC-2、DEC-6 同日被後續決定取代，DEC-7、DEC-8 為第 2 輪新增）。</p>
+<p>DEC-1～DEC-8 皆已決。plan 另提出 1 個問題，<b>使用者已選 A（2026-12-18）</b>：</p>
+<div class="box"><table>
+<tr><th>問題</th><th>方案</th><th>影響</th><th>對應小節</th></tr>
+<tr><td><b>1. 里程 <code>33K+500</code> 的 <code>+</code> 在網址中會被解成空白</b>：未編碼的 <code>?from=33K+500</code> 到服務端是 <code>33K 500</code>，依 FR-003 回 <code>INVALID_ARGUMENT</code>。</td><td><b>A（建議）</b>：spec 不改；契約 <code>from</code> 說明補「<code>+</code> 須寫成 <code>%2B</code>，或用 <code>curl --get --data-urlencode</code>」，錯誤訊息附同一提示；skill 一律 <code>--data-urlencode</code>。<br>B：也接受 <code>33K 500</code>（公里、空白、公尺）。</td><td>A：只改契約一句描述，spec 與驗收不變。B：改 FR-003、US2-8、契約，多一種里程寫法。裁決前實作依 A 規劃。</td><td>plan「需使用者裁決」、research R-16、spec FR-003、US2-8</td></tr>
+</table></div>
+<p class="meta">其餘 plan 取捨（共用合併程式、規則表限流、停用 uvicorn.access、不讀 <code>X-Fixture-Scenario</code>）皆在 spec 已決範圍內，列為已決，不另問。</p>
+<h3>次要疑點（不附方案）</h3>
+<div class="box"><table>
+<tr><th>疑點</th><th>出處</th></tr>
+<tr><td>spec 寫「起迄皆超出」才報錯；plan 實作為「與國道範圍沒有交集」。現況（四條國道起點皆 0K、不收負數）兩者等價，字面不同。</td><td>spec Edge Cases、US3-5；R-15</td></tr>
+<tr><td>plan 的契約測試要以 008 契約驗證 404，但 openapi 未為 agent 路徑宣告 404／405／500 回應，只能對 <code>Error</code> schema 驗證。</td><td>contracts/openapi.yaml；R-13、R-20</td></tr>
+</table></div>
 
 </main>

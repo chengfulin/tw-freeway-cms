@@ -31,7 +31,7 @@ paths:
         - in: query
           name: from
           required: false
-          description: 起點。里程寫成 33、33.5、33.5K 或 33K+500；其餘為交流道、服務區等名稱。以數字或正負號開頭但不合里程格式的回 400
+          description: 起點。里程寫成 33、33.5、33.5K 或 33K+500；其餘為交流道、服務區等名稱。以數字或正負號開頭但不合里程格式的回 400。網址中的 + 須寫成 %2B（或用 curl --get --data-urlencode），否則會被當成空白
           schema: { type: string, minLength: 1, maxLength: 20 }
           examples:
             km: { value: '33' }
