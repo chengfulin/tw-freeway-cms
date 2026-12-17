@@ -149,7 +149,7 @@ paths:
       summary: 交流道、服務區與里程互查
       description: |
         條件擇一：`name`（可加 `highway`），列出名稱包含該文字的地點，含服務區與轉接道；
-        或 `highway`＋`km`，依里程列出前一個（小於或等於 km）與後一個交流道，不含服務區與轉接道。
+        或 `highway`＋`km`，依里程列出前一個（小於或等於 km）與後一個交流道，不含服務區、休息站、轉接道等非交流道地點。
         查路況時不必先查這裡，/conditions 可直接使用名稱。
       parameters:
         - in: query
@@ -197,6 +197,16 @@ paths:
                     code: HIGHWAY_REQUIRED
                     message: 以里程查詢時必須指定國道。
                     details: { candidates: {} }
+                invalidCombination:
+                  value:
+                    code: INVALID_ARGUMENT
+                    message: 請以 name 或 highway＋km 擇一查詢。
+                    details: { fields: [name, km] }
+                kmOutOfRange:
+                  value:
+                    code: KM_OUT_OF_RANGE
+                    message: 國道 5 號的里程範圍是 0–54.3K。
+                    details: { km: 60, range: [0, 54.3] }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/UpstreamUnavailable' }
 components:
@@ -249,7 +259,7 @@ components:
         text: { type: string }
         boardKm:
           type: array
-          description: 顯示這則訊息的看板里程，不是事情發生的位置
+          description: 顯示這則訊息的看板里程，不是事情發生的位置；placeKm 為 null 時只列範圍內的看板
           minItems: 1
           items: { type: number }
         placeKm: { type: [number, 'null'], description: 文字所指地點的里程；null＝文字沒有可定位的地點 }
@@ -281,8 +291,8 @@ components:
           type: object
           required: [time, stale, source]
           properties:
-            time: { type: string, format: date-time, description: 資料時間（+08:00） }
-            stale: { type: boolean, description: 資料超過 10 分鐘，或本次取數失敗而沿用舊資料 }
+            time: { type: string, format: date-time, description: 資料時間（+08:00）；來源沒有提供時為取數時間 }
+            stale: { type: boolean, description: 資料超過 10 分鐘、本次取數失敗而沿用舊資料，或來源沒有提供資料時間 }
             source: { type: string, const: 交通部運輸資料流通服務平臺（TDX）, description: 授權條款要求標示的資料來源 }
         events:
           type: array

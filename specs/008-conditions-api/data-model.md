@@ -112,20 +112,20 @@ domain 例外：`code`（`INVALID_ARGUMENT`、`HIGHWAY_REQUIRED`、`PLACE_NOT_FO
 | `category` | `Category` | `category` | |
 | `direction` | `Direction \| None` | `direction` | 看板方向 |
 | `text` | `str` | `text` | 正規化後原文 |
-| `board_km` | `tuple[float, ...]` | `boardKm` | 同（類別、看板方向、原文）的看板里程，不重複，依查詢方向排序 |
+| `board_km` | `tuple[float, ...]` | `boardKm` | 同（類別、看板方向、原文）且通過訊息篩選的看板里程，不重複，依查詢方向排序 |
 | `place_km` | `float \| None` | `placeKm` | 判讀國道＝本國道且里程判得出時取較小端；否則 `None` |
 | `about_road` | `str \| None` | `aboutRoad` | 判讀國道為 `None` 時取 `Where.road_label`（如「台61」「其他道路」）；否則 `None` |
 
 ### `SnapshotConditions`（記憶單位）
 
-`segment_events(msgs, places) -> SnapshotConditions`：一個即時快照的全部分段事件（未篩選）與非事件訊息的候選（`BoardMessage` 中類別屬五類、`is_event_candidate` 為否、非別條國道者）。依訊息 tuple 身分記憶。
+`segment_events(msgs, places) -> SnapshotConditions`：一個即時快照的全部分段事件（未篩選）與非事件訊息的候選（`BoardMessage` 中類別屬五類、`is_event_candidate` 為否、非別條國道者）。依來源物件身分記憶。
 
 ### `select_conditions(snapshot, places, query) -> (list[SegmentEvent], list[RoadMessage])`
 
 | 項目 | 規則 | FR |
 |---|---|---|
 | 事件篩選 | `highway` 相同；方向為 `None` 或在 `query.directions`；`[min, max]` 與 `[lo, hi]` 有交集（端點含入） | FR-009 |
-| 訊息篩選 | 看板國道相同；看板方向為 `None` 或在 `query.directions`；`place_km` 有值時以判讀里程範圍、否則以看板里程判斷交集 | FR-013 |
+| 訊息篩選 | 看板國道相同；看板方向為 `None` 或在 `query.directions`；`place_km` 有值時以判讀里程範圍、否則以看板里程判斷交集；逐則篩選後才併為一筆 | FR-013 |
 | 排序 | 類別序（事故、障礙、壅塞、施工、天候），再依里程：`directions` 只有遞減方向時由大到小，其餘由小到大；事件用 `km_from`，訊息用第一個 `boardKm`；同鍵維持產生順序 | FR-012、FR-013 |
 
 ## 6. 應用層結果
@@ -135,8 +135,8 @@ domain 例外：`code`（`INVALID_ARGUMENT`、`HIGHWAY_REQUIRED`、`PLACE_NOT_FO
 | 欄位 | 對應契約 | 規則 |
 |---|---|---|
 | `query: ResolvedQuery`＋`near` | `query.highway`、`directions`、`km`、`near` | `near` 為 `near_places(lo, hi)` |
-| `data_time: datetime` | `data.time` | 即時資料時間，無則取數時間；Asia/Taipei |
-| `stale: bool` | `data.stale` | 沿用舊快取，或距 `clock.now()` 超過 600 秒（FR-014） |
+| `data_time: datetime` | `data.time` | 即時資料時間，無則取數時間（此時 `stale` 為 `true`）；Asia/Taipei |
+| `stale: bool` | `data.stale` | 沿用舊快取、即時資料沒有資料時間，或距 `clock.now()` 超過 600 秒（FR-014） |
 | `events`、`messages` | `events`、`messages` | §5 |
 
 `data.source` 為契約常數「交通部運輸資料流通服務平臺（TDX）」，由 `transport/agent/schemas.py` 填入。
@@ -155,7 +155,7 @@ domain 例外：`code`（`INVALID_ARGUMENT`、`HIGHWAY_REQUIRED`、`PLACE_NOT_FO
 | 項目 | web 群組 | agent 群組 |
 |---|---|---|
 | 取數與快取 | `Datasets` | 同 |
-| 看板判讀（`make_message`） | `LiveMessages` 記憶 | 同一份記憶 |
+| 看板判讀（`make_message`） | `StatusService` 呼叫並記憶 | 同一函式；`ConditionsService` 自行記憶 |
 | 事件候選 | `event_candidates` | 同 |
 | 合併 | `merge_candidates(cands, menu_stops)`：範圍相接或同交流道區間 | `merge_contiguous`＝`merge_candidates(cands, {})`：只有範圍相接 |
 | 事件 id、摘要、`segments`、`sources` | 有 | 無 |

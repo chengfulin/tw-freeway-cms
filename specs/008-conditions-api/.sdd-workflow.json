@@ -23,6 +23,16 @@
     },
     "tasks": {
       "done": true
+    },
+    "analyze": {
+      "done": true,
+      "findings": {
+        "critical": 0,
+        "high": 2,
+        "medium": 14,
+        "low": 7
+      },
+      "remediated": 22
     }
   }
 }

@@ -72,6 +72,7 @@
 | §API-4 責任分離 | transport（HTTP 參數、序列化）／application（取數組裝、過舊判定）／domain（規則）；見下方 |
 | §API-5 認證 | 兩群都免登入（FR-021）；接縫在各群組的 `APIRouter` |
 | §API-6 統一錯誤 | 沿用 `{code, message, details}`；agent 群組多 4 個錯誤碼，只出現在 agent 群組 |
+| §API-8 分頁 | 不適用：回應以查詢範圍界定，不設範圍上限（spec Clarifications、SC-002） |
 | §API-9 CORS | 不開放（spec 不在範圍；呼叫端非瀏覽器） |
 | §TR-4 日誌 | 每請求一行 JSON（不含 query）不變；關閉含網址的 uvicorn 存取日誌 |
 | §TR-7 ISP | `test_query.py`、`test_conditions.py` 檔頭附分割表（特徵／blocks／base） |
@@ -83,7 +84,7 @@
 
 ```text
 受影響模組：後端 API（新增 agent 群組）、看板事件合併（抽出共用函式，行為不變）、速率限制（規則表）、日誌設定
-變更分層：Transport（新增 agent 子套件；rate_limit 改規則表）／Application（新增 2 個 service、抽出判讀記憶）／
+變更分層：Transport（新增 agent 子套件；rate_limit 改規則表）／Application（新增 2 個 service；既有檔案不動）／
          Domain（新增 query、conditions；events、places 加共用函式）／Infrastructure（logging 關閉 uvicorn.access）
 不受影響：frontend/ 全部、web 群組 4 個端點與 transport/routers.py、transport/schemas.py、transport/errors.py、
          specs/002 契約、frontend/tests/fixtures/api-snapshots/、fixtures/、Dockerfile、compose.yaml、config.py、.env.example
@@ -94,7 +95,7 @@
 | 層 | 新增／修改 | 職責 | 不做 |
 |---|---|---|---|
 | transport/agent | `routers.py`、`params.py`、`schemas.py`、`errors.py` | 路由與 OpenAPI 參數宣告；FR-007（不認得、重複、空值、長度）；domain／application 結果 → 契約 JSON；`QueryError` → 400 | 不判讀、不解析里程或名稱 |
-| application | `live_messages.py`（新，抽自 `status_service.py`）、`conditions_service.py`、`places_service.py` | 取快取資料、共用判讀記憶、算資料時間與 `stale`、呼叫 domain | 不碰 HTTP 物件 |
+| application | `conditions_service.py`、`places_service.py`（皆新；`status_service.py` 不動） | 取快取資料、記憶分段事件、算資料時間與 `stale`、呼叫 domain | 不碰 HTTP 物件 |
 | domain | `query.py`（新）、`conditions.py`（新）、`events.py`（抽 `event_candidates`、加 `merge_contiguous`）、`places.py`（加 `highway_range`、`find_places`、`places_around`） | 純函式：參數規則與檢查順序、選取、合併、排序 | 只 import `domain/`（AGENTS.md） |
 | infrastructure | `logging.py` | 關閉 `uvicorn.access` | — |
 | 組裝 | `main.py` | 建立 service、掛 agent router（在 SPA router 前）、速率限制規則表、安裝 agent 錯誤 handler | — |
@@ -102,7 +103,7 @@
 兩群的邊界（FR-018、FR-020）：
 
 - **各自定義**：路由（`transport/routers.py` 的 `api` 與 `transport/agent/routers.py` 的 `agent_api`）、回應 schema（`transport/schemas.py` 與 `transport/agent/schemas.py`，互不 import 對方的類別）、錯誤碼型別（web 的 `ErrorCode` 不變；agent 另有 `AgentErrorCode`）、契約檔與契約測試、service 容器（web 的 `Services` 不變；agent 另有 `AgentServices`，放在 `app.state.agent_services`）。
-- **共用**：`Datasets`（取數與快取）、`LiveMessages`（看板訊息判讀結果的記憶）、`domain/` 的分類、位置判讀、層別推定、事件候選與合併、交流道主資料、`near_places`、`menu_stops`；`ApiError`／`UpstreamUnavailable`／404／405／500／429 的共用 handler 與中介層（產生的 `{code, message, details}` 同時符合兩份契約的 `Error`，由兩個契約測試分別驗證；research R-2）。
+- **共用**：`Datasets`（取數與快取）、`domain/` 的看板判讀（`make_message`）、分類、位置判讀、層別推定、事件候選與合併、交流道主資料、`near_places`、`menu_stops`；`ApiError`／`UpstreamUnavailable`／404／405／500／429 的共用 handler 與中介層（產生的 `{code, message, details}` 同時符合兩份契約的 `Error`，由兩個契約測試分別驗證；research R-2）。
 
 ## 關鍵設計
 
@@ -137,8 +138,8 @@ spec 的順序「參數組合 → 國道 → 方向 → 名稱 → 里程範圍�
 
 ### 4. 判讀結果共用（FR-016、FR-020、SC-004）
 
-- 新增 `application/live_messages.py`：`LiveMessages.get(scenario)` 回傳（靜態資料、即時資料、快取結果、`make_message` 後的訊息 tuple），以來源物件身分記憶（沿用 `Memo`）。`StatusService` 改用它取得訊息，再自己記憶 `build_status` 的結果（輸出不變）。
-- `ConditionsService` 用同一份訊息，記憶「整份快照的分段事件與候選訊息」；每次查詢只做範圍、方向篩選與排序。
+- `ConditionsService` 取 `Datasets` 的快取資料，自己呼叫 `make_message` 與 `segment_events`，以來源物件身分記憶「整份快照的分段事件與候選訊息」（沿用 `Memo`）；每次查詢只做範圍、方向篩選與排序。
+- 判讀程式與 web 同一份，記憶各自一份。實測整份快照約 1,005 則、判讀約 11 毫秒，每次即時資料更新最多多算一次；web 的 `StatusService` 因此不用改（使用者裁決，research R-7）。
 
 ### 5. 存取控制與限流接縫（FR-016、FR-021）
 
@@ -157,6 +158,7 @@ spec 的順序「參數組合 → 國道 → 方向 → 名稱 → 里程範圍�
 | 測試（`tests/differential/test_agent_vs_skill.py`） | 需要 | 缺少時 |
 |---|---|---|
 | `test_hist_conditions_match_skill`（SC-001） | `TW_FREEWAY_CMS_SKILL_PATH`（skill 的 `scripts/` 目錄，commit `6ad45f6`）＋ `backend/.tdx-history/static-2026-12-14.json`、`cmslive-2026-12-14.jsonl` | skip |
+| `test_hist_names_match_skill`（SC-001 名稱換算） | skill 路徑＋歷史資料 | skip |
 | `test_hist_response_size`（SC-002） | 歷史資料 | skip |
 | `test_hist_places_match_skill`（SC-006） | skill 路徑＋歷史資料 | skip |
 | `test_fixture_matches_committed_skill_expected` | 提交的 `skill_expected.json`（由 `gen_skill_expected.py` 以 prototype-v7 跑 skill 產生） | **缺檔即失敗** |
@@ -193,7 +195,7 @@ spec 的順序「參數組合 → 國道 → 方向 → 名稱 → 里程範圍�
 | FR-013 | `domain/conditions.py` `RoadMessage` | `test_conditions` US1-6；SC-001 |
 | FR-014 | `application/conditions_service.py` 資料時間與 `stale` | 整合 US4-1、US4-2、US4-4 |
 | FR-015 | `QueryError`＋`transport/agent/errors.py` | 整合 US3 全部、契約 400 範例 |
-| FR-016 | 共用 `Datasets`／`LiveMessages`；限流規則表指向同一 limiter；`no-store` | 整合 US4-3、US4-5 |
+| FR-016 | 共用 `Datasets`；限流規則表指向同一 limiter；`no-store` | 整合 US4-3、US4-5 |
 | FR-017 | 停用 `uvicorn.access`；無座標參數 | `test_no_query_in_logs`（US4-6）、契約座標斷言 |
 | FR-018 | 兩個 router、兩份契約、兩個契約測試 | 契約測試、SC-005 |
 | FR-019 | `/places`；`domain/places.py` `find_places`、`places_around`；`domain/query.py` `resolve_places_query` | 整合 US5、SC-006 |
@@ -229,15 +231,13 @@ specs/008-conditions-api/
 ```text
 backend/
 ├── app/
-│   ├── main.py                              # 改：建立 LiveMessages、ConditionsService、PlacesService；掛 agent_api；限流規則表；安裝 agent 錯誤 handler
+│   ├── main.py                              # 改：建立 ConditionsService、PlacesService；掛 agent_api；限流規則表；安裝 agent 錯誤 handler
 │   ├── domain/
 │   │   ├── query.py                         # 新：QueryError、parse_km、match_place、resolve_conditions、resolve_places_query
 │   │   ├── conditions.py                    # 新：SegmentEvent、RoadMessage、segment_events、select_conditions
 │   │   ├── events.py                        # 改：抽出 event_candidates；新增 merge_contiguous（web 行為不變）
 │   │   └── places.py                        # 改：新增 highway_range、find_places、places_around
 │   ├── application/
-│   │   ├── live_messages.py                 # 新：判讀結果記憶（抽自 status_service.interpret_live）
-│   │   ├── status_service.py                # 改：改用 LiveMessages（輸出不變）
 │   │   ├── conditions_service.py            # 新：資料時間、stale、呼叫 domain
 │   │   └── places_service.py                # 新
 │   ├── transport/
@@ -245,6 +245,7 @@ backend/
 │   │   └── rate_limit.py                    # 改：前綴規則表
 │   └── infrastructure/logging.py            # 改：停用 uvicorn.access
 └── tests/
+    ├── agent_places.py                                        # 新：測試用地點表（驗收情境引用的里程；不改 fixtures/）
     ├── unit/test_query.py、test_conditions.py                 # 新（檔頭附 ISP 分割表）
     ├── unit/test_events.py、test_places.py                    # 改：加 event_candidates、merge_contiguous、互查函式
     ├── integration/test_agent_api.py                          # 新：US1～US5、SC-003

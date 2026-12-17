@@ -72,11 +72,11 @@
 - **Rationale**：等同 skill：skill 先依 `(lo, hi)` 穩定排序，再依範圍長度遞減穩定排序；範圍長度相同時起點小者在前，起點與長度都相同時依訊息出現順序。明確寫成排序鍵，不依賴 `MergedGroup.members` 的內部順序。
 - **Alternatives considered**：沿用 `MergedGroup.text`（範圍最長的單一原文）：只有一則，無法滿足「去重後最多 5 則」。
 
-## R-7 判讀結果的記憶與共用
+## R-7 判讀結果的記憶
 
-- **Decision**：新增 `application/live_messages.py` 的 `LiveMessages`：以（即時資料物件、交流道表、高架範圍）身分記憶 `make_message` 後的訊息 tuple（逐情境一份，沿用 `Memo`）。`StatusService` 改用它，再以訊息 tuple 身分記憶 `build_status` 結果；`ConditionsService` 以同一 tuple 記憶 `segment_events` 的結果（分段事件＋非事件訊息的候選）。每次查詢只篩選與排序。
-- **Rationale**：FR-020 要求看板判讀共用同一份；判讀是最耗時的步驟，兩群各算一次在每次即時資料更新時會重複。記憶後的查詢是線性篩選，SC-004（1 秒）餘裕很大。
-- **Alternatives considered**：`ConditionsService` 自己呼叫 `make_message`：每 60 秒多一次全量判讀，且兩邊的記憶鍵容易不一致。把記憶放進 `Datasets`：`Datasets` 負責取數與解析，不該依賴 domain 的判讀。
+- **Decision**：`ConditionsService` 以（即時資料物件、交流道表、高架範圍）身分記憶 `segment_events` 的結果（分段事件＋非事件訊息的候選），沿用 `Memo`；判讀呼叫既有的 `make_message`。每次查詢只篩選與排序。web 的 `StatusService` 不改。
+- **Rationale**：FR-020 要求判讀程式共用，不要求計算結果共用。實測每則約 11 微秒，一份快照約 1,005 則，合計約 11 毫秒，每 60 秒最多多算一次；不值得為此改動 web 的程式（SC-005）。
+- **Alternatives considered**：新增 `LiveMessages` 讓兩群共用記憶：要改 `StatusService`，使用者於 2026-12-18 analyze review 否決。每次查詢都重新判讀：沒有必要，`Memo` 已有現成做法。
 
 ## R-8 存取控制與限流的群組接縫（FR-021）
 
@@ -104,7 +104,7 @@
 - **Decision**：`tests/integration/test_no_query_in_logs.py`：
   1. 讀根目錄 `Dockerfile` 最後一個 `CMD` 的 JSON 陣列，取得「正式的啟動方式」（目前為 `sh -c "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080}"`）。
   2. 在 `backend/` 以該指令啟動子行程，環境：`APP_ENV=test`、`TDX_MODE=fixture`、`PORT=<空閒埠>`、`STATIC_DIR` 指向暫存目錄；stdout、stderr 導到暫存檔。輪詢 `/api/v1/health` 直到 200（逾時即失敗）。
-  3. 送出含特徵值的請求：`conditions` 的 `from=987.25&to=987.75`（400 `KM_OUT_OF_RANGE`）、`at=汐止&radiusKm=4.125`（200）、拼錯參數（400）、`places?name=關西`（200）、`places?highway=3&km=33.125`（200）。
+  3. 送出含特徵值的請求：`conditions` 的 `highway=1&from=987.25&to=987.75`（400 `KM_OUT_OF_RANGE`）、`highway=1&at=汐止&radiusKm=4.125`（200）、拼錯參數（400）、`places?name=關西`（200）、`places?highway=3&km=33.125`（200）。
   4. 送 SIGTERM、等待結束後讀取輸出。斷言：每個特徵值的原文與 URL 編碼形式（`%E6%B1%90%E6%AD%A2` 等）都不出現；且有 `"path": "/api/agent/v1/conditions"` 的 JSON request log 行。
 - **Rationale**：US4-6 要「以正式的啟動方式執行並檢視全部輸出」。從 Dockerfile 讀指令，日後改 `CMD` 會自動被測到；用 fixture 模式避免需要 TDX 金鑰（`APP_ENV=production` 會拒絕 fixture）。存取日誌的行為與 `APP_ENV` 無關。特徵值用不常見的小數，避免與 fixture 資料或時間戳碰撞。
 - **Alternatives considered**：在測試內以 `TestClient` 擷取 logging：不經過 uvicorn，測不到存取日誌。建置 Docker 映像再跑：慢且需要 Docker，非所有環境都有。
@@ -117,6 +117,7 @@
   - **相同輸入**：靜態資料以後端 adapter 解析一次（`parse_cms_static`、`load_places`、`elevated_ranges`），再轉成 skill 的 `static` 形狀（`boards` 為 `[road, elevated, dir, km]`、`places`、`elevated_ranges`）。每個快照以 `parse_cms_live` 取得 `LiveRecord`，雙方對同一批（看板、原文、Type）各自呼叫自己的 `make_message`。不經 skill 的 `parse_live`：skill 的 `board_of` 會用看板代碼補出靜態表沒有的看板，而後端一直略過這類看板（BASE 行為）；比對的是判讀、選取與合併，不是取數。
   - **SC-001 查詢集合**：四條國道，各自從 `ceil(min)` 起每 20 公里一段（最後一段截到 `max`），每段查雙向與兩個單向，共約 3×45 次查詢／快照。後端側呼叫 `domain.conditions.select_conditions` 與 agent schema 的 body 產生函式；skill 側呼叫 `select(msgs, table, road, directions, lo, hi)`。欄位改名（`road`→`highway`、`km_from`→`kmFrom`、`board_km`→`boardKm`、`place_km`→`placeKm`、`about_road`→`aboutRoad`，skill 省略的 `placeKm`／`aboutRoad` 補 `null`）後以**有順序的清單**比對 `events` 與 `messages`，差異必須為 0。為控制時間，每個快照的分段事件只算一次（後端本就記憶；skill 側以快照為單位記憶 `build_events` 的結果，`build_events` 是純函式）。
   - **SC-002**：同一查詢集合只取雙向，量測 `json.dumps(body, ensure_ascii=False, separators=(",", ":"))` 的字元數；斷言 p95 ≤ 1,500、最大 ≤ 3,000，並於輸出印出各國道的 p95 與最大值。只需歷史資料，不需 skill。
+  - **SC-001 名稱換算**：四條國道的每個地點名稱，各以「省略國道」與「指定國道」查單點；後端 `resolve_conditions`、skill `resolve_query`，比對國道與中心里程，或同為需指定國道且候選相同。
   - **SC-006**：以歷史資料的交流道表，對四條國道全部名稱各查一次 `name`（後端 `find_places`，skill `cmd_places`），對每條國道 `ceil(min)`～`floor(max)` 每一整數公里查一次 `highway`＋`km`。skill 的 `cmd_places` 會讀自己的 `data/static.json`，測試以 monkeypatch 替換該模組的 `load_static`，改回傳歷史資料轉換的 `static`。名稱查詢以排序後的（國道、名稱、里程）集合比對；里程查詢比對前後兩個交流道。
   - **比對層級**：在 application＋schema 層比對（與路由共用同一個 body 產生函式），不經 HTTP。HTTP 參數解析由整合、契約測試覆蓋。
 - **Rationale**：SC-001 與 SC-006 的目的是證明「改接後回答不變」；固定同一份輸入，差異只可能來自判讀、選取、合併、排序。不經 HTTP 讓 720 個快照 × 約 135 次查詢能在數分鐘內跑完。
@@ -127,7 +128,7 @@
 - **Decision**：
   - **提交的 skill 期望檔**：`tests/differential/gen_skill_expected.py`（需 `TW_FREEWAY_CMS_SKILL_PATH`）以 `fixtures/prototype-v7` 經 `FakeTdxTransport` 產生的 TDX 資料跑 skill 的 `select` 與 `cmd_places`，寫成 `skill_expected.json` 並提交（查詢集合同 R-11，另加 US1～US5 涉及的查詢）。`test_fixture_matches_committed_skill_expected` 永遠執行，期望檔缺檔即失敗（比照 `legacy_expected.json`）。設了 skill 路徑時，`test_live_fixture_matches_skill` 另外即時比對，確認期望檔沒有過期。
   - **單元測試**：`test_query.py`（里程格式、名稱比對、國道推定、組合、方向、截斷、檢查順序）、`test_conditions.py`（選取、端點含入、方向 `null`、`placeKm` 與看板位置、排序、原文 5 則與順序、看板數、相接與間隔）、`test_events.py`（`event_candidates` 與原 comprehension 相同、`merge_contiguous` 與區間合併在 US1-1 資料上的差異）、`test_places.py`（`find_places`、`places_around`、`highway_range`）。檔頭附 ISP 分割表（§TR-7）。
-  - **整合測試** `test_agent_api.py`：以 prototype-v7 靜態資料加上測試內組的即時資料（US1-1 的國 5 兩段施工、US1-6 的入口封閉等），經 `TestClient` 跑 US1～US5 每一條驗收情境與 SC-003。
+  - **整合測試** `test_agent_api.py`：以 prototype-v7 靜態資料、`tests/agent_places.py` 的測試用地點表（涵蓋驗收情境的名稱與里程，含服務區與轉接道），加上測試內組的即時資料（US1-1 的國 5 兩段施工、US1-6 的入口封閉等），經 `TestClient` 跑 US1～US5 每一條驗收情境與 SC-003。
   - **契約測試**：兩群各自的端點、參數、回應 schema。
   - **web 群組**：`test_api_snapshots`、`test_events`、`test_legacy_diff`、前端測試不變（SC-005）。
 - **Rationale**：歷史資料與 skill 都在 repo 外，不能作為常態把關；以 repo 內的 fixture 產生期望檔，是專案既有的差分測試做法。
@@ -144,7 +145,7 @@
 
 ## R-14 資料時間與過舊判定（FR-014）
 
-- **Decision**：`data.time` 為即時資料的資料時間（沒有時用取數時間，同 web 的 `dataTime`），以 `+08:00` 輸出；`stale = 快取結果為沿用舊資料（即時或靜態）或 (clock.now() − data.time) > 600 秒`。時鐘取自注入的 `Datasets.clock`。`STALE_AFTER_SEC = 600` 放在 `application/conditions_service.py`。
+- **Decision**：`data.time` 為即時資料的資料時間（沒有時用取數時間，同 web 的 `dataTime`），以 `+08:00` 輸出；`stale = 快取結果為沿用舊資料（即時或靜態）、即時資料沒有資料時間，或 (clock.now() − data.time) > 600 秒`（沿用舊資料不設年限，DEC-11）。時鐘取自注入的 `Datasets.clock`。`STALE_AFTER_SEC = 600` 放在 `application/conditions_service.py`。
 - **Rationale**：web 回傳 `staleFromCache`，10 分鐘過舊由前端判斷；agent 群組由後端判斷（spec 背景第 3 點）。測試可用 `FakeClock` 固定時間（US4-1）。
 - **Alternatives considered**：以 `datetime.now()`：測試無法固定，違反 AGENTS.md「目前時間從注入的 Clock 取得」。
 

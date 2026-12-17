@@ -65,7 +65,7 @@ pre{margin:0;font-size:.82rem;line-height:1.5;font-family:ui-monospace,Menlo,Con
 
 <main>
 <h1>路段路況查詢（008-conditions-api）</h1>
-<p class="meta">plan · 第 1 輪 ｜ 2026-12-18 ｜ 以 clarify 第 2 輪簡報為底；spec 與 <code>contracts/openapi.yaml</code> 已通過 review，本輪看 <code>plan.md</code>、<code>research.md</code>（R-1～R-21）、<code>data-model.md</code>、<code>quickstart.md</code></p>
+<p class="meta">analyze · 第 1 輪 ｜ 2026-12-18 ｜ 以 plan 第 1 輪簡報為底；spec、plan、<code>contracts/openapi.yaml</code> 皆已通過 review，本輪為 <code>tasks.md</code> 與 spec／plan 交叉分析的發現（使用者已於 2026-12-18 同意，修正皆已套用）</p>
 <div class="note">本頁為理解參照；spec.md 為唯一權威，兩者不一致時以 spec 為準。</div>
 
 <h2>看懂它</h2>
@@ -249,6 +249,7 @@ pre{margin:0;font-size:.82rem;line-height:1.5;font-family:ui-monospace,Menlo,Con
     <li><b>不另寫判讀</b>：agent 以同一個合併程式處理，只是不依交流道區間合併；web 輸出由既有快照測試把關。<small>來源：R-5、FR-010、SC-005</small></li>
     <li><b>範圍之外</b>：前端、Dockerfile、compose、設定檔、web 4 個端點與 002 契約都不動。<small>來源：plan「變更影響範圍」</small></li>
   </ul>
+  <div class="note">架構圖維持現行 plan。<b>判斷點 P2 若採 A</b>：圖中 <code>live_messages</code>（新）移除，<code>status_service</code> 不動（維持「不動」色），agent 的 service 自行記憶判讀結果。</div>
 </section>
 
 <h3>請求與回應對照（取自 contracts/openapi.yaml；路徑已改為 agent 群組）</h3>
@@ -314,29 +315,26 @@ GET /api/agent/v1/conditions?highway=5&amp;from=50&amp;to=60&amp;direction=S   �
 <tr><td><code>events</code> 為空</td><td>只代表看板沒顯示狀況，不代表順暢</td><td>openapi description</td></tr>
 </table></div>
 
-<h2>本輪變更（plan：技術選型與關鍵設計）</h2>
-<p class="meta">clarify 階段（兩輪）已結案，變更內容已併入上方各圖與下方已決事項 DEC-1～DEC-8，不再逐列重述。</p>
-<h3>技術選型</h3>
+<h2>本輪變更（analyze 發現表）</h2>
+<p class="meta">兩份分析合計：CRITICAL 0、HIGH 2、MEDIUM 14（重複合併後 12）、LOW／INFO 7；憲章 MUST 無衝突；FR 21/21、SC 6/6、驗收情境皆有任務。以下全列 HIGH，其餘以 F 編號彙整。I3（兩項低成本的重複驗證）保留不處理。</p>
 <div class="box"><table>
-<tr><th>項目</th><th>選擇</th><th>偏離 tech-standards</th></tr>
-<tr><td>語言與框架</td><td>Python 3.12、FastAPI、uvicorn、httpx、pydantic v2、pydantic-settings（皆沿用）</td><td>無（Python API 建議 FastAPI，一致）</td></tr>
-<tr><td>測試與檢查</td><td>pytest（unit、contract、integration、differential）、ruff；契約驗證沿用 dev 群組既有套件</td><td>無</td></tr>
-<tr><td>部署</td><td>GCP Cloud Run 單一服務、單一映像、<code>--max-instances 1</code>（DEC-1）</td><td>無</td></tr>
-<tr><td>新增依賴</td><td>執行期與 dev 皆不新增；理由記為「沿用既有專案」</td><td>—</td></tr>
+<tr><th>編號（來源）</th><th>嚴重度</th><th>問題</th><th>處置</th></tr>
+<tr><td>P1（clarifier H1）</td><td class="no">HIGH</td><td>FR-020 要求兩群格式各自定義，但 plan 讓 404／405／429／503／500 走共用 handler，外框 <code>{code, message, details}</code> 實為共用</td><td>判斷點 P1</td></tr>
+<tr><td>F1（analyze A1）</td><td class="no">HIGH</td><td>任務要求以測試 fixture 驗證 spec 數字，但 fixture 無服務區、轉接道，數值也不同（台中 178 vs spec 178.6）</td><td>測試輔助內建一小份靜態資料（含驗收情境的地點與里程）；不改 <code>fixtures/</code></td></tr>
+<tr><td>P2（M4）、P3（I1）</td><td>MEDIUM、INFO</td><td>LiveMessages 是否必要；與現行 skill 的兩個行為差異</td><td>判斷點 P2、P3</td></tr>
+<tr><td>F2（A4）</td><td>MEDIUM 以下</td><td>測試輔助缺 TDX 呼叫計數、指定失敗、覆寫資料</td><td>補上這三項</td></tr>
+<tr><td>F3（A3）</td><td>MEDIUM 以下</td><td>T056、T063 寫 <code>data.source</code>，契約是頂層 <code>source</code></td><td>改為頂層 <code>source</code></td></tr>
+<tr><td>F4（A2）</td><td>MEDIUM 以下</td><td>日誌測試用「汐止」，國 1 與國 3 都有候選，會回 400</td><td>請求補 <code>highway</code>（與 skill 相同，規則不改）</td></tr>
+<tr><td>F5（A5）</td><td>MEDIUM 以下</td><td>FR-013 未寫 <code>boardKm</code> 的列法</td><td>明寫：只列查詢範圍內的看板；訊息文字能定位時，列顯示該文字的全部看板（同 skill）</td></tr>
+<tr><td>F6（M1）</td><td>MEDIUM</td><td>SC-001 比對基準不明；名稱解析無比對</td><td>SC-001 明寫「同一份看板資料下的判讀、選取、合併」；加名稱解析比對（每條國道每個地點，skill 與新端點的國道與里程）</td></tr>
+<tr><td>F7（M3）</td><td>MEDIUM</td><td>US3-10 缺優先順序；US3-11 未註明其餘參數合法；SC-003 缺 fields 類錯誤判準</td><td><code>radiusKm</code> 與 <code>from</code>／<code>to</code> 併用先報 <code>radiusKm</code>；US3-11 註明；SC-003：照 message 補上或移除 fields 所列參數後回 200</td></tr>
+<tr><td>F8（M2）</td><td>MEDIUM</td><td>FR-021 的驗證方式不明</td><td>限流由規則表測試驗證；存取控制註明為結構要求、由審查確認，不另寫測試用權限</td></tr>
+<tr><td>F9</td><td>—</td><td>FR-019、US5-3 排除項目不全</td><td>寫全：服務區、休息站、轉接道等非交流道地點（同網頁交流道選單規則）</td></tr>
+<tr><td>F10</td><td>—</td><td>US5 缺情境；openapi <code>/places</code> 缺錯誤範例</td><td>加 US5 情境（name＋highway 只列該國道；km 超出回 <code>KM_OUT_OF_RANGE</code>）；openapi 補 <code>INVALID_ARGUMENT</code>、<code>KM_OUT_OF_RANGE</code> 範例</td></tr>
+<tr><td>F11</td><td>—</td><td>agent 的 400 是否帶 <code>no-store</code> 未定</td><td>agent 群組 200 與 400 都帶 <code>no-store</code>；其餘錯誤沿用共用 handler</td></tr>
+<tr><td>F12（A6～A9、M5、I2）</td><td>MEDIUM 以下</td><td>任務文字不夠精確</td><td>補函式簽章、測試名含情境編號、網址檢查只看新增行、期望檔加入名稱查詢、plan 補 §API-8 一列</td></tr>
 </table></div>
-<h3>關鍵設計</h3>
-<div class="box"><table>
-<tr><th>設計</th><th>做法</th><th>出處</th></tr>
-<tr><td>分群</td><td>新子套件 <code>transport/agent/</code>；兩群 schema 互不 import；共用的 404／405／429／500 handler 產生的格式同時符合兩份契約</td><td>R-2、R-20</td></tr>
-<tr><td>參數接收</td><td>agent 參數一律宣告 <code>str | None</code>，檢查讀原始 query（FastAPI 偵測不到重複與多餘參數）；因此不會進 web 用的全域驗證錯誤 handler</td><td>R-3</td></tr>
-<tr><td>檢查順序</td><td>通用（FR-007）→ 組合與里程格式 → 國道 → 方向 → 名稱 → 範圍；spec 的五步相對順序保留，FR-007、FR-003 的檢查由 plan 補排</td><td>R-4</td></tr>
-<tr><td>合併規則共用</td><td>抽出 <code>event_candidates</code>；<code>merge_contiguous</code> ＝ 既有合併程式傳入空的交流道表</td><td>R-5</td></tr>
-<tr><td>限流與存取控制</td><td>限流改規則表（前綴 → limiter），兩群指向同一個；存取控制接縫是各群組自己的 <code>APIRouter</code>；不新增環境變數</td><td>R-8</td></tr>
-<tr><td>日誌</td><td><code>configure_logging</code> 停用 <code>uvicorn.access</code>，涵蓋所有啟動方式；以 Dockerfile <code>CMD</code> 起真實行程驗證</td><td>R-9、R-10</td></tr>
-<tr><td>過舊判定</td><td>後端以注入的時鐘判斷，資料時間超過 10 分鐘或沿用舊資料即 <code>stale</code></td><td>R-14</td></tr>
-<tr><td>與現行 skill 比對</td><td>差分測試需 repo 外的 skill 腳本與歷史資料，缺檔即 skip；平時由提交的期望檔把關，缺檔即失敗</td><td>R-11、R-12</td></tr>
-</table></div>
-<p class="meta">憲章對照：§CP-1～§CP-6、§GV 的 MUST 皆通過，Complexity Tracking 為空。變更影響範圍：後端 API、事件合併（抽函式）、速率限制、日誌設定；<code>frontend/</code> 與 web 群組不動。</p>
+<p class="meta">F9～F11 在附件未標 ID 與嚴重度。plan 階段（技術選型沿用既有套件、不新增依賴、無偏離 tech-standards；分群只在 transport 層）已結案，此處不再展開。</p>
 
 <h2>工程師要決定的事</h2>
 
@@ -351,6 +349,7 @@ GET /api/agent/v1/conditions?highway=5&amp;from=50&amp;to=60&amp;direction=S   �
 <tr><td>6</td><td>agent 群組新增 <code>places</code> 端點（<b>第 2 輪取代</b>原決定「改查既有 <code>/highways</code>」，因 <code>/highways</code> 屬 web 群組）</td></tr>
 <tr><td>7</td><td>例外修改凍結的 006 驗證報告：正式站網址換成佔位文字並註記；git 歷史仍查得到舊網址，已知並接受（<b>第 2 輪新增</b>）</td></tr>
 <tr><td>8</td><td>API 分兩群：web <code>/api/v1</code>（不變）、agent <code>/api/agent/v1</code>（獨立契約與版本），服務層共用；否決 <code>/api/v1/agent/*</code> 與兩群都改名（<b>第 2 輪新增</b>）</td></tr>
+<tr><td>9</td><td>（plan 階段）里程 <code>33K+500</code> 的 <code>+</code> 在網址中會被解成空白：spec 不改，只提醒呼叫端編碼（<code>%2B</code>），契約補提示、skill 一律 <code>--data-urlencode</code></td></tr>
 </table></div>
 
 <h3>驗收條件盤點</h3>
@@ -358,26 +357,34 @@ GET /api/agent/v1/conditions?highway=5&amp;from=50&amp;to=60&amp;direction=S   �
 <tr><th>Story／來源</th><th>驗收條件</th><th>標記</th><th>plan 的驗證方式</th></tr>
 <tr><td>US1</td><td>US1-1～US1-10（範圍、對調、方向、看板訊息、空結果、排序、原文上限、相接才併）</td><td class="ok">可驗證</td><td><code>test_conditions</code>、整合測試</td></tr>
 <tr><td>US2</td><td>US2-1～US2-8（名稱、方向推定、半徑、「臺」同「台」、截到端點、里程寫法）</td><td class="ok">可驗證</td><td><code>test_query</code>、整合測試</td></tr>
-<tr><td>US3</td><td>US3-1～US3-11（各錯誤碼、details 欄位、檢查順序、參數組合與不合法值）</td><td class="ok">可驗證</td><td>整合測試、契約的 400 範例</td></tr>
-<tr><td>US4</td><td>US4-1～US4-6（過舊、沿用舊資料、503、來源標示、兩群合計限流、日誌不見參數）</td><td class="ok">可驗證</td><td>整合測試；US4-6 以真實行程</td></tr>
-<tr><td>US5</td><td>US5-1～US5-5（名稱查詢、含服務區、里程前後交流道、無符合為空、參數缺漏）</td><td class="ok">可驗證</td><td>整合測試、places 差分</td></tr>
-<tr><td>SC-003～SC-005</td><td>錯誤 details 代回後 200（兩項例外檢查 message）；查詢 p95 &lt; 1 秒；web 契約與快照不變</td><td class="ok">可驗證</td><td>整合、<code>test_perf</code>、快照與前端測試</td></tr>
-<tr><td>SC-001、SC-002、SC-006</td><td>與現行 skill 差異為 0、回應字數、places 差異為 0（對 HIST 全部快照）</td><td class="ok">可驗證，需本機資料</td><td>完整版需 repo 外的 skill 與歷史資料，缺則 skip；平時只跑提交的期望檔</td></tr>
+<tr><td>US3</td><td>US3-1～US3-9、US3-11（各錯誤碼、details 欄位、檢查順序、不合法值）</td><td class="ok">可驗證（US3-11 待 F7 註明其餘參數合法）</td><td>整合測試、契約的 400 範例</td></tr>
+<tr><td>US3-10</td><td><code>radiusKm</code> 與 <code>from</code>／<code>to</code> 併用時先報哪個錯</td><td class="no">缺（F7 補優先順序）</td><td>補後以整合測試驗證</td></tr>
+<tr><td>US4</td><td>US4-1～US4-6（過舊、沿用舊資料、503、來源標示、兩群合計限流、日誌不見參數）</td><td class="ok">可驗證（存取控制為結構要求，F8 註明由審查確認）</td><td>整合測試；US4-6 以真實行程</td></tr>
+<tr><td>US5</td><td>US5-1～US5-5（名稱查詢、含服務區、里程前後交流道、無符合為空、參數缺漏）</td><td class="no">部分缺：name＋highway、km 超出（F10）；排除項目未寫全（F9）</td><td>整合測試、places 差分</td></tr>
+<tr><td>SC-003～SC-005</td><td>錯誤 details 代回後 200（兩項例外檢查 message）；查詢 p95 &lt; 1 秒；web 契約與快照不變</td><td class="ok">可驗證（SC-003 的 fields 類判準由 F7 補）</td><td>整合、<code>test_perf</code>、快照與前端測試</td></tr>
+<tr><td>SC-001、SC-002、SC-006</td><td>與現行 skill 差異為 0、回應字數、places 差異為 0（對 HIST 全部快照）</td><td class="ok">可驗證，需本機資料（SC-001 比對基準由 F6 寫明）</td><td>完整版需 repo 外的 skill 與歷史資料，缺則 skip；平時只跑提交的期望檔</td></tr>
 </table></div>
 
 <h3>tech-standards 缺漏或變更</h3>
 <p>無缺漏，plan 無偏離。§API-5（認證）兩群皆免登入，接縫留在各群組的 <code>APIRouter</code>；§API-6 沿用 <code>{code, message, details}</code>；§API-9 CORS 不開放（呼叫端非瀏覽器）。</p>
 
 <h3>CRITICAL／HIGH 衝突與影響</h3>
-<p>無。spec 為 Standard 風險分級（免登入；里程與來源 IP 見 DEC-3）；FR-017 與憲章 §CP-2、§TR-4（日誌不記機密）方向一致。規模假設：各使用者自行部署；維護者的服務目前只有本人少量使用（SA-2）。</p>
-
-<h3>本輪判斷點</h3>
-<p>DEC-1～DEC-8 皆已決。plan 另提出 1 個問題，<b>使用者已選 A（2026-12-18）</b>：</p>
 <div class="box"><table>
-<tr><th>問題</th><th>方案</th><th>影響</th><th>對應小節</th></tr>
-<tr><td><b>1. 里程 <code>33K+500</code> 的 <code>+</code> 在網址中會被解成空白</b>：未編碼的 <code>?from=33K+500</code> 到服務端是 <code>33K 500</code>，依 FR-003 回 <code>INVALID_ARGUMENT</code>。</td><td><b>A（建議）</b>：spec 不改；契約 <code>from</code> 說明補「<code>+</code> 須寫成 <code>%2B</code>，或用 <code>curl --get --data-urlencode</code>」，錯誤訊息附同一提示；skill 一律 <code>--data-urlencode</code>。<br>B：也接受 <code>33K 500</code>（公里、空白、公尺）。</td><td>A：只改契約一句描述，spec 與驗收不變。B：改 FR-003、US2-8、契約，多一種里程寫法。裁決前實作依 A 規劃。</td><td>plan「需使用者裁決」、research R-16、spec FR-003、US2-8</td></tr>
+<tr><th>編號</th><th>憲章條款</th><th>衝突內容</th><th>受影響 story</th></tr>
+<tr><td>P1（HIGH）</td><td>無憲章 MUST 衝突；為 spec 內部（FR-020）與 plan 不一致</td><td>FR-020「任一群不得以另一群的格式為基礎」vs plan 的共用錯誤外框</td><td>US3、US4（404／405／429／503／500 的回應）</td></tr>
+<tr><td>F1（HIGH）</td><td>無；為 tasks 與測試資料不符</td><td>fixture 缺服務區、轉接道，數值與 spec 不同，任務的驗證無法通過</td><td>US1、US2、US5（凡引用 spec 數字的情境）</td></tr>
 </table></div>
-<p class="meta">其餘 plan 取捨（共用合併程式、規則表限流、停用 uvicorn.access、不讀 <code>X-Fixture-Scenario</code>）皆在 spec 已決範圍內，列為已決，不另問。</p>
+<p class="meta">憲章 §CP-1～§CP-6、§GV 的 MUST 無衝突。規模假設：各使用者自行部署（SA-2）。</p>
+
+<h3>本輪判斷點（P1～P3；F1～F12 為一併同意的修正）</h3>
+<p><b>使用者決定（2026-12-18）：P1、P2、P3 皆選 A，並同意 F1～F12。</b>決策記於 spec DEC-9～DEC-11。</p>
+<p>DEC-1～DEC-9 已決，不再列。以下三題答案會改變交付物；與 spec、plan、openapi 的衝突已寫在影響欄。</p>
+<div class="box"><table>
+<tr><th>問題</th><th>方案</th><th>影響與衝突</th><th>對應小節</th></tr>
+<tr><td><b>P1（HIGH）兩群的錯誤外框 <code>{code, message, details}</code> 是否共用？</b>現況 plan 已讓 404／405／429／503／500 走共用 handler，輸出目前完全相同。</td><td><b>A（建議）</b>：外框共用，spec FR-020 明寫為例外；各群的錯誤碼與 details 仍各自定義，改外框時兩群須分開或同步升版。<br>B：agent 另寫一套錯誤處理，程式依路徑分流。</td><td>A：須改 spec FR-020（現文字與 plan 衝突）；plan R-2、R-20 不變；openapi 不變。B：spec 不改，但與 plan R-2、R-20 衝突（R-2 已否決「全域 handler 依路徑分流」，SC-005 風險增加），要改 <code>main.py</code> 與共用 handler。</td><td>spec FR-020、plan 分層與程式邊界、R-2、R-20</td></tr>
+<tr><td><b>P2（MEDIUM）是否保留 plan 新增的 <code>LiveMessages</code>？</b>它把看板判讀結果的記憶抽成共用層，需改 Web 的 <code>StatusService</code>。實測每則約 11 微秒、一份快照約 1,005 則，合計約 11 毫秒，每 60 秒最多多算一次。</td><td><b>A（建議）</b>：移除；agent 的 service 自行記憶結果，判讀仍用同一個 <code>make_message</code>；Web 的 application 層零改動。<br>B：保留。</td><td>A：改 plan 4（判讀結果共用）、R-7，少 1 個檔案，SC-005 風險降低；與 FR-020「看板判讀…共用同一份」字面有出入（判讀程式共用、記憶各一份），建議 FR-020 補「判讀程式共用」。openapi 不變。B：維持現行 plan。</td><td>plan 4、R-7、spec FR-016、FR-020、SC-004、SC-005</td></tr>
+<tr><td><b>P3（INFO）與現行 skill 的兩個行為差異如何處置？</b>(a) 舊資料年限：skill 超過 30 分鐘不沿用並回錯誤，既有後端無年限，回舊資料並標示。(b) TDX 沒給資料時間：skill 判為過舊，plan 用取數時間，可能顯示未過舊。</td><td><b>A（建議）</b>：(a) 沿用後端行為，記為刻意差異（<code>stale</code> 為 true，<code>data.time</code> 說明多舊）；(b) 對齊 skill，<code>time</code> 用取數時間、<code>stale</code> 為 true。<br>B：兩項皆維持 plan 現況（不記差異、(b) 用取數時間判斷）。</td><td>A(a)：與 FR-014 一致，只需在 spec 記為與 skill 的刻意差異；SC-001 僅比對同資料，不受影響。A(b)：與 FR-014 字面、openapi <code>stale</code> 說明、plan R-14 衝突（目前只有「超過 10 分鐘或沿用舊資料」），須補 FR-014 一句並改 openapi description；且 <code>time</code> 為取數時間卻 <code>stale</code> 為 true，語意要寫清楚。</td><td>spec FR-014、US4、plan R-14、openapi <code>data.stale</code></td></tr>
+</table></div>
 <h3>次要疑點（不附方案）</h3>
 <div class="box"><table>
 <tr><th>疑點</th><th>出處</th></tr>
