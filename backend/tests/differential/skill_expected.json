@@ -1,0 +1,4573 @@
+{
+ "_comment": "008 research R-12：以 prototype-v7 跑 tw-freeway-cms skill（chengfulin/skills 6ad45f6）的 resolve_query＋select 產生；重產見 gen_skill_expected.py。",
+ "conditions": [
+  {
+   "args": {
+    "highway": "1",
+    "from": "0",
+    "to": "20"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     0.0,
+     20.0
+    ],
+    "near": [
+     "基隆端",
+     "內湖"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "0",
+    "to": "20",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     0.0,
+     20.0
+    ],
+    "near": [
+     "基隆端",
+     "內湖"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "0",
+    "to": "20",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     0.0,
+     20.0
+    ],
+    "near": [
+     "基隆端",
+     "內湖"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "20",
+    "to": "40"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     20.0,
+     40.0
+    ],
+    "near": [
+     "內湖",
+     "林口"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "S",
+     "level": "elevated",
+     "kmFrom": 30.5,
+     "kmTo": 30.5,
+     "near": [
+      "五股"
+     ],
+     "boards": 1,
+     "texts": [
+      "汐五高架南向30.5K事故 佔用外側車道"
+     ]
+    },
+    {
+     "category": "obstacle",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 35.2,
+     "kmTo": 35.2,
+     "near": [
+      "五股"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向35.2K 散落物 注意"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 23.0,
+     "kmTo": 27.0,
+     "near": [
+      "圓山",
+      "三重"
+     ],
+     "boards": 2,
+     "texts": [
+      "國1南向23-27K壅塞 車速20以下",
+      "南向24-27K車多"
+     ]
+    },
+    {
+     "category": "work",
+     "direction": "S",
+     "level": "elevated",
+     "kmFrom": 38.0,
+     "kmTo": 40.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "五楊高架南向38-40K 內側車道施工封閉"
+     ]
+    },
+    {
+     "category": "weather",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 39.0,
+     "kmTo": 41.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向39-41K 強風 減速慢行"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "20",
+    "to": "40",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     20.0,
+     40.0
+    ],
+    "near": [
+     "內湖",
+     "林口"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "20",
+    "to": "40",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     20.0,
+     40.0
+    ],
+    "near": [
+     "內湖",
+     "林口"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "S",
+     "level": "elevated",
+     "kmFrom": 30.5,
+     "kmTo": 30.5,
+     "near": [
+      "五股"
+     ],
+     "boards": 1,
+     "texts": [
+      "汐五高架南向30.5K事故 佔用外側車道"
+     ]
+    },
+    {
+     "category": "obstacle",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 35.2,
+     "kmTo": 35.2,
+     "near": [
+      "五股"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向35.2K 散落物 注意"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 23.0,
+     "kmTo": 27.0,
+     "near": [
+      "圓山",
+      "三重"
+     ],
+     "boards": 2,
+     "texts": [
+      "國1南向23-27K壅塞 車速20以下",
+      "南向24-27K車多"
+     ]
+    },
+    {
+     "category": "work",
+     "direction": "S",
+     "level": "elevated",
+     "kmFrom": 38.0,
+     "kmTo": 40.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "五楊高架南向38-40K 內側車道施工封閉"
+     ]
+    },
+    {
+     "category": "weather",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 39.0,
+     "kmTo": 41.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向39-41K 強風 減速慢行"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "40",
+    "to": "60"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     40.0,
+     60.0
+    ],
+    "near": [
+     "林口",
+     "中壢"
+    ]
+   },
+   "events": [
+    {
+     "category": "work",
+     "direction": "S",
+     "level": "elevated",
+     "kmFrom": 38.0,
+     "kmTo": 40.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "五楊高架南向38-40K 內側車道施工封閉"
+     ]
+    },
+    {
+     "category": "weather",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 39.0,
+     "kmTo": 41.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向39-41K 強風 減速慢行"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "text": "林口出口 車多",
+     "boardKm": [
+      40.2
+     ],
+     "placeKm": 41.6,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "40",
+    "to": "60",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     40.0,
+     60.0
+    ],
+    "near": [
+     "林口",
+     "中壢"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "40",
+    "to": "60",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     40.0,
+     60.0
+    ],
+    "near": [
+     "林口",
+     "中壢"
+    ]
+   },
+   "events": [
+    {
+     "category": "work",
+     "direction": "S",
+     "level": "elevated",
+     "kmFrom": 38.0,
+     "kmTo": 40.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "五楊高架南向38-40K 內側車道施工封閉"
+     ]
+    },
+    {
+     "category": "weather",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 39.0,
+     "kmTo": 41.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向39-41K 強風 減速慢行"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "text": "林口出口 車多",
+     "boardKm": [
+      40.2
+     ],
+     "placeKm": 41.6,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "60",
+    "to": "80"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     60.0,
+     80.0
+    ],
+    "near": [
+     "中壢",
+     "湖口"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "60",
+    "to": "80",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     60.0,
+     80.0
+    ],
+    "near": [
+     "中壢",
+     "湖口"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "60",
+    "to": "80",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     60.0,
+     80.0
+    ],
+    "near": [
+     "中壢",
+     "湖口"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "80",
+    "to": "100"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     80.0,
+     100.0
+    ],
+    "near": [
+     "湖口",
+     "新竹系統"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "N",
+     "level": null,
+     "kmFrom": 96.0,
+     "kmTo": 96.0,
+     "near": [
+      "新竹"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1北向96K事故 佔用內側車道"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 99.0,
+     "kmTo": 102.0,
+     "near": [
+      "新竹系統"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向99-102K 車多壅塞"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "N",
+     "level": null,
+     "kmFrom": 106.0,
+     "kmTo": 100.0,
+     "near": [
+      "頭份",
+      "新竹系統"
+     ],
+     "boards": 3,
+     "texts": [
+      "國1北向106-100K壅塞 車速30以下",
+      "國1北向104-100K壅塞",
+      "北向103-100K 車多壅塞"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "congestion",
+     "direction": "N",
+     "text": "新竹出口車多 請提早變換車道",
+     "boardKm": [
+      101.3
+     ],
+     "placeKm": 95.6,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "80",
+    "to": "100",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     80.0,
+     100.0
+    ],
+    "near": [
+     "湖口",
+     "新竹系統"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "N",
+     "level": null,
+     "kmFrom": 96.0,
+     "kmTo": 96.0,
+     "near": [
+      "新竹"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1北向96K事故 佔用內側車道"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "N",
+     "level": null,
+     "kmFrom": 106.0,
+     "kmTo": 100.0,
+     "near": [
+      "頭份",
+      "新竹系統"
+     ],
+     "boards": 3,
+     "texts": [
+      "國1北向106-100K壅塞 車速30以下",
+      "國1北向104-100K壅塞",
+      "北向103-100K 車多壅塞"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "congestion",
+     "direction": "N",
+     "text": "新竹出口車多 請提早變換車道",
+     "boardKm": [
+      101.3
+     ],
+     "placeKm": 95.6,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "80",
+    "to": "100",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     80.0,
+     100.0
+    ],
+    "near": [
+     "湖口",
+     "新竹系統"
+    ]
+   },
+   "events": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 99.0,
+     "kmTo": 102.0,
+     "near": [
+      "新竹系統"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向99-102K 車多壅塞"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "100",
+    "to": "120"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     100.0,
+     120.0
+    ],
+    "near": [
+     "新竹系統",
+     "頭份"
+    ]
+   },
+   "events": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 99.0,
+     "kmTo": 102.0,
+     "near": [
+      "新竹系統"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向99-102K 車多壅塞"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "N",
+     "level": null,
+     "kmFrom": 106.0,
+     "kmTo": 100.0,
+     "near": [
+      "頭份",
+      "新竹系統"
+     ],
+     "boards": 3,
+     "texts": [
+      "國1北向106-100K壅塞 車速30以下",
+      "國1北向104-100K壅塞",
+      "北向103-100K 車多壅塞"
+     ]
+    },
+    {
+     "category": "work",
+     "direction": "N",
+     "level": null,
+     "kmFrom": 108.0,
+     "kmTo": 107.0,
+     "near": [
+      "頭份"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1北向108-107K 外側車道施工封閉"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "weather",
+     "direction": "N",
+     "text": "天雨路滑 減速慢行",
+     "boardKm": [
+      105.0
+     ],
+     "placeKm": null,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "100",
+    "to": "120",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     100.0,
+     120.0
+    ],
+    "near": [
+     "新竹系統",
+     "頭份"
+    ]
+   },
+   "events": [
+    {
+     "category": "congestion",
+     "direction": "N",
+     "level": null,
+     "kmFrom": 106.0,
+     "kmTo": 100.0,
+     "near": [
+      "頭份",
+      "新竹系統"
+     ],
+     "boards": 3,
+     "texts": [
+      "國1北向106-100K壅塞 車速30以下",
+      "國1北向104-100K壅塞",
+      "北向103-100K 車多壅塞"
+     ]
+    },
+    {
+     "category": "work",
+     "direction": "N",
+     "level": null,
+     "kmFrom": 108.0,
+     "kmTo": 107.0,
+     "near": [
+      "頭份"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1北向108-107K 外側車道施工封閉"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "weather",
+     "direction": "N",
+     "text": "天雨路滑 減速慢行",
+     "boardKm": [
+      105.0
+     ],
+     "placeKm": null,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "100",
+    "to": "120",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     100.0,
+     120.0
+    ],
+    "near": [
+     "新竹系統",
+     "頭份"
+    ]
+   },
+   "events": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 99.0,
+     "kmTo": 102.0,
+     "near": [
+      "新竹系統"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向99-102K 車多壅塞"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "120",
+    "to": "140"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     120.0,
+     140.0
+    ],
+    "near": [
+     "頭份",
+     "苗栗"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "120",
+    "to": "140",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     120.0,
+     140.0
+    ],
+    "near": [
+     "頭份",
+     "苗栗"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "120",
+    "to": "140",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     120.0,
+     140.0
+    ],
+    "near": [
+     "頭份",
+     "苗栗"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "140",
+    "to": "160"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     140.0,
+     160.0
+    ],
+    "near": [
+     "苗栗",
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "140",
+    "to": "160",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     140.0,
+     160.0
+    ],
+    "near": [
+     "苗栗",
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "140",
+    "to": "160",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     140.0,
+     160.0
+    ],
+    "near": [
+     "苗栗",
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "160",
+    "to": "180"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     160.0,
+     180.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "160",
+    "to": "180",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     160.0,
+     180.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "160",
+    "to": "180",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     160.0,
+     180.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "180",
+    "to": "200"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     180.0,
+     200.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "180",
+    "to": "200",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     180.0,
+     200.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "180",
+    "to": "200",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     180.0,
+     200.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "200",
+    "to": "220"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     200.0,
+     220.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "200",
+    "to": "220",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     200.0,
+     220.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "200",
+    "to": "220",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     200.0,
+     220.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "220",
+    "to": "240"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     220.0,
+     240.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "220",
+    "to": "240",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     220.0,
+     240.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "220",
+    "to": "240",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     220.0,
+     240.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "240",
+    "to": "260"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     240.0,
+     260.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "240",
+    "to": "260",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     240.0,
+     260.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "240",
+    "to": "260",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     240.0,
+     260.0
+    ],
+    "near": [
+     "台中"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "260",
+    "to": "280"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     260.0,
+     280.0
+    ],
+    "near": [
+     "台中",
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "260",
+    "to": "280",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     260.0,
+     280.0
+    ],
+    "near": [
+     "台中",
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "260",
+    "to": "280",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     260.0,
+     280.0
+    ],
+    "near": [
+     "台中",
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "280",
+    "to": "300"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     280.0,
+     300.0
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "280",
+    "to": "300",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     280.0,
+     300.0
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "280",
+    "to": "300",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     280.0,
+     300.0
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "300",
+    "to": "320"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     300.0,
+     320.0
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "300",
+    "to": "320",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     300.0,
+     320.0
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "300",
+    "to": "320",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     300.0,
+     320.0
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "320",
+    "to": "340"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     320.0,
+     340.0
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "320",
+    "to": "340",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     320.0,
+     340.0
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "320",
+    "to": "340",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     320.0,
+     340.0
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "340",
+    "to": "360"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     340.0,
+     360.0
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "340",
+    "to": "360",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     340.0,
+     360.0
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "340",
+    "to": "360",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     340.0,
+     360.0
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "360",
+    "to": "374.3"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     360.0,
+     374.3
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "360",
+    "to": "374.3",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     360.0,
+     374.3
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "360",
+    "to": "374.3",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     360.0,
+     374.3
+    ],
+    "near": [
+     "高雄端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "2",
+    "from": "0",
+    "to": "20"
+   },
+   "query": {
+    "highway": "2",
+    "directions": [
+     "W",
+     "E"
+    ],
+    "km": [
+     0.0,
+     20.0
+    ],
+    "near": [
+     "機場端",
+     "鶯歌系統"
+    ]
+   },
+   "events": [
+    {
+     "category": "obstacle",
+     "direction": "E",
+     "level": null,
+     "kmFrom": 11.0,
+     "kmTo": 11.0,
+     "near": [
+      "南桃園"
+     ],
+     "boards": 1,
+     "texts": [
+      "國2東向11K 故障車 佔用路肩"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "2",
+    "from": "0",
+    "to": "20",
+    "direction": "W"
+   },
+   "query": {
+    "highway": "2",
+    "directions": [
+     "W"
+    ],
+    "km": [
+     0.0,
+     20.0
+    ],
+    "near": [
+     "機場端",
+     "鶯歌系統"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "2",
+    "from": "0",
+    "to": "20",
+    "direction": "E"
+   },
+   "query": {
+    "highway": "2",
+    "directions": [
+     "E"
+    ],
+    "km": [
+     0.0,
+     20.0
+    ],
+    "near": [
+     "機場端",
+     "鶯歌系統"
+    ]
+   },
+   "events": [
+    {
+     "category": "obstacle",
+     "direction": "E",
+     "level": null,
+     "kmFrom": 11.0,
+     "kmTo": 11.0,
+     "near": [
+      "南桃園"
+     ],
+     "boards": 1,
+     "texts": [
+      "國2東向11K 故障車 佔用路肩"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "2",
+    "from": "20",
+    "to": "20.4"
+   },
+   "query": {
+    "highway": "2",
+    "directions": [
+     "W",
+     "E"
+    ],
+    "km": [
+     20.0,
+     20.4
+    ],
+    "near": [
+     "鶯歌系統"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "2",
+    "from": "20",
+    "to": "20.4",
+    "direction": "W"
+   },
+   "query": {
+    "highway": "2",
+    "directions": [
+     "W"
+    ],
+    "km": [
+     20.0,
+     20.4
+    ],
+    "near": [
+     "鶯歌系統"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "2",
+    "from": "20",
+    "to": "20.4",
+    "direction": "E"
+   },
+   "query": {
+    "highway": "2",
+    "directions": [
+     "E"
+    ],
+    "km": [
+     20.0,
+     20.4
+    ],
+    "near": [
+     "鶯歌系統"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "0",
+    "to": "20"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     0.0,
+     20.0
+    ],
+    "near": [
+     "基金",
+     "木柵"
+    ]
+   },
+   "events": [
+    {
+     "category": "work",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 20.0,
+     "kmTo": 22.0,
+     "near": [
+      "木柵"
+     ],
+     "boards": 1,
+     "texts": [
+      "國3南向20-22K 內側車道施工"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "0",
+    "to": "20",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     0.0,
+     20.0
+    ],
+    "near": [
+     "基金",
+     "木柵"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "0",
+    "to": "20",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     0.0,
+     20.0
+    ],
+    "near": [
+     "基金",
+     "木柵"
+    ]
+   },
+   "events": [
+    {
+     "category": "work",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 20.0,
+     "kmTo": 22.0,
+     "near": [
+      "木柵"
+     ],
+     "boards": 1,
+     "texts": [
+      "國3南向20-22K 內側車道施工"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "20",
+    "to": "40"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     20.0,
+     40.0
+    ],
+    "near": [
+     "木柵",
+     "土城"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 32.0,
+     "kmTo": 32.0,
+     "near": [
+      "安坑"
+     ],
+     "boards": 2,
+     "texts": [
+      "國3南向32K事故 外側車道封閉",
+      "前方32K事故 請減速"
+     ]
+    },
+    {
+     "category": "obstacle",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 25.4,
+     "kmTo": 25.4,
+     "near": [
+      "新店"
+     ],
+     "boards": 1,
+     "texts": [
+      "國3南向25.4K 故障車 佔用路肩"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 39.0,
+     "kmTo": 41.0,
+     "near": [
+      "中和",
+      "土城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國3南向39-41K壅塞 車速40以下"
+     ]
+    },
+    {
+     "category": "work",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 20.0,
+     "kmTo": 22.0,
+     "near": [
+      "木柵"
+     ],
+     "boards": 1,
+     "texts": [
+      "國3南向20-22K 內側車道施工"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "text": "中和出口 車多",
+     "boardKm": [
+      32.0
+     ],
+     "placeKm": 35.8,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "20",
+    "to": "40",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     20.0,
+     40.0
+    ],
+    "near": [
+     "木柵",
+     "土城"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "20",
+    "to": "40",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     20.0,
+     40.0
+    ],
+    "near": [
+     "木柵",
+     "土城"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 32.0,
+     "kmTo": 32.0,
+     "near": [
+      "安坑"
+     ],
+     "boards": 2,
+     "texts": [
+      "國3南向32K事故 外側車道封閉",
+      "前方32K事故 請減速"
+     ]
+    },
+    {
+     "category": "obstacle",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 25.4,
+     "kmTo": 25.4,
+     "near": [
+      "新店"
+     ],
+     "boards": 1,
+     "texts": [
+      "國3南向25.4K 故障車 佔用路肩"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 39.0,
+     "kmTo": 41.0,
+     "near": [
+      "中和",
+      "土城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國3南向39-41K壅塞 車速40以下"
+     ]
+    },
+    {
+     "category": "work",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 20.0,
+     "kmTo": 22.0,
+     "near": [
+      "木柵"
+     ],
+     "boards": 1,
+     "texts": [
+      "國3南向20-22K 內側車道施工"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "text": "中和出口 車多",
+     "boardKm": [
+      32.0
+     ],
+     "placeKm": 35.8,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "40",
+    "to": "60"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     40.0,
+     60.0
+    ],
+    "near": [
+     "土城",
+     "大溪"
+    ]
+   },
+   "events": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 39.0,
+     "kmTo": 41.0,
+     "near": [
+      "中和",
+      "土城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國3南向39-41K壅塞 車速40以下"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "40",
+    "to": "60",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     40.0,
+     60.0
+    ],
+    "near": [
+     "土城",
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "40",
+    "to": "60",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     40.0,
+     60.0
+    ],
+    "near": [
+     "土城",
+     "大溪"
+    ]
+   },
+   "events": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 39.0,
+     "kmTo": 41.0,
+     "near": [
+      "中和",
+      "土城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國3南向39-41K壅塞 車速40以下"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "60",
+    "to": "80"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     60.0,
+     80.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "60",
+    "to": "80",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     60.0,
+     80.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "60",
+    "to": "80",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     60.0,
+     80.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "80",
+    "to": "100"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     80.0,
+     100.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "80",
+    "to": "100",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     80.0,
+     100.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "80",
+    "to": "100",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     80.0,
+     100.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "100",
+    "to": "120"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     100.0,
+     120.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "100",
+    "to": "120",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     100.0,
+     120.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "100",
+    "to": "120",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     100.0,
+     120.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "120",
+    "to": "140"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     120.0,
+     140.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "120",
+    "to": "140",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     120.0,
+     140.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "120",
+    "to": "140",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     120.0,
+     140.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "140",
+    "to": "160"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     140.0,
+     160.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "140",
+    "to": "160",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     140.0,
+     160.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "140",
+    "to": "160",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     140.0,
+     160.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "160",
+    "to": "180"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     160.0,
+     180.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "160",
+    "to": "180",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     160.0,
+     180.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "160",
+    "to": "180",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     160.0,
+     180.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "180",
+    "to": "200"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     180.0,
+     200.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "180",
+    "to": "200",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     180.0,
+     200.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "180",
+    "to": "200",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     180.0,
+     200.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "200",
+    "to": "220"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     200.0,
+     220.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "200",
+    "to": "220",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     200.0,
+     220.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "200",
+    "to": "220",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     200.0,
+     220.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "220",
+    "to": "240"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     220.0,
+     240.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "220",
+    "to": "240",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     220.0,
+     240.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "220",
+    "to": "240",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     220.0,
+     240.0
+    ],
+    "near": [
+     "大溪"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "240",
+    "to": "260"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     240.0,
+     260.0
+    ],
+    "near": [
+     "大溪",
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "240",
+    "to": "260",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     240.0,
+     260.0
+    ],
+    "near": [
+     "大溪",
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "240",
+    "to": "260",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     240.0,
+     260.0
+    ],
+    "near": [
+     "大溪",
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "260",
+    "to": "280"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     260.0,
+     280.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "260",
+    "to": "280",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     260.0,
+     280.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "260",
+    "to": "280",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     260.0,
+     280.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "280",
+    "to": "300"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     280.0,
+     300.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "280",
+    "to": "300",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     280.0,
+     300.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "280",
+    "to": "300",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     280.0,
+     300.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "300",
+    "to": "320"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     300.0,
+     320.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "300",
+    "to": "320",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     300.0,
+     320.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "300",
+    "to": "320",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     300.0,
+     320.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "320",
+    "to": "340"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     320.0,
+     340.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "320",
+    "to": "340",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     320.0,
+     340.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "320",
+    "to": "340",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     320.0,
+     340.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "340",
+    "to": "360"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     340.0,
+     360.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "340",
+    "to": "360",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     340.0,
+     360.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "340",
+    "to": "360",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     340.0,
+     360.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "360",
+    "to": "380"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     360.0,
+     380.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "360",
+    "to": "380",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     360.0,
+     380.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "360",
+    "to": "380",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     360.0,
+     380.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "380",
+    "to": "400"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     380.0,
+     400.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "380",
+    "to": "400",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     380.0,
+     400.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "380",
+    "to": "400",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     380.0,
+     400.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "400",
+    "to": "420"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     400.0,
+     420.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "400",
+    "to": "420",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     400.0,
+     420.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "400",
+    "to": "420",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     400.0,
+     420.0
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "420",
+    "to": "431.5"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     420.0,
+     431.5
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "420",
+    "to": "431.5",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     420.0,
+     431.5
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "420",
+    "to": "431.5",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     420.0,
+     431.5
+    ],
+    "near": [
+     "大鵬灣端"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "5",
+    "from": "0",
+    "to": "20"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     0.0,
+     20.0
+    ],
+    "near": [
+     "南港系統",
+     "坪林"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 18.4,
+     "kmTo": 18.4,
+     "near": [
+      "坪林"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向18.4K事故 佔用外側車道"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 15.0,
+     "kmTo": 17.5,
+     "near": [
+      "坪林"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向15-17.5K壅塞 車速20以下"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "5",
+    "from": "0",
+    "to": "20",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     0.0,
+     20.0
+    ],
+    "near": [
+     "南港系統",
+     "坪林"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "5",
+    "from": "0",
+    "to": "20",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     0.0,
+     20.0
+    ],
+    "near": [
+     "南港系統",
+     "坪林"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 18.4,
+     "kmTo": 18.4,
+     "near": [
+      "坪林"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向18.4K事故 佔用外側車道"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 15.0,
+     "kmTo": 17.5,
+     "near": [
+      "坪林"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向15-17.5K壅塞 車速20以下"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "5",
+    "from": "20",
+    "to": "40"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     20.0,
+     40.0
+    ],
+    "near": [
+     "坪林",
+     "宜蘭"
+    ]
+   },
+   "events": [
+    {
+     "category": "obstacle",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 26.0,
+     "kmTo": 26.0,
+     "near": [
+      "頭城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向26K 散落物 注意"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 26.0,
+     "kmTo": 29.5,
+     "near": [
+      "頭城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向26-29.5K車多壅塞"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "work",
+     "direction": "S",
+     "text": "今晚 23 時起 南向外側車道封閉預告",
+     "boardKm": [
+      20.5
+     ],
+     "placeKm": null,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "5",
+    "from": "20",
+    "to": "40",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     20.0,
+     40.0
+    ],
+    "near": [
+     "坪林",
+     "宜蘭"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "5",
+    "from": "20",
+    "to": "40",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     20.0,
+     40.0
+    ],
+    "near": [
+     "坪林",
+     "宜蘭"
+    ]
+   },
+   "events": [
+    {
+     "category": "obstacle",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 26.0,
+     "kmTo": 26.0,
+     "near": [
+      "頭城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向26K 散落物 注意"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 26.0,
+     "kmTo": 29.5,
+     "near": [
+      "頭城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向26-29.5K車多壅塞"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "work",
+     "direction": "S",
+     "text": "今晚 23 時起 南向外側車道封閉預告",
+     "boardKm": [
+      20.5
+     ],
+     "placeKm": null,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "5",
+    "from": "40",
+    "to": "54.2"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     40.0,
+     54.2
+    ],
+    "near": [
+     "宜蘭",
+     "蘇澳"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "5",
+    "from": "40",
+    "to": "54.2",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     40.0,
+     54.2
+    ],
+    "near": [
+     "宜蘭",
+     "蘇澳"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "5",
+    "from": "40",
+    "to": "54.2",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     40.0,
+     54.2
+    ],
+    "near": [
+     "宜蘭",
+     "蘇澳"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "5",
+    "from": "40",
+    "to": "53",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     40.0,
+     53.0
+    ],
+    "near": [
+     "宜蘭",
+     "蘇澳"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "5",
+    "from": "0",
+    "to": "30",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "5",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     0.0,
+     30.0
+    ],
+    "near": [
+     "南港系統",
+     "頭城"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 18.4,
+     "kmTo": 18.4,
+     "near": [
+      "坪林"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向18.4K事故 佔用外側車道"
+     ]
+    },
+    {
+     "category": "obstacle",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 26.0,
+     "kmTo": 26.0,
+     "near": [
+      "頭城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向26K 散落物 注意"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 15.0,
+     "kmTo": 17.5,
+     "near": [
+      "坪林"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向15-17.5K壅塞 車速20以下"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 26.0,
+     "kmTo": 29.5,
+     "near": [
+      "頭城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國5南向26-29.5K車多壅塞"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "work",
+     "direction": "S",
+     "text": "今晚 23 時起 南向外側車道封閉預告",
+     "boardKm": [
+      20.5
+     ],
+     "placeKm": null,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "107",
+    "to": "108"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     107.0,
+     108.0
+    ],
+    "near": [
+     "頭份"
+    ]
+   },
+   "events": [
+    {
+     "category": "work",
+     "direction": "N",
+     "level": null,
+     "kmFrom": 108.0,
+     "kmTo": 107.0,
+     "near": [
+      "頭份"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1北向108-107K 外側車道施工封閉"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "108",
+    "to": "107"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     107.0,
+     108.0
+    ],
+    "near": [
+     "頭份"
+    ]
+   },
+   "events": [
+    {
+     "category": "work",
+     "direction": "N",
+     "level": null,
+     "kmFrom": 108.0,
+     "kmTo": 107.0,
+     "near": [
+      "頭份"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1北向108-107K 外側車道施工封閉"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "10",
+    "to": "40"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     10.0,
+     40.0
+    ],
+    "near": [
+     "汐止",
+     "林口"
+    ]
+   },
+   "events": [
+    {
+     "category": "accident",
+     "direction": "S",
+     "level": "elevated",
+     "kmFrom": 30.5,
+     "kmTo": 30.5,
+     "near": [
+      "五股"
+     ],
+     "boards": 1,
+     "texts": [
+      "汐五高架南向30.5K事故 佔用外側車道"
+     ]
+    },
+    {
+     "category": "obstacle",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 35.2,
+     "kmTo": 35.2,
+     "near": [
+      "五股"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向35.2K 散落物 注意"
+     ]
+    },
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 23.0,
+     "kmTo": 27.0,
+     "near": [
+      "圓山",
+      "三重"
+     ],
+     "boards": 2,
+     "texts": [
+      "國1南向23-27K壅塞 車速20以下",
+      "南向24-27K車多"
+     ]
+    },
+    {
+     "category": "work",
+     "direction": "S",
+     "level": "elevated",
+     "kmFrom": 38.0,
+     "kmTo": 40.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "五楊高架南向38-40K 內側車道施工封閉"
+     ]
+    },
+    {
+     "category": "weather",
+     "direction": "S",
+     "level": "surface",
+     "kmFrom": 39.0,
+     "kmTo": 41.0,
+     "near": [
+      "林口"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向39-41K 強風 減速慢行"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "33",
+    "to": "35"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     33.0,
+     35.0
+    ],
+    "near": [
+     "安坑",
+     "中和"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "33",
+    "to": "35",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     33.0,
+     35.0
+    ],
+    "near": [
+     "安坑",
+     "中和"
+    ]
+   },
+   "events": [],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "100",
+    "to": "130",
+    "direction": "N"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "N"
+    ],
+    "km": [
+     100.0,
+     130.0
+    ],
+    "near": [
+     "新竹系統",
+     "苗栗"
+    ]
+   },
+   "events": [
+    {
+     "category": "congestion",
+     "direction": "N",
+     "level": null,
+     "kmFrom": 106.0,
+     "kmTo": 100.0,
+     "near": [
+      "頭份",
+      "新竹系統"
+     ],
+     "boards": 3,
+     "texts": [
+      "國1北向106-100K壅塞 車速30以下",
+      "國1北向104-100K壅塞",
+      "北向103-100K 車多壅塞"
+     ]
+    },
+    {
+     "category": "work",
+     "direction": "N",
+     "level": null,
+     "kmFrom": 108.0,
+     "kmTo": 107.0,
+     "near": [
+      "頭份"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1北向108-107K 外側車道施工封閉"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "weather",
+     "direction": "N",
+     "text": "天雨路滑 減速慢行",
+     "boardKm": [
+      105.0
+     ],
+     "placeKm": null,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "from": "100",
+    "to": "130",
+    "direction": "S"
+   },
+   "query": {
+    "highway": "1",
+    "directions": [
+     "S"
+    ],
+    "km": [
+     100.0,
+     130.0
+    ],
+    "near": [
+     "新竹系統",
+     "苗栗"
+    ]
+   },
+   "events": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 99.0,
+     "kmTo": 102.0,
+     "near": [
+      "新竹系統"
+     ],
+     "boards": 1,
+     "texts": [
+      "國1南向99-102K 車多壅塞"
+     ]
+    }
+   ],
+   "messages": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "35",
+    "to": "40"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     35.0,
+     40.0
+    ],
+    "near": [
+     "中和",
+     "土城"
+    ]
+   },
+   "events": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "level": null,
+     "kmFrom": 39.0,
+     "kmTo": 41.0,
+     "near": [
+      "中和",
+      "土城"
+     ],
+     "boards": 1,
+     "texts": [
+      "國3南向39-41K壅塞 車速40以下"
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "category": "congestion",
+     "direction": "S",
+     "text": "中和出口 車多",
+     "boardKm": [
+      32.0
+     ],
+     "placeKm": 35.8,
+     "aboutRoad": null
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "from": "34",
+    "to": "34"
+   },
+   "query": {
+    "highway": "3",
+    "directions": [
+     "N",
+     "S"
+    ],
+    "km": [
+     34.0,
+     34.0
+    ],
+    "near": [
+     "中和"
+    ]
+   },
+   "events": [],
+   "messages": []
+  }
+ ]
+}

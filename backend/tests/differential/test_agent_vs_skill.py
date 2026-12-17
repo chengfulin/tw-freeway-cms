@@ -1,0 +1,223 @@
+"""008 T029：agent 群組 conditions 與現行 tw-freeway-cms skill 的差分測試（SC-001、SC-002；research R-11、R-12）。
+
+比對在 application＋schema 層進行（不經 HTTP）：後端側為 resolve_conditions → select_conditions → conditions_body
+（與路由同一個 body 產生函式），skill 側為 resolve_query → select；雙方吃同一批（看板、原文、Type），各自呼叫自己的
+make_message。輸入與 skill 的載入見 gen_skill_expected.py。
+
+| 測試 | 需要 | 缺少時 |
+|---|---|---|
+| test_hist_conditions_match_skill（SC-001） | skill 路徑＋.tdx-history 的 2026-12-14 資料 | skip |
+| test_hist_response_size（SC-002） | 歷史資料 | skip |
+| test_fixture_matches_committed_skill_expected | 提交的 skill_expected.json | **缺檔即失敗** |
+| test_live_fixture_matches_skill | TW_FREEWAY_CMS_SKILL_PATH | skip |
+
+SC-001 名稱換算（test_hist_names_match_skill）屬 US2，SC-006（places）屬 US5，由各該 story 加入。
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import time
+from collections import defaultdict
+from collections.abc import Iterator
+from datetime import datetime
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+from app.application.conditions_service import ConditionsResult, query_near
+from app.domain.conditions import SnapshotConditions, segment_events, select_conditions
+from app.domain.query import ConditionsArgs, resolve_conditions
+from app.infrastructure.tdx_adapters import TAIPEI, parse_cms_live
+from app.transport.agent.schemas import conditions_body
+from tests.differential.gen_skill_expected import (
+    EXPECTED_PATH,
+    SKILL_COMMIT,
+    SKILL_ENV,
+    Messages,
+    fixture_inputs,
+    generate,
+    load_skill,
+    segment_queries,
+    skill_conditions,
+    skill_path,
+    static_from_tdx,
+)
+
+HIST_DIR = Path(__file__).resolve().parents[2] / ".tdx-history"
+HIST_DATE = "2026-12-14"
+HIST_STATIC = HIST_DIR / f"static-{HIST_DATE}.json"
+HIST_LIVE = HIST_DIR / f"cmslive-{HIST_DATE}.jsonl"
+HIST_SNAPSHOTS = 720
+SC002_P95, SC002_MAX = 1500, 3000
+FALLBACK_TIME = datetime(2026, 12, 14, tzinfo=TAIPEI)  # 快照沒有資料時間時（不影響比對；只影響字元數的常數部分）
+
+
+# ---------- 共用 ----------
+
+def args_of(q: dict[str, str]) -> ConditionsArgs:
+    return ConditionsArgs(highway=q["highway"], from_=q["from"], to=q["to"], direction=q.get("direction"))
+
+
+def backend_body(snapshot: SnapshotConditions, places: dict[str, dict[str, float]], q: dict[str, str],
+                 data_time: datetime) -> dict[str, Any]:
+    """後端：resolve_conditions → select_conditions → conditions_body（stale 屬 US4，不比對）。"""
+    rq = resolve_conditions(args_of(q), places)
+    events, messages = select_conditions(snapshot, rq)
+    return conditions_body(ConditionsResult(query=rq, near=query_near(places, rq), data_time=data_time, stale=False,
+                                            events=tuple(events), messages=tuple(messages)))
+
+
+def comparable(body: dict[str, Any]) -> dict[str, Any]:
+    return {k: body[k] for k in ("query", "events", "messages")}
+
+
+def first_diff(a: list[Any], b: list[Any]) -> str:
+    for i, (x, y) in enumerate(zip(a, b, strict=False)):
+        if x != y:
+            return f"第 {i} 筆\n  後端：{x}\n  skill：{y}"
+    return f"筆數不同：後端 {len(a)}、skill {len(b)}"
+
+
+def p95(values: list[int]) -> int:
+    """最近秩法（nearest-rank）的 95 百分位。"""
+    s = sorted(values)
+    return s[max(0, math.ceil(0.95 * len(s)) - 1)]
+
+
+# ---------- 歷史資料（HIST）----------
+
+def hist_snapshots() -> Iterator[tuple[str, list[dict[str, Any]]]]:
+    """依 InfoTime 分組（同 tools/tdx_history._snapshots），依時間順序。"""
+    snaps: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    with HIST_LIVE.open(encoding="utf-8-sig") as fh:
+        for line in fh:
+            if line.strip():
+                rec = json.loads(line)
+                snaps[rec.get("InfoTime") or rec.get("DataCollectTime") or ""].append(rec)
+    yield from sorted(snaps.items())
+
+
+@pytest.fixture(scope="module")
+def hist_static():
+    if not (HIST_STATIC.is_file() and HIST_LIVE.is_file()):
+        pytest.skip(f"缺歷史資料 {HIST_STATIC.name}、{HIST_LIVE.name}（於 backend/ 執行 "
+                    f"`uv run python tools/tdx_history.py fetch {HIST_DATE}`，需 TDX 金鑰）")
+    raw = json.loads(HIST_STATIC.read_text(encoding="utf-8"))
+    return static_from_tdx(raw["cms_static"], raw["section"], raw["vd_static"])
+
+
+@pytest.fixture(scope="module")
+def skill() -> ModuleType:
+    scripts = skill_path()
+    if scripts is None:
+        pytest.skip(f"未設 {SKILL_ENV}（指向 chengfulin/skills {SKILL_COMMIT} 的 skills/tw-freeway-cms/scripts/）")
+    return load_skill(scripts)
+
+
+class _MemoBuildEvents:
+    """skill 的 build_events 是純函式；以輸入串列身分記憶，同一快照、同一國道的各查詢只算一次（research R-11）。"""
+
+    def __init__(self, orig: Any) -> None:
+        self.orig, self.key, self.value = orig, None, None
+        self.calls = 0
+
+    def __call__(self, msgs: list[Any]) -> Any:
+        if self.key is not msgs:
+            self.key, self.value = msgs, self.orig(msgs)
+            self.calls += 1
+        return self.value
+
+
+def test_hist_conditions_match_skill(hist_static, skill, monkeypatch) -> None:
+    """SC-001：HIST 全部 720 個快照 × 四條國道每 20 公里一段（雙向與兩個單向），query、events、messages 以有順序的
+    清單比對，差異 0。
+
+    速度：skill 側依看板國道分組後再呼叫 select，並記憶每快照、每國道的 build_events。分組不改變結果：skill 的
+    select 只取 board.road＝查詢國道的訊息，事件候選須判讀國道＝看板國道、合併鍵含國道，故同國道訊息的相對順序
+    與事件產生順序皆不變。"""
+    memo = _MemoBuildEvents(skill.build_events)
+    monkeypatch.setattr(skill, "build_events", memo)
+    static = hist_static
+    queries = segment_queries(static.places)
+    msgs = Messages(static, skill)
+    started = time.perf_counter()
+    n_snap = n_query = 0
+    diffs: list[str] = []
+    for info_time, recs in hist_snapshots():
+        live = parse_cms_live({"CMSLives": recs}, static.boards)
+        ours, theirs = msgs.of(live.records)
+        snapshot = segment_events(ours, static.places)
+        by_road: dict[str, list[Any]] = defaultdict(list)
+        for m in theirs:
+            by_road[m.board.road].append(m)
+        for q in queries:
+            got = comparable(backend_body(snapshot, static.places, q, live.data_time or FALLBACK_TIME))
+            want = skill_conditions(skill, by_road[q["highway"]], q, static.places)
+            n_query += 1
+            for key in ("query", "events", "messages"):
+                if got[key] != want[key] and len(diffs) < 20:
+                    a, b = (got[key], want[key]) if key != "query" else ([got[key]], [want[key]])
+                    diffs.append(f"{info_time} {q} {key}：{first_diff(a, b)}")
+        n_snap += 1
+    elapsed = time.perf_counter() - started
+    print(f"\nSC-001：{n_snap} 個快照、{n_query} 次查詢（每快照 {len(queries)}）、差異 {len(diffs)}"
+          f"{'+' if len(diffs) >= 20 else ''}、{elapsed:.1f} 秒")
+    assert n_snap == HIST_SNAPSHOTS
+    assert not diffs, "\n".join(diffs)
+
+
+def test_hist_response_size(hist_static) -> None:
+    """SC-002：HIST 全部快照、每 20 公里一段查雙向，不含多餘空白的 JSON 字元數：各國道 p95 ≤ 1,500、最大 ≤ 3,000。"""
+    static = hist_static
+    queries = [q for q in segment_queries(static.places) if "direction" not in q]
+    sizes: dict[str, list[int]] = defaultdict(list)
+    messages = Messages(static, None)
+    n_snap = 0
+    for _, recs in hist_snapshots():
+        live = parse_cms_live({"CMSLives": recs}, static.boards)
+        ours, _ = messages.of(live.records)
+        snapshot = segment_events(ours, static.places)
+        for q in queries:
+            body = backend_body(snapshot, static.places, q, live.data_time or FALLBACK_TIME)
+            sizes[q["highway"]].append(len(json.dumps(body, ensure_ascii=False, separators=(",", ":"))))
+        n_snap += 1
+    assert n_snap == HIST_SNAPSHOTS
+    print("\nSC-002（雙向、每 20 公里，字元數）：")
+    for hw in sorted(sizes):
+        print(f"  國 {hw}：{len(sizes[hw])} 筆，p95 {p95(sizes[hw])}，最大 {max(sizes[hw])}")
+    for hw, values in sizes.items():
+        assert p95(values) <= SC002_P95, (hw, p95(values))
+        assert max(values) <= SC002_MAX, (hw, max(values))
+
+
+# ---------- prototype-v7（提交的期望檔）----------
+
+@pytest.fixture(scope="module")
+def fixture_backend() -> tuple[Any, SnapshotConditions, datetime]:
+    static, records = fixture_inputs()
+    ours, _ = Messages(static, None).of(records)
+    return static, segment_events(ours, static.places), FALLBACK_TIME
+
+
+def test_fixture_matches_committed_skill_expected(fixture_backend) -> None:
+    """research R-12：prototype-v7 的後端結果＝提交的 skill_expected.json（skill 產生）。期望檔缺檔即失敗。"""
+    assert EXPECTED_PATH.is_file(), (f"缺 {EXPECTED_PATH.name}：以 {SKILL_ENV} 執行 "
+                                     "tests/differential/gen_skill_expected.py 產生並提交")
+    expected = json.loads(EXPECTED_PATH.read_text(encoding="utf-8"))["conditions"]
+    assert expected, "期望檔沒有 conditions 查詢"
+    static, snapshot, data_time = fixture_backend
+    assert any(e["events"] for e in expected) and any(e["messages"] for e in expected), "期望檔沒有涵蓋事件與訊息"
+    for e in expected:
+        got = comparable(backend_body(snapshot, static.places, e["args"], data_time))
+        assert got == {k: e[k] for k in ("query", "events", "messages")}, e["args"]
+
+
+def test_live_fixture_matches_skill(skill) -> None:
+    """設了 skill 路徑時即時以 prototype-v7 跑 skill：結果等於提交的期望檔（期望檔沒有過期）。"""
+    assert EXPECTED_PATH.is_file()
+    committed = json.loads(EXPECTED_PATH.read_text(encoding="utf-8"))["conditions"]
+    assert generate(skill)["conditions"] == committed

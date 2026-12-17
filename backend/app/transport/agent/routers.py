@@ -6,8 +6,7 @@
 - 不讀 X-Fixture-Scenario（research R-19）：agent 群組一律用未帶情境的即時資料。
 - 不 import web 群組的 transport/schemas.py（research R-1）；404、405 等由共用錯誤 handler 處理（外框相同）。
 
-Foundational（T022）只串到通用檢查：通過後回 501（尚未實作）。US1（T035）串起 /conditions 的
-params → service → body，US5 串起 /places。
+/places 目前只做通用檢查，通過後回 501（尚未實作）。
 """
 
 from __future__ import annotations
@@ -22,7 +21,7 @@ from starlette.exceptions import HTTPException
 from app.application.conditions_service import ConditionsService
 from app.application.places_service import PlacesService
 from app.transport.agent.params import conditions_args, places_args
-from app.transport.agent.schemas import ConditionsResponse, PlacesResponse
+from app.transport.agent.schemas import ConditionsResponse, PlacesResponse, conditions_body
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,8 +52,8 @@ async def get_conditions(
     radius_km: Annotated[OptStr, Query(alias="radiusKm")] = None,
     direction: Annotated[OptStr, Query()] = None,
 ) -> JSONResponse:
-    conditions_args(request)
-    raise HTTPException(501, "尚未實作")  # US1 T035：services.conditions → body
+    result = await services.conditions.conditions(conditions_args(request))
+    return JSONResponse(conditions_body(result), headers={"Cache-Control": "no-store"})
 
 
 @agent_api.get("/places", response_model=PlacesResponse, operation_id="findPlaces")

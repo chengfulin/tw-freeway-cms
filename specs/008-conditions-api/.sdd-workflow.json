@@ -38,9 +38,9 @@
       "done": false,
       "stories": {
         "US1": {
-          "validated": false,
-          "reviewed": false,
-          "committed": false
+          "validated": true,
+          "reviewed": true,
+          "committed": true
         },
         "US2": {
           "validated": false,

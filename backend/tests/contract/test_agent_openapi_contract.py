@@ -1,7 +1,7 @@
 """008 T007：agent 群組（/api/agent/v1）符合 specs/008-conditions-api/contracts/openapi.yaml（FR-017、FR-018、R-13）。
 
 本檔是骨架：端點集合、逐端點參數名稱、無座標與 request body、無 X-Fixture-Scenario、未知路徑 404 與非 GET 405
-的錯誤格式（R-20）。各回應（200、400 範例情境、429、503）由 US1、US3～US5 的任務補進來。
+的錯誤格式（R-20）；conditions 200（US1 T028）。其餘回應（400 範例情境、429、503、places 200）由 US3～US5 的任務補進來。
 web 群組（002 契約）的對應檢查在 test_openapi_contract.py。
 """
 
@@ -107,6 +107,37 @@ def test_008_fr017_no_coordinate_parameters_or_body(dev_openapi) -> None:
 def test_008_r19_fixture_scenario_header_not_in_agent_contract_or_openapi(dev_openapi) -> None:
     assert "x-fixture-scenario" not in AGENT_SPEC_PATH.read_text(encoding="utf-8").lower()
     assert "x-fixture-scenario" not in str(agent_paths(dev_openapi)).lower()
+
+
+# ---------- 200 回應（FR-011、FR-013）----------
+
+def test_008_fr011_conditions_200_conforms_with_all_fields() -> None:
+    """conditions 200：events（含 level、near、boards、6 則原文截為 5）與 messages（placeKm、aboutRoad 有值與 null）
+    逐欄符合 008 契約，且無契約外的欄位。"""
+    from tests.agent_places import AGENT_PLACES
+    from tests.integration.agent_support import AgentTdxTransport, make_agent_client
+
+    t = AgentTdxTransport(places={**AGENT_PLACES, "3": {**AGENT_PLACES["3"], "土城": 34.0}})
+    for i, text in enumerate(["南向 30-40K 施工", "南向 31-39K 施工", "南向 32-38K 施工", "南向 33-37K 施工",
+                              "南向 34-36K 施工", "南向 35-35.5K 施工"]):
+        t.board("3", "S", 29.0 + i / 10, text)
+    t.board("3", "S", 30.0, "土城入口封閉")
+    t.board("3", None, 34.0, "台61西濱快速道路 施工封閉")
+    with make_agent_client(t, rate_limit_per_minute=100_000) as c:
+        r = c.get(AGENT_PREFIX + "/conditions", params={"highway": "3", "from": "30", "to": "40"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert_agent_conforms(body, "/conditions", 200)
+    (event,) = body["events"]
+    assert len(event["texts"]) == 5
+    schemas = AGENT_SPEC["components"]["schemas"]
+    assert set(event) == set(schemas["ConditionEvent"]["properties"])
+    assert len(body["messages"]) == 2
+    for m in body["messages"]:
+        assert set(m) == set(schemas["ConditionMessage"]["properties"])
+    assert {(m["placeKm"], m["aboutRoad"]) for m in body["messages"]} == {(34, None), (None, "台61")}
+    assert set(body["query"]) == set(schemas["ConditionsResponse"]["properties"]["query"]["properties"])
+    assert set(body["data"]) == set(schemas["ConditionsResponse"]["properties"]["data"]["properties"])
 
 
 # ---------- 未知路徑與方法（R-20）----------

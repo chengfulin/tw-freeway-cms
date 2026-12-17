@@ -120,7 +120,7 @@ domain 例外：`code`（`INVALID_ARGUMENT`、`HIGHWAY_REQUIRED`、`PLACE_NOT_FO
 
 `segment_events(msgs, places) -> SnapshotConditions`：一個即時快照的全部分段事件（未篩選）與非事件訊息的候選（`BoardMessage` 中類別屬五類、`is_event_candidate` 為否、非別條國道者）。依來源物件身分記憶。
 
-### `select_conditions(snapshot, places, query) -> (list[SegmentEvent], list[RoadMessage])`
+### `select_conditions(snapshot, query) -> (list[SegmentEvent], list[RoadMessage])`
 
 | 項目 | 規則 | FR |
 |---|---|---|
