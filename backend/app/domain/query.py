@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from app.domain.models import DEC_DIR, HIGHWAYS, INC_DIR, Direction, HighwayId
-from app.domain.places import highway_range
+from app.domain.places import highway_range, normalize_name
 
 QueryErrorCode = Literal["INVALID_ARGUMENT", "HIGHWAY_REQUIRED", "PLACE_NOT_FOUND", "PLACE_AMBIGUOUS",
                          "KM_OUT_OF_RANGE"]
@@ -132,7 +132,7 @@ def match_place(table: dict[str, float], text: str) -> tuple[str | None, list[st
 
     「臺」視同「台」；依序為完全相同 → 去掉結尾「交流道」「端」（保留「系統」）後相同 → 名稱包含該文字。
     前兩段命中時候選只有它；包含者恰一個才算唯一符合，零個或多個時第一個值為 None。"""
-    text = text.strip().replace("臺", "台")
+    text = normalize_name(text)
     if text in table:
         return text, [text]
     core = _RE_PLACE_SUFFIX.sub(r"\1", text)
@@ -280,5 +280,31 @@ def resolve_conditions(args: ConditionsArgs, places: dict[str, dict[str, float]]
 
 
 def resolve_places_query(args: PlacesArgs, places: dict[str, dict[str, float]]) -> PlacesQuery:
-    """data-model §3.2 步驟 2～4：組合 → 寫法 → 國道 → 里程範圍（國道範圍在此以 highway_range 由 places 算出）。"""
-    raise NotImplementedError
+    """data-model §3.2 步驟 2～4：組合 → 寫法 → 國道 → 里程範圍；一次只拋一個錯誤。
+
+    name 與 km 恰給一個。name 原樣交給 find_places（正規化在那裡），可加 highway 限定國道；km 的寫法同 FR-003
+    （parse_km），任何不合格式者（含以文字開頭）皆為格式錯誤，且必須指定 highway、落在國道範圍內（highway_range，
+    端點含入）。"""
+    # 2a 組合
+    if (args.name is None) == (args.km is None):
+        raise _invalid(["name", "km"], "請以 name 或 highway＋km 擇一查詢。")
+    # 2b 寫法
+    km = None
+    if args.km is not None:
+        km = parse_km(args.km)
+        if km is None:
+            raise _invalid(["km"], f"km 的里程寫法不正確，{KM_NOTATION_HINT}。")
+    # 3 國道
+    if args.highway is not None and args.highway not in HIGHWAYS:
+        raise _invalid(["highway"], "國道 highway 只能是 1、2、3、5。", allowed=list(HIGHWAYS))
+    highway: HighwayId | None = args.highway  # type: ignore[assignment]
+    if km is None:
+        assert args.name is not None
+        return ByName(highway=highway, text=args.name)
+    if highway is None:
+        raise QueryError("HIGHWAY_REQUIRED", "以里程查詢時必須指定國道 highway（1、2、3、5）。", {"candidates": {}})
+    # 4 里程範圍
+    min_km, max_km = highway_range(places, highway)
+    if not min_km <= km <= max_km:
+        raise _out_of_range(highway, km, min_km, max_km)
+    return ByKm(highway=highway, km=km)

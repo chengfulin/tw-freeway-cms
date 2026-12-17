@@ -77,6 +77,43 @@ def section_label(stops: Sequence[tuple[str, float]], i: int) -> str:
     return f"{prev}~{nxt}"
 
 
+# ---------- 008 地點互查（FR-019）----------
+
+_RE_TRAILING_INTERCHANGE = re.compile(r"交流道$")
+
+
+def normalize_name(text: str) -> str:
+    """名稱比對前的共同正規化：去頭尾空白、「臺」視同「台」（FR-004、FR-019）。去尾規則兩者不同，由呼叫端處理。"""
+    return text.strip().replace("臺", "台")
+
+
+def _place_order(highway: str, name: str, km: float) -> tuple[int, float, str]:
+    return HIGHWAYS.index(highway), km, name
+
+
+def find_places(places: dict[str, dict[str, float]], text: str,
+                highway: str | None = None) -> list[tuple[str, str, float]]:
+    """FR-019 以名稱查地點 → [(國道, 名稱, 里程)]，依國道、里程、名稱排序。
+
+    正規化後只去掉結尾「交流道」（不去「端」，與 skill 的 cmd_places 相同；FR-004 的去尾規則見 match_place），
+    列出名稱包含該文字的全部地點，含服務區與轉接道；highway 有值時只查該國道。去尾後為空字串（如「交流道」）時
+    與 skill 相同，空字串包含於每個名稱，列出全部地點。"""
+    core = _RE_TRAILING_INTERCHANGE.sub("", normalize_name(text))
+    roads = [highway] if highway is not None else list(HIGHWAYS)
+    hits = [(h, n, k) for h in roads for n, k in places.get(h, {}).items() if core in n]
+    return sorted(hits, key=lambda p: _place_order(*p))
+
+
+def places_around(stops: Sequence[tuple[str, float]], highway: str, km: float) -> list[tuple[str, str, float]]:
+    """FR-019 以國道＋里程查前後交流道 → [(國道, 名稱, 里程)]，依里程遞增。
+
+    stops 為該國道的 menu_stops（已排除服務區、休息站、轉接、高公局、高架，依里程遞增）；取里程 ≤ km 的最後一個
+    與 > km 的第一個，某一側沒有時只列另一個。"""
+    before = [s for s in stops if s[1] <= km]
+    after = [s for s in stops if s[1] > km]
+    return [(highway, n, k) for n, k in (*before[-1:], *after[:1])]
+
+
 def highway_range(places: dict[str, dict[str, float]], highway: str) -> tuple[float, float]:
     """008 research R-15：國道里程範圍＝該國道全部地點（含服務區、轉接道等不列入選單者）里程的最小、最大值。
 

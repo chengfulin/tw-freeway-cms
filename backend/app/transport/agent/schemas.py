@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from app.application.conditions_service import ConditionsResult
+from app.application.places_service import PlacesResult
 from app.domain.conditions import RoadMessage, SegmentEvent
 from app.domain.models import Category, Direction, HighwayId, Level
 
@@ -103,6 +104,15 @@ class PlaceOut(AgentModel):
 class PlacesResponse(AgentModel):
     places: list[PlaceOut]
     source: Literal["交通部運輸資料流通服務平臺（TDX）"] = DATA_SOURCE
+
+
+def places_body(result: PlacesResult) -> dict[str, Any]:
+    """PlacesResult → 契約 PlacesResponse 的 JSON 物件（places 與頂層 source）。
+
+    路由與差分測試（tests/differential/test_agent_vs_skill.py）共用此函式。"""
+    return PlacesResponse(
+        places=[PlaceOut(highway=p.highway, name=p.name, km=p.km) for p in result.places],
+    ).model_dump(by_alias=True, mode="json")
 
 
 # ---------- 錯誤（契約 Error／ArgumentError）----------

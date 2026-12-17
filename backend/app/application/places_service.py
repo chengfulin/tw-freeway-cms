@@ -1,9 +1,7 @@
 """008 agent 群組的地點查詢（FR-019；data-model §6 PlacesResult）。
 
-以名稱查全部地點（含服務區、轉接道），或以國道＋里程查前後交流道（menu_stops）。取 Datasets 的交流道表；
-不碰 HTTP 物件；目前時間取 Datasets.clock。
-
-Foundational（T021）只有類別骨架；行為由 US5 填入。
+以名稱查全部地點（含服務區、轉接道），或以國道＋里程查前後交流道（menu_stops）。取 Datasets 的交流道表（靜態資料，
+與 web 群組共用快取）；不碰 HTTP 物件。
 """
 
 from __future__ import annotations
@@ -12,7 +10,8 @@ from dataclasses import dataclass
 
 from app.application.datasets import Datasets
 from app.domain.models import HighwayId
-from app.domain.query import PlacesArgs
+from app.domain.places import find_places, menu_stops, places_around
+from app.domain.query import ByName, PlacesArgs, PlacesQuery, resolve_places_query
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,10 +28,21 @@ class PlacesResult:
     places: tuple[Place, ...]
 
 
+def lookup_places(places: dict[str, dict[str, float]], query: PlacesQuery) -> PlacesResult:
+    """已解析的查詢 → PlacesResult：ByName 查全部地點（find_places），ByKm 查該國道 menu_stops 的前後交流道
+    （places_around）。路由與差分測試（tests/differential/test_agent_vs_skill.py）共用此函式。"""
+    if isinstance(query, ByName):
+        rows = find_places(places, query.text, query.highway)
+    else:
+        rows = places_around(menu_stops(places.get(query.highway, {})), query.highway, query.km)
+    return PlacesResult(places=tuple(Place(highway=h, name=n, km=k) for h, n, k in rows))  # type: ignore[arg-type]
+
+
 class PlacesService:
     def __init__(self, datasets: Datasets) -> None:
         self._ds = datasets
 
     async def places(self, args: PlacesArgs) -> PlacesResult:
-        """解析參數（QueryError 直接拋出）→ 依名稱或里程查地點。"""
-        raise NotImplementedError
+        """取靜態資料（交流道表）→ 解析參數（QueryError 直接拋出）→ 依名稱或里程查地點。不需要即時資料。"""
+        static = await self._ds.static()
+        return lookup_places(static.places, resolve_places_query(args, static.places))

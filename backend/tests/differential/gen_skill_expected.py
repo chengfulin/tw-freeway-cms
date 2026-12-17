@@ -1,4 +1,4 @@
-"""008 T029：以現行 tw-freeway-cms skill 產生 agent 群組的期望檔 skill_expected.json（research R-11、R-12）。
+"""008：以現行 tw-freeway-cms skill 產生 agent 群組的期望檔 skill_expected.json（research R-11、R-12；SC-001、SC-006）。
 
 用法（於 backend/）：
 
@@ -12,20 +12,23 @@ skill 來源為 `chengfulin/skills` commit 6ad45f6 的 `skills/tw-freeway-cms/sc
 單向）加上 US1、US2 驗收情境的查詢形狀；skill 側以 skill 自己的 resolve_query 解析參數。US2 的名稱查詢只收
 skill 能解析、且範圍不超出國道端點者（超出時後端截斷、skill 報錯，是刻意差異 DEC-5）。
 
+places 部分（SC-006）：prototype-v7 交流道表的每個名稱（不指定國道）、US5 驗收情境的查詢形狀，以及每條國道從
+ceil(min) 起每 10 公里與終點的國道＋里程；skill 側為 cmd_places，其 load_static 暫時換成回傳同一份交流道表。
+
 本檔也提供 test_agent_vs_skill.py 共用的輔助：載入 skill、靜態資料轉換、查詢集合、skill 輸出轉契約欄位名稱。
-期望檔的 places 部分由 US5 補上。
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import importlib.util
 import json
 import math
 import os
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import ModuleType
@@ -89,6 +92,21 @@ US2_QUERIES: tuple[dict[str, str], ...] = (
     {"highway": "2", "from": "大園", "to": "南桃園"},
     {"highway": "5", "at": "頭城", "radiusKm": "2", "direction": "S"},
 )
+
+
+# US5 驗收情境的 places 查詢形狀（名稱與里程以 prototype-v7 的交流道表執行，結果可能與 spec 的數字不同）
+US5_PLACES_QUERIES: tuple[dict[str, str], ...] = (
+    {"name": "新竹系統"},  # US5-1
+    {"name": "關西"},  # US5-2
+    {"highway": "3", "km": "33"},  # US5-3
+    {"name": "不存在"},  # US5-4
+    {"name": "新竹系統", "highway": "3"},  # US5-6
+    {"name": "臺中交流道"},  # 「臺」與結尾「交流道」
+    {"name": "系統"},
+    {"name": "交流道"},  # 去尾後為空：列出全部
+    {"name": "交流道", "highway": "5"},
+)
+PLACES_KM_STEP = 10
 
 
 # ---------- skill ----------
@@ -250,6 +268,50 @@ def skill_conditions(skill: ModuleType, msgs: Sequence[Any], q: dict[str, str],
     }
 
 
+def place_rows(rows: Iterable[tuple[str, str, float]]) -> list[dict[str, Any]]:
+    """(國道, 名稱, 里程) → 契約 Place 物件。"""
+    return [{"highway": h, "name": n, "km": k} for h, n, k in rows]
+
+
+@contextlib.contextmanager
+def skill_static(skill: ModuleType, places: dict[str, dict[str, float]]) -> Iterator[None]:
+    """cmd_places 讀 skill 自己的 data/static.json；期間把 load_static 換成回傳指定交流道表。
+
+    pytest 中改用 monkeypatch。"""
+    orig = skill.load_static
+    skill.load_static = lambda: {"places": places}
+    try:
+        yield
+    finally:
+        skill.load_static = orig
+
+
+def skill_places(skill: ModuleType, q: dict[str, str]) -> list[dict[str, Any]]:
+    """skill 的 cmd_places（load_static 須已換成同一份交流道表）→ 契約 Place 清單。
+
+    名稱查詢依（國道、里程、名稱）排序後回傳（skill 依國道分組、組內依表的順序，比對的是集合）；里程查詢依 skill
+    的 before、after 順序，沒有者略過。km 以後端 parse_km 換成數字（skill 只收數字）。"""
+    km = parse_km(q["km"]) if "km" in q else None
+    out = skill.cmd_places(argparse.Namespace(road=q.get("highway"), km=km, name=q.get("name")))
+    if km is not None:
+        return place_rows((out["road"], *stop) for stop in (out["before"], out["after"]) if stop is not None)
+    rows = [(r, n, k) for r, hits in out["places"].items() for n, k in hits.items()]
+    return place_rows(sorted(rows, key=lambda p: (p[0], p[2], p[1])))
+
+
+def places_queries(places: dict[str, dict[str, float]]) -> list[dict[str, str]]:
+    """期望檔的 places 查詢：每個名稱（不指定國道）、US5 形狀、每條國道每 10 公里與終點的國道＋里程；重複者只留一次。"""
+    names = list(dict.fromkeys(n for table in places.values() for n in table))
+    out: list[dict[str, str]] = [{"name": n} for n in names]
+    out += [q for q in US5_PLACES_QUERIES if "km" not in q or in_range({"from": q["km"], "to": q["km"],
+                                                                        "highway": q["highway"]}, places)]
+    for hw in DIRECTION_CHOICES:
+        lo_km, hi_km = highway_range(places, hw)
+        kms = [*range(math.ceil(lo_km), math.floor(hi_km) + 1, PLACES_KM_STEP), hi_km]
+        out += [{"highway": hw, "km": _km(k)} for k in dict.fromkeys(float(k) for k in kms)]
+    return list({tuple(q.items()): q for q in out}.values())  # 去重；dict 保留第一次出現的位置
+
+
 # ---------- prototype-v7 ----------
 
 def fixture_inputs() -> tuple[Static, tuple[LiveRecord, ...]]:
@@ -274,11 +336,14 @@ def fixture_queries(places: dict[str, dict[str, float]], skill: ModuleType) -> l
 def generate(skill: ModuleType) -> dict[str, Any]:
     static, records = fixture_inputs()
     _, skill_msgs = Messages(static, skill).of(records)
+    with skill_static(skill, static.places):
+        places = [{"args": q, "places": skill_places(skill, q)} for q in places_queries(static.places)]
     return {
         "_comment": ("008 research R-12：以 prototype-v7 跑 tw-freeway-cms skill（chengfulin/skills "
-                     f"{SKILL_COMMIT}）的 resolve_query＋select 產生；重產見 gen_skill_expected.py。"),
+                     f"{SKILL_COMMIT}）的 resolve_query＋select 與 cmd_places 產生；重產見 gen_skill_expected.py。"),
         "conditions": [{"args": q, **skill_conditions(skill, skill_msgs, q, static.places)}
                        for q in fixture_queries(static.places, skill)],
+        "places": places,
     }
 
 
@@ -288,11 +353,8 @@ def main() -> int:
         print(f"請以 {SKILL_ENV} 指向 skill 的 scripts/ 目錄（chengfulin/skills {SKILL_COMMIT}）", file=sys.stderr)
         return 1
     out = generate(load_skill(scripts))
-    if EXPECTED_PATH.exists():  # 保留其他 story 寫入的部分（US5 的 places）
-        old = json.loads(EXPECTED_PATH.read_text(encoding="utf-8"))
-        out = {**old, **out}
     EXPECTED_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"{EXPECTED_PATH.name}：conditions {len(out['conditions'])} 筆查詢")
+    print(f"{EXPECTED_PATH.name}：conditions {len(out['conditions'])} 筆、places {len(out['places'])} 筆查詢")
     return 0
 
 

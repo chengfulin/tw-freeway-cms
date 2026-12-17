@@ -1,8 +1,8 @@
 """008 T007：agent 群組（/api/agent/v1）符合 specs/008-conditions-api/contracts/openapi.yaml（FR-017、FR-018、R-13）。
 
 本檔涵蓋：端點集合、逐端點參數名稱、無座標與 request body、無 X-Fixture-Scenario、未知路徑 404 與非 GET 405
-的錯誤格式（R-20）；conditions 200 與 conditions 400 範例情境；conditions 的 data 欄位、429（Retry-After）
-與 503（無快取）（FR-014、FR-016）。places 的回應尚無對應測試。
+的錯誤格式（R-20）；conditions 與 places 的 200、400 範例情境（FR-015、FR-019）；conditions 的 data 欄位、
+429（Retry-After）與 503（無快取）（FR-014、FR-016）。
 web 群組（002 契約）的對應檢查在 test_openapi_contract.py。
 """
 
@@ -173,6 +173,58 @@ def test_us3_fr015_conditions_400_matches_contract_example(name: str) -> None:
     assert (body["code"], body["details"]) == (example["code"], example["details"])
     assert set(body) == {"code", "message", "details"} and body["message"]
     assert_agent_conforms(body, "/conditions", 400)
+    assert_agent_error(body)
+
+
+# ---------- places 200 與 400 範例情境（FR-019、FR-015）----------
+
+# 契約 places 範例名稱 → 產生該回應的查詢（地點表為 tests/agent_places.py）
+PLACES_200_SCENARIOS: dict[str, list[tuple[str, str]]] = {
+    "byName": [("name", "新竹系統")],  # US5-1
+    "byKm": [("highway", "3"), ("km", "33")],  # US5-3
+}
+PLACES_400_SCENARIOS: dict[str, list[tuple[str, str]]] = {
+    "highwayRequired": [("km", "33")],  # US5-5
+    "invalidCombination": [("name", "關西"), ("km", "33")],
+    "kmOutOfRange": [("highway", "5"), ("km", "60")],  # US5-7
+}
+
+
+def test_us5_every_places_example_has_scenario() -> None:
+    assert set(PLACES_200_SCENARIOS) == set(response_examples("/places", 200))
+    assert set(PLACES_400_SCENARIOS) == set(response_examples("/places", 400))
+
+
+@pytest.mark.parametrize("name", sorted(PLACES_200_SCENARIOS))
+def test_us5_fr019_places_200_matches_contract_example(name: str) -> None:
+    """契約每個 places 200 範例：實際回應等於範例（places 與頂層 source），且無契約外的欄位。"""
+    from tests.integration.agent_support import make_agent_client
+
+    with make_agent_client(rate_limit_per_minute=100_000) as c:
+        r = c.get(AGENT_PREFIX + "/places", params=PLACES_200_SCENARIOS[name])
+    assert r.status_code == 200, r.text
+    assert r.headers["cache-control"] == "no-store"
+    body = r.json()
+    assert body == response_examples("/places", 200)[name]
+    assert_agent_conforms(body, "/places", 200)
+    schemas = AGENT_SPEC["components"]["schemas"]
+    assert set(body) == set(schemas["PlacesResponse"]["properties"])
+    assert all(set(p) == set(schemas["Place"]["properties"]) for p in body["places"])
+
+
+@pytest.mark.parametrize("name", sorted(PLACES_400_SCENARIOS))
+def test_us5_fr015_places_400_matches_contract_example(name: str) -> None:
+    """契約每個 places 400 範例：實際回應的 code 與 details 等於範例，且符合契約 ArgumentError。"""
+    from tests.integration.agent_support import make_agent_client
+
+    with make_agent_client(rate_limit_per_minute=100_000) as c:
+        r = c.get(AGENT_PREFIX + "/places", params=PLACES_400_SCENARIOS[name])
+    assert r.status_code == 400, r.text
+    body = r.json()
+    example = response_examples("/places", 400)[name]
+    assert (body["code"], body["details"]) == (example["code"], example["details"])
+    assert set(body) == {"code", "message", "details"} and body["message"]
+    assert_agent_conforms(body, "/places", 400)
     assert_agent_error(body)
 
 

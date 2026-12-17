@@ -1,7 +1,7 @@
 """008：agent 群組 /api/agent/v1 整合測試（US1～US5、SC-003）。
 
 經 TestClient＋tests/integration/agent_support.py 組出即時資料與 FakeClock。驗收情境的測試名稱含情境編號
-（us3_7…），其餘以 008 FR-nnn 標示。依類別分組：通用檢查、US1、US2、US3、SC-003、US4。
+（us3_7…），其餘以 008 FR-nnn 標示。依類別分組：通用檢查、US1、US2、US3、SC-003、US5、US4。
 """
 
 from __future__ import annotations
@@ -102,10 +102,10 @@ class TestGenericChecks:
         assert_invalid(client.get(endpoint, params=params), endpoint, [name])
 
     def test_008_fr007_length_counted_after_trimming(self, client) -> None:
-        """20 字加頭尾空白不算超過：通用檢查放行（名稱查無結果屬 US5-4 的 200，由 US5 驗證）。"""
+        """20 字加頭尾空白不算超過：通用檢查放行，名稱查無結果 → 200、places 為空（US5-4）。"""
         r = client.get(PLACES, params=[("name", "  " + "台" * 20 + "  ")])
-        assert r.status_code != 404, "agent 路由尚未掛上"
-        assert not (r.status_code == 400 and r.json()["details"].get("fields") == ["name"]), r.text
+        assert r.status_code == 200, r.text
+        assert r.json()["places"] == []
 
     @pytest.mark.parametrize("endpoint", ENDPOINTS)
     def test_008_fr007_only_first_kind_of_error_returned(self, client, endpoint: str) -> None:
@@ -541,6 +541,115 @@ class TestSC003SelfCorrection:
         body = assert_error_response(client.get(CONDITIONS, params=[("from", "坪林"), ("to", "林口")]),
                                      "PLACE_NOT_FOUND")
         assert "坪林" in body["message"] and "林口" in body["message"]
+
+
+# ---------- US5：交流道與里程互查 ----------
+
+SOURCE = "交通部運輸資料流通服務平臺（TDX）"
+
+
+def places_ok(c: TestClient, params: Params) -> list[dict]:
+    """查 places：斷言 200、Cache-Control: no-store、符合 008 契約、頂層 source 為 TDX 標示；回傳 places。"""
+    r = c.get(PLACES, params=params)
+    assert r.status_code == 200, r.text
+    assert r.headers["cache-control"] == "no-store"
+    body = r.json()
+    assert set(body) == {"places", "source"}
+    assert body["source"] == SOURCE
+    assert_agent_conforms(body, "/places", 200)
+    assert all(set(p) == {"highway", "name", "km"} for p in body["places"])
+    return body["places"]
+
+
+def places_error(c: TestClient, params: Params, code: str) -> dict:
+    """400、指定 code、格式恰為 {code, message, details}、符合 008 契約 places 的 400、Cache-Control: no-store。"""
+    r = c.get(PLACES, params=params)
+    assert r.status_code == 400, r.text
+    body = r.json()
+    assert set(body) == {"code", "message", "details"}
+    assert body["code"] == code, body
+    assert isinstance(body["message"], str) and body["message"]
+    assert r.headers["cache-control"] == "no-store"
+    assert_agent_conforms(body, "/places", 400)
+    return body
+
+
+class TestUS5Places:
+    """US5：交流道與里程互查（008 FR-019；data-model §3.2、§6）。地點里程見 tests/agent_places.py。"""
+
+    def test_us5_1_name_on_two_highways(self, client) -> None:
+        """US5-1：「新竹系統」、不指定國道 → 兩筆：國 1 的 99.4K 與國 3 的 100.8K。"""
+        assert places_ok(client, [("name", "新竹系統")]) == [{"highway": "1", "name": "新竹系統", "km": 99.4},
+                                                             {"highway": "3", "name": "新竹系統", "km": 100.8}]
+
+    def test_us5_2_name_includes_service_area(self, client) -> None:
+        """US5-2：「關西」→ 關西服務區與關西兩筆，依里程。"""
+        assert places_ok(client, [("name", "關西")]) == [{"highway": "3", "name": "關西服務區", "km": 76.2},
+                                                         {"highway": "3", "name": "關西", "km": 79.3}]
+
+    def test_us5_3_km_lists_previous_and_next_interchange(self, client) -> None:
+        """US5-3：國 3、33K → 前一個安坑 31.1、後一個中和 35.9。"""
+        assert places_ok(client, [("highway", "3"), ("km", "33")]) == [
+            {"highway": "3", "name": "安坑", "km": 31.1}, {"highway": "3", "name": "中和", "km": 35.9}]
+
+    def test_us5_3_km_excludes_service_area_and_transfer(self, client) -> None:
+        """US5-3：前後交流道不含服務區（國 3 77K 跳過關西服務區）與轉接道（國 1 59K 跳過中壢轉接一、二）。"""
+        assert places_ok(client, [("highway", "3"), ("km", "77")]) == [
+            {"highway": "3", "name": "大溪", "km": 62.7}, {"highway": "3", "name": "關西", "km": 79.3}]
+        assert places_ok(client, [("highway", "1"), ("km", "59")]) == [
+            {"highway": "1", "name": "林口", "km": 41.5}, {"highway": "1", "name": "新竹系統", "km": 99.4}]
+
+    def test_us5_3_km_at_highway_end_lists_one(self, client) -> None:
+        """端點外側沒有交流道時只列一個；km 格式同 FR-003（33K+500、K）。"""
+        assert places_ok(client, [("highway", "5"), ("km", "54.3K")]) == [
+            {"highway": "5", "name": "蘇澳", "km": 54.3}]
+        assert places_ok(client, [("highway", "3"), ("km", "33K+500")]) == [
+            {"highway": "3", "name": "安坑", "km": 31.1}, {"highway": "3", "name": "中和", "km": 35.9}]
+
+    @pytest.mark.parametrize("params", [[("name", "不存在")], [("name", "新竹系統"), ("highway", "2")]])
+    def test_us5_4_no_match_is_200_empty(self, client, params: Params) -> None:
+        """US5-4：沒有名稱符合 → 200、places 為空陣列。"""
+        assert places_ok(client, params) == []
+
+    def test_us5_name_normalized(self, client) -> None:
+        """FR-019：「臺」視同「台」、去結尾「交流道」。"""
+        assert places_ok(client, [("name", "臺中交流道")]) == [{"highway": "1", "name": "台中", "km": 178.6}]
+
+    def test_us5_name_empty_after_trimming_lists_all(self, client) -> None:
+        """name 為「交流道」（去尾後為空）→ 與 skill 相同列出全部地點，依國道、里程排序。"""
+        got = places_ok(client, [("name", "交流道"), ("highway", "5")])
+        assert got == [{"highway": "5", "name": n, "km": k} for n, k in AGENT_PLACES["5"].items()]
+
+    def test_us5_5_km_without_highway(self, client) -> None:
+        """US5-5：只給里程、沒給國道 → HIGHWAY_REQUIRED，candidates 為空物件。"""
+        body = places_error(client, [("km", "33")], "HIGHWAY_REQUIRED")
+        assert body["details"] == {"candidates": {}}
+
+    @pytest.mark.parametrize("params", [[("name", "關西"), ("km", "33")], [("highway", "3")],
+                                        [("highway", "3"), ("name", "關西"), ("km", "33")]])
+    def test_us5_5_name_and_km_both_or_neither(self, client, params: Params) -> None:
+        """US5-5：名稱與里程同時給或都沒給 → INVALID_ARGUMENT，fields 為 ["name","km"]。"""
+        body = places_error(client, params, "INVALID_ARGUMENT")
+        assert body["details"] == {"fields": ["name", "km"]}
+
+    def test_us5_6_name_with_highway(self, client) -> None:
+        """US5-6：「新竹系統」加國 3 → 只列國 3 的 100.8K。"""
+        assert places_ok(client, [("name", "新竹系統"), ("highway", "3")]) == [
+            {"highway": "3", "name": "新竹系統", "km": 100.8}]
+
+    def test_us5_7_km_out_of_range(self, client) -> None:
+        """US5-7：國 5、60K → KM_OUT_OF_RANGE，details.range 為 [0, 54.3]。"""
+        body = places_error(client, [("highway", "5"), ("km", "60")], "KM_OUT_OF_RANGE")
+        assert body["details"] == {"km": 60, "range": [0, 54.3]}
+
+    @pytest.mark.parametrize(("params", "details"), [
+        ([("highway", "3"), ("km", "33K 500")], {"fields": ["km"]}),  # 未編碼的 +
+        ([("highway", "3"), ("km", "汐止")], {"fields": ["km"]}),
+        ([("highway", "4"), ("name", "關西")], {"fields": ["highway"], "allowed": ["1", "2", "3", "5"]}),
+    ])
+    def test_us5_invalid_argument(self, client, params: Params, details: dict) -> None:
+        """data-model §3.2 2b、3a。"""
+        assert places_error(client, params, "INVALID_ARGUMENT")["details"] == details
 
 
 # ---------- US4：分辨資料是否可信 ----------

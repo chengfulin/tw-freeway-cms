@@ -240,3 +240,92 @@ def test_008_agent_places_match_tdx_history():
     for h, table in AGENT_PLACES.items():
         assert table == {n: hist[h][n] for n in table}, h
         assert (min(table.values()), max(table.values())) == (min(hist[h].values()), max(hist[h].values())), h
+
+
+# ---------- 008 find_places（FR-019；US5-1、US5-2、US5-4、US5-6）----------
+# 名稱包含正規化後的文字（「臺」→「台」、去結尾「交流道」）；含服務區與轉接道；依國道、里程、名稱排序。
+# 地點里程見 tests/agent_places.py。
+
+@pytest.mark.parametrize(("text", "highway", "expected"), [
+    ("新竹系統", None, [("1", "新竹系統", 99.4), ("3", "新竹系統", 100.8)]),  # US5-1
+    ("關西", None, [("3", "關西服務區", 76.2), ("3", "關西", 79.3)]),  # US5-2：含服務區，依里程
+    ("新竹系統", "3", [("3", "新竹系統", 100.8)]),  # US5-6
+    ("不存在", None, []),  # US5-4
+    ("新竹系統", "2", []),
+    ("臺中", None, [("1", "台中", 178.6)]),  # 「臺」→「台」
+    ("臺中交流道", None, [("1", "台中", 178.6)]),  # 去結尾「交流道」
+    ("新竹系統交流道", None, [("1", "新竹系統", 99.4), ("3", "新竹系統", 100.8)]),
+    ("中壢轉接", "1", [("1", "中壢轉接一", 58.65), ("1", "中壢轉接二", 60.3)]),  # 含轉接道
+    ("汐止", None, [("1", "汐止", 10.5), ("1", "汐止系統", 11.5), ("3", "汐止系統", 10.9)]),  # 國道優先於里程
+    ("蘇澳端", None, []),  # 只去「交流道」，不去「端」（與 skill 相同）
+    ("交流", None, []),
+    ("臺交流道", None, [("1", "台中", 178.6)]),  # 去尾後剩「台」
+])
+def test_008_fr019_find_places(text: str, highway: str | None, expected: list[tuple[str, str, float]]) -> None:
+    from app.domain.places import find_places
+    from tests.agent_places import AGENT_PLACES
+
+    assert find_places(AGENT_PLACES, text, highway) == expected
+
+
+def test_008_fr019_find_places_empty_text_after_trimming_lists_all() -> None:
+    """name 為「交流道」，去結尾後為空字串：與 skill 的 cmd_places 相同，空字串包含於每個名稱，列出全部地點
+    （依國道、里程、名稱排序；給 highway 時只列該國道）。"""
+    from app.domain.places import find_places
+    from tests.agent_places import AGENT_PLACES
+
+    assert find_places(AGENT_PLACES, "交流道") == sorted(
+        ((h, n, k) for h, t in AGENT_PLACES.items() for n, k in t.items()), key=lambda p: (p[0], p[2], p[1]))
+    assert find_places(AGENT_PLACES, "交流道", "5") == [("5", n, k) for n, k in AGENT_PLACES["5"].items()]
+
+
+def test_008_fr019_find_places_same_km_sorted_by_name() -> None:
+    from app.domain.places import find_places
+
+    places = {"1": {"乙站": 5.0, "甲站": 5.0, "丙站": 1.0}, "2": {}, "3": {"丁站": 0.0}, "5": {}}
+    assert find_places(places, "站") == [("1", "丙站", 1.0), ("1", "乙站", 5.0), ("1", "甲站", 5.0),
+                                         ("3", "丁站", 0.0)]
+
+
+def test_008_fr019_find_places_shares_normalization_with_match_place() -> None:
+    """名稱的共同正規化（去頭尾空白、「臺」→「台」）與 FR-004 的 match_place 為同一函式。"""
+    from app.domain import query
+    from app.domain.places import normalize_name
+
+    assert normalize_name(" 臺中 ") == "台中"
+    assert query.normalize_name is normalize_name
+
+
+# ---------- 008 places_around（FR-019；US5-3）----------
+# menu_stops 中里程 ≤ km 的最後一個與 > km 的第一個；不含服務區、休息站、轉接道、高公局、高架；端點外側沒有時只列一個。
+
+@pytest.mark.parametrize(("highway", "km", "expected"), [
+    ("3", 33.0, [("3", "安坑", 31.1), ("3", "中和", 35.9)]),  # US5-3
+    ("3", 31.1, [("3", "安坑", 31.1), ("3", "中和", 35.9)]),  # 恰在交流道上：算「前一個」
+    ("3", 77.0, [("3", "大溪", 62.7), ("3", "關西", 79.3)]),  # 不含關西服務區 76.2
+    ("1", 59.0, [("1", "林口", 41.5), ("1", "新竹系統", 99.4)]),  # 不含中壢轉接一、二
+    ("1", 0.0, [("1", "基隆端", 0.0), ("1", "汐止", 10.5)]),
+    ("1", 374.4, [("1", "高雄端", 374.4)]),  # 後面沒有：只列一個
+    ("5", 54.3, [("5", "蘇澳", 54.3)]),
+])
+def test_008_us5_3_places_around(highway: str, km: float, expected: list[tuple[str, str, float]]) -> None:
+    from app.domain.places import menu_stops, places_around
+    from tests.agent_places import AGENT_PLACES
+
+    assert places_around(menu_stops(AGENT_PLACES[highway]), highway, km) == expected
+
+
+def test_008_fr019_places_around_excludes_non_interchanges() -> None:
+    from app.domain.places import menu_stops, places_around
+
+    table = {"甲": 0.0, "乙服務區": 1.0, "丙休息站": 2.0, "丁轉接道": 3.0, "高公局": 4.0, "高架起點": 5.0,
+             "高架汐止端": 6.0, "戊": 10.0}
+    assert places_around(menu_stops(table), "1", 5.5) == [("1", "甲", 0.0), ("1", "戊", 10.0)]
+    assert places_around(menu_stops({"乙服務區": 1.0}), "1", 1.0) == []
+
+
+def test_008_fr019_places_around_before_first_stop() -> None:
+    """里程小於第一個交流道（前面沒有）：只列後一個。"""
+    from app.domain.places import places_around
+
+    assert places_around([("甲", 2.0), ("乙", 5.0)], "2", 1.0) == [("2", "甲", 2.0)]

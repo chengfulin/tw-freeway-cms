@@ -182,20 +182,20 @@ description: "008 路段路況查詢 API（agent 群組）實作任務清單"
 
 ### Tests for User Story 5（先寫、先失敗）
 
-- [ ] T054 [P] [US5] 單元測試 `backend/tests/unit/test_places.py` 加入（FR-019）：`find_places`（名稱包含正規化後文字；「臺」→「台」、去結尾「交流道」；含服務區與轉接道；新竹系統在國 1 與國 3 各一筆，US5-1；關西與關西服務區兩筆，US5-2；給 `highway` 時只列該國道，US5-6；無符合 → 空，US5-4；依國道、里程、名稱排序）；`places_around`（里程 ≤ km 的最後一個與 > km 的第一個；不含服務區、休息站、轉接道、高公局、高架；端點外側沒有時只列一個，US5-3）。
-- [ ] T055 [P] [US5] 單元測試 `backend/tests/unit/test_query.py` 加入 `resolve_places_query`（data-model §3.2；US5-5）：`name` 與 `km` 恰給一個，都給或都沒給 → `INVALID_ARGUMENT`、`fields`＝`["name","km"]`；`km` 不合格式 → `["km"]`；`highway` 非 1、2、3、5 → `allowed`；給 `km` 沒給 `highway` → `HIGHWAY_REQUIRED`；`km` 超出國道範圍 → `KM_OUT_OF_RANGE`（`km`、`range`）；`km` 格式與 FR-003 相同（含 `33K+500`）。
-- [ ] T056 [P] [US5] 整合測試 `backend/tests/integration/test_agent_api.py` 加入 US5-1～US5-7：逐條驗收情境；每筆含 `highway`、`name`、`km`，附頂層 `source`；200 與 400 回應符合契約。
-- [ ] T057 [P] [US5] 契約測試 `backend/tests/contract/test_agent_openapi_contract.py` 加入 `places` 200 與其 400 範例情境符合 008 契約。
-- [ ] T058 [P] [US5] 在 `backend/tests/differential/test_agent_vs_skill.py` 加入 `test_hist_places_match_skill`（SC-006、research R-11）：以歷史資料的交流道表，四條國道全部名稱各查一次 `name`（後端 `find_places`、skill `cmd_places`，以排序後的（國道、名稱、里程）集合比對），每條國道 `ceil(min)`～`floor(max)` 每一整數公里查一次 `highway`＋`km`（比對前後兩個交流道），差異 0；skill 的 `cmd_places` 以 monkeypatch 替換 `load_static`；並擴充 `gen_skill_expected.py` 與 committed 測試涵蓋 `places` 查詢（含 US5-1～US5-4 涉及者）。
-- [ ] T059 [US5] 重新執行 `gen_skill_expected.py`（需 `TW_FREEWAY_CMS_SKILL_PATH`，相依 T058）更新並提交 `backend/tests/differential/skill_expected.json`（加入 places 部分，conditions 部分不得改變）；skill 不可得時標阻塞。
+- [X] T054 [P] [US5] 單元測試 `backend/tests/unit/test_places.py` 加入（FR-019）：`find_places`（名稱包含正規化後文字；「臺」→「台」、去結尾「交流道」；含服務區與轉接道；新竹系統在國 1 與國 3 各一筆，US5-1；關西與關西服務區兩筆，US5-2；給 `highway` 時只列該國道，US5-6；無符合 → 空，US5-4；依國道、里程、名稱排序）；`places_around`（里程 ≤ km 的最後一個與 > km 的第一個；不含服務區、休息站、轉接道、高公局、高架；端點外側沒有時只列一個，US5-3）。
+- [X] T055 [P] [US5] 單元測試 `backend/tests/unit/test_query.py` 加入 `resolve_places_query`（data-model §3.2；US5-5）：`name` 與 `km` 恰給一個，都給或都沒給 → `INVALID_ARGUMENT`、`fields`＝`["name","km"]`；`km` 不合格式 → `["km"]`；`highway` 非 1、2、3、5 → `allowed`；給 `km` 沒給 `highway` → `HIGHWAY_REQUIRED`；`km` 超出國道範圍 → `KM_OUT_OF_RANGE`（`km`、`range`）；`km` 格式與 FR-003 相同（含 `33K+500`）。
+- [X] T056 [P] [US5] 整合測試 `backend/tests/integration/test_agent_api.py` 加入 US5-1～US5-7：逐條驗收情境；每筆含 `highway`、`name`、`km`，附頂層 `source`；200 與 400 回應符合契約。
+- [X] T057 [P] [US5] 契約測試 `backend/tests/contract/test_agent_openapi_contract.py` 加入 `places` 200 與其 400 範例情境符合 008 契約。
+- [X] T058 [P] [US5] 在 `backend/tests/differential/test_agent_vs_skill.py` 加入 `test_hist_places_match_skill`（SC-006、research R-11）：以歷史資料的交流道表，四條國道全部名稱各查一次 `name`（後端 `find_places`、skill `cmd_places`，以排序後的（國道、名稱、里程）集合比對），每條國道 `ceil(min)`～`floor(max)` 每一整數公里查一次 `highway`＋`km`（比對前後兩個交流道），差異 0；skill 的 `cmd_places` 以 monkeypatch 替換 `load_static`；並擴充 `gen_skill_expected.py` 與 committed 測試涵蓋 `places` 查詢（含 US5-1～US5-4 涉及者）。
+- [X] T059 [US5] 重新執行 `gen_skill_expected.py`（需 `TW_FREEWAY_CMS_SKILL_PATH`，相依 T058）更新並提交 `backend/tests/differential/skill_expected.json`（加入 places 部分，conditions 部分不得改變）；skill 不可得時標阻塞。
 
 ### Implementation for User Story 5
 
-- [ ] T060 [US5] 在 `backend/app/domain/places.py` 實作 `find_places(places, text, highway)` 與 `places_around(menu_stops, highway, km)`（FR-019；相依 T014）。使 T054 通過。
-- [ ] T061 [US5] 在 `backend/app/domain/query.py` 實作 `resolve_places_query`（FR-019、FR-003、FR-007；data-model §3.2 步驟 2～4），回 `ByName` 或 `ByKm`，錯誤以 `QueryError` 表達；`km` 重用 US1、US2 的 `parse_km`。使 T055 通過。
-- [ ] T062 [US5] 實作 `backend/app/application/places_service.py`（FR-019，data-model §6）：`PlacesResult(places: tuple[Place, ...])`；`name` 查全部地點、`highway`＋`km` 查 `menu_stops`；排序國道、里程、名稱；資料取自共用 `Datasets` 靜態資料。
-- [ ] T063 [US5] 實作 places 回應：`backend/app/transport/agent/schemas.py` 新增 places body 產生函式（`places`、頂層 `source`；與路由共用供差分測試呼叫）；`backend/app/transport/agent/routers.py` 的 `/places` 串起 params → `resolve_places_query` → service → body。使 T056、T057、T058 通過。
-- [ ] T064 [US5] 驗證 US5（不改檔）：執行 Independent Test 的指令；`TW_FREEWAY_CMS_SKILL_PATH=<skill scripts> uv run pytest tests/differential/test_agent_vs_skill.py -s` 確認 SC-006 差異 0；`uv run ruff check .`；`quickstart.md` §4「互查」走查。
+- [X] T060 [US5] 在 `backend/app/domain/places.py` 實作 `find_places(places, text, highway)` 與 `places_around(menu_stops, highway, km)`（FR-019；相依 T014）。使 T054 通過。
+- [X] T061 [US5] 在 `backend/app/domain/query.py` 實作 `resolve_places_query`（FR-019、FR-003、FR-007；data-model §3.2 步驟 2～4），回 `ByName` 或 `ByKm`，錯誤以 `QueryError` 表達；`km` 重用 US1、US2 的 `parse_km`。使 T055 通過。
+- [X] T062 [US5] 實作 `backend/app/application/places_service.py`（FR-019，data-model §6）：`PlacesResult(places: tuple[Place, ...])`；`name` 查全部地點、`highway`＋`km` 查 `menu_stops`；排序國道、里程、名稱；資料取自共用 `Datasets` 靜態資料。
+- [X] T063 [US5] 實作 places 回應：`backend/app/transport/agent/schemas.py` 新增 places body 產生函式（`places`、頂層 `source`；與路由共用供差分測試呼叫）；`backend/app/transport/agent/routers.py` 的 `/places` 串起 params → `resolve_places_query` → service → body。使 T056、T057、T058 通過。
+- [X] T064 [US5] 驗證 US5（不改檔）：執行 Independent Test 的指令；`TW_FREEWAY_CMS_SKILL_PATH=<skill scripts> uv run pytest tests/differential/test_agent_vs_skill.py -s` 確認 SC-006 差異 0；`uv run ruff check .`；`quickstart.md` §4「互查」走查。
 
 **Checkpoint**: 全部 user story 完成；`places` 與現行 skill 結果一致（SC-006）。
 

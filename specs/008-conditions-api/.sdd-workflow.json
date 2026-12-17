@@ -58,9 +58,9 @@
           "committed": true
         },
         "US5": {
-          "validated": false,
-          "reviewed": false,
-          "committed": false
+          "validated": true,
+          "reviewed": true,
+          "committed": true
         }
       }
     }

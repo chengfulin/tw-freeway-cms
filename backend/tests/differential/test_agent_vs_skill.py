@@ -1,18 +1,20 @@
-"""008 T029：agent 群組 conditions 與現行 tw-freeway-cms skill 的差分測試（SC-001、SC-002；research R-11、R-12）。
+"""008：agent 群組 conditions、places 與現行 tw-freeway-cms skill 的差分測試（SC-001、SC-002、SC-006；research R-11、
+R-12）。
 
-比對在 application＋schema 層進行（不經 HTTP）：後端側為 resolve_conditions → select_conditions → conditions_body
-（與路由同一個 body 產生函式），skill 側為 resolve_query → select；雙方吃同一批（看板、原文、Type），各自呼叫自己的
-make_message。輸入與 skill 的載入見 gen_skill_expected.py。
+比對在 application＋schema 層進行（不經 HTTP）：conditions 的後端側為 resolve_conditions → select_conditions →
+conditions_body（與路由同一個 body 產生函式），skill 側為 resolve_query → select；雙方吃同一批（看板、原文、Type），
+各自呼叫自己的 make_message。places 的後端側為 resolve_places_query → lookup_places → places_body，skill 側為
+cmd_places（load_static 換成同一份交流道表）。輸入與 skill 的載入見 gen_skill_expected.py。
 
 | 測試 | 需要 | 缺少時 |
 |---|---|---|
 | test_hist_conditions_match_skill（SC-001） | skill 路徑＋.tdx-history 的 2026-12-14 資料 | skip |
 | test_hist_names_match_skill（SC-001 名稱換算與錯誤） | skill 路徑＋歷史資料的交流道表 | skip |
 | test_hist_response_size（SC-002） | 歷史資料 | skip |
+| test_hist_places_match_skill（SC-006） | skill 路徑＋歷史資料的交流道表 | skip |
 | test_fixture_matches_committed_skill_expected | 提交的 skill_expected.json | **缺檔即失敗** |
+| test_fixture_places_match_committed_skill_expected | 提交的 skill_expected.json | **缺檔即失敗** |
 | test_live_fixture_matches_skill | TW_FREEWAY_CMS_SKILL_PATH | skip |
-
-SC-006（places）由 US5 加入。
 """
 
 from __future__ import annotations
@@ -30,11 +32,12 @@ from typing import Any
 import pytest
 
 from app.application.conditions_service import ConditionsResult, query_near
+from app.application.places_service import lookup_places
 from app.domain.conditions import SnapshotConditions, segment_events, select_conditions
 from app.domain.places import highway_range
-from app.domain.query import ConditionsArgs, QueryError, resolve_conditions
+from app.domain.query import ConditionsArgs, PlacesArgs, QueryError, resolve_conditions, resolve_places_query
 from app.infrastructure.tdx_adapters import TAIPEI, parse_cms_live
-from app.transport.agent.schemas import conditions_body
+from app.transport.agent.schemas import conditions_body, places_body
 from tests.differential.gen_skill_expected import (
     EXPECTED_PATH,
     SKILL_COMMIT,
@@ -43,9 +46,11 @@ from tests.differential.gen_skill_expected import (
     fixture_inputs,
     generate,
     load_skill,
+    places_queries,
     segment_queries,
     skill_conditions,
     skill_path,
+    skill_places,
     skill_query,
     static_from_tdx,
 )
@@ -90,6 +95,12 @@ def p95(values: list[int]) -> int:
     """最近秩法（nearest-rank）的 95 百分位。"""
     s = sorted(values)
     return s[max(0, math.ceil(0.95 * len(s)) - 1)]
+
+
+def backend_places(places: dict[str, dict[str, float]], q: dict[str, str]) -> list[dict[str, Any]]:
+    """後端：resolve_places_query → lookup_places → places_body 的 places。"""
+    query = resolve_places_query(PlacesArgs(highway=q.get("highway"), name=q.get("name"), km=q.get("km")), places)
+    return places_body(lookup_places(places, query))["places"]
 
 
 # ---------- 歷史資料（HIST）----------
@@ -308,6 +319,33 @@ def test_hist_response_size(hist_static) -> None:
         assert max(values) <= SC002_MAX, (hw, max(values))
 
 
+def test_hist_places_match_skill(hist_static, skill, monkeypatch) -> None:
+    """SC-006：HIST 交流道表，四條國道全部名稱各以「省略國道」與「指定所屬國道」查 name（另加去尾後為空的
+    「交流道」），以及每條國道 ceil(min)～floor(max) 每一整數公里查 highway＋km；後端與 skill 的 places 一致，差異 0。
+
+    名稱查詢以排序後的（國道、名稱、里程）比對（skill_places 已排序；後端本身即依國道、里程、名稱排序，也一併
+    驗證），里程查詢比對前後兩個交流道（含順序）。
+
+    名稱前後的空白由後端先去掉，skill 的 cmd_places 不會；這是刻意的差異，查詢集合不含這種輸入。"""
+    places = hist_static.places
+    monkeypatch.setattr(skill, "load_static", lambda: {"places": places})
+    queries: list[dict[str, str]] = [{"name": "交流道"}]
+    for hw, table in places.items():
+        queries += [q for n in table for q in ({"name": n}, {"name": n, "highway": hw})]
+    n_name = len(queries)
+    for hw in places:
+        lo_km, hi_km = highway_range(places, hw)
+        queries += [{"highway": hw, "km": str(k)} for k in range(math.ceil(lo_km), math.floor(hi_km) + 1)]
+    diffs: list[str] = []
+    for q in queries:
+        got, want = backend_places(places, q), skill_places(skill, q)
+        if got != want:
+            diffs.append(f"{q}：後端 {got}、skill {want}")
+    print(f"\nSC-006：名稱 {n_name} 次、里程 {len(queries) - n_name} 次，共 {len(queries)} 次查詢、差異 {len(diffs)}")
+    assert n_name > 1 and len(queries) > n_name
+    assert not diffs, "\n".join(diffs[:20])
+
+
 # ---------- prototype-v7（提交的期望檔）----------
 
 @pytest.fixture(scope="module")
@@ -330,8 +368,26 @@ def test_fixture_matches_committed_skill_expected(fixture_backend) -> None:
         assert got == {k: e[k] for k in ("query", "events", "messages")}, e["args"]
 
 
+def test_fixture_places_match_committed_skill_expected() -> None:
+    """SC-006（research R-12）：prototype-v7 的後端 places＝提交的 skill_expected.json（skill 產生）。
+
+    期望檔缺檔即失敗；查詢集合須與 places_queries 相同。"""
+    assert EXPECTED_PATH.is_file(), (f"缺 {EXPECTED_PATH.name}：以 {SKILL_ENV} 執行 "
+                                     "tests/differential/gen_skill_expected.py 產生並提交")
+    expected = json.loads(EXPECTED_PATH.read_text(encoding="utf-8")).get("places")
+    assert expected, "期望檔沒有 places 查詢"
+    static, _ = fixture_inputs()
+    assert {q for e in expected for q in e["args"]} == {"name", "highway", "km"}
+    assert any(e["places"] for e in expected) and any(not e["places"] for e in expected)
+    assert places_queries(static.places) == [e["args"] for e in expected], "查詢集合已變更，請重產期望檔"
+    for e in expected:
+        assert backend_places(static.places, e["args"]) == e["places"], e["args"]
+
+
 def test_live_fixture_matches_skill(skill) -> None:
     """設了 skill 路徑時即時以 prototype-v7 跑 skill：結果等於提交的期望檔（期望檔沒有過期）。"""
     assert EXPECTED_PATH.is_file()
-    committed = json.loads(EXPECTED_PATH.read_text(encoding="utf-8"))["conditions"]
-    assert generate(skill)["conditions"] == committed
+    committed = json.loads(EXPECTED_PATH.read_text(encoding="utf-8"))
+    generated = generate(skill)
+    assert generated["conditions"] == committed["conditions"]
+    assert generated["places"] == committed.get("places")

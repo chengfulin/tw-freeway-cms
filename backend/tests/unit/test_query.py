@@ -18,6 +18,18 @@ US2 案例：C1b＋C4c＋C2a／C2b（US2-1、US2-2）、C1b＋C3b（US2-3）、C
 （US2-6）、C5b（US2-7）、C1d（US2-8）、C1b＋C3c／C3d、C1b＋C2c、C1b＋C4b。
 US3 案例（錯誤，data-model §3.1 步驟 2～6）：參數組合 2a～2d、C1e（2e）、radiusKm 2f、C4d（3a）、C4e 與只給里程
 （3b～3d）、C3e（4a）、C7e～f（5a、5b）、C5c（6a、6b），以及多個錯誤並存時只回第一個（檢查順序）。
+
+resolve_places_query（data-model §3.2；FR-019）另有一表：
+
+| 特徵 | blocks | base |
+|---|---|---|
+| P1 條件 | a name｜b km｜c 都給（2a）｜d 都沒給（2a） | a |
+| P2 km 寫法 | a 數字、K、公里加公尺｜b 格式錯誤，含以文字開頭（2b） | a |
+| P3 highway | a 省略｜b 1、2、3、5｜c 其他值（3a）｜d 給 km 卻省略（3b） | a |
+| P4 km 與國道範圍 | a 範圍內（含端點）｜b 範圍外（4a） | a |
+
+US5 案例：base（P1a＋P3a）、P1a＋P3b（US5-6）、P1b＋P2a＋P3b＋P4a（US5-3）、P3d（US5-5）、P1c、P1d（US5-5）、
+P2b、P3c、P4b（US5-7），以及多個錯誤並存時只回第一個。
 """
 
 from __future__ import annotations
@@ -25,12 +37,16 @@ from __future__ import annotations
 import pytest
 
 from app.domain.query import (
+    ByKm,
+    ByName,
     ConditionsArgs,
+    PlacesArgs,
     QueryError,
     ResolvedQuery,
     match_place,
     parse_km,
     resolve_conditions,
+    resolve_places_query,
 )
 from tests.agent_places import AGENT_PLACES
 
@@ -398,3 +414,89 @@ def test_us3_out_of_range_message_shows_plain_number(value: str, shown: str) -> 
     with pytest.raises(QueryError) as exc:
         resolve_conditions(ConditionsArgs(highway="5", at=value), AGENT_PLACES)
     assert shown in exc.value.message
+
+
+# ---------- US5：交流道與里程互查（resolve_places_query；data-model §3.2）----------
+
+def places_query(**kw: str) -> ByName | ByKm:
+    return resolve_places_query(PlacesArgs(**kw), AGENT_PLACES)
+
+
+def places_error(kw: dict[str, str], code: str, details: dict, *keywords: str) -> QueryError:
+    with pytest.raises(QueryError) as exc:
+        places_query(**kw)
+    e = exc.value
+    assert (e.code, e.details) == (code, details), (e.code, e.details, e.message)
+    assert e.message and all(k in e.message for k in keywords), e.message
+    return e
+
+
+@pytest.mark.parametrize(("kw", "expected"), [
+    ({"name": "新竹系統"}, ByName(highway=None, text="新竹系統")),  # base、US5-1
+    ({"name": "新竹系統", "highway": "3"}, ByName(highway="3", text="新竹系統")),  # US5-6
+    ({"name": "臺中交流道"}, ByName(highway=None, text="臺中交流道")),  # 正規化由 find_places 處理
+    ({"name": "33"}, ByName(highway=None, text="33")),  # name 不檢查里程寫法
+    ({"highway": "3", "km": "33"}, ByKm(highway="3", km=33.0)),  # US5-3
+    ({"highway": "3", "km": "33.5K"}, ByKm(highway="3", km=33.5)),
+    ({"highway": "3", "km": "33K+500"}, ByKm(highway="3", km=33.5)),  # FR-003 公里加公尺
+    ({"highway": "3", "km": "33.5 k"}, ByKm(highway="3", km=33.5)),
+    ({"highway": "5", "km": "0"}, ByKm(highway="5", km=0.0)),  # 國道端點含入
+    ({"highway": "5", "km": "54.3"}, ByKm(highway="5", km=54.3)),
+])
+def test_us5_resolve_places_query(kw: dict[str, str], expected: ByName | ByKm) -> None:
+    assert places_query(**kw) == expected
+
+
+@pytest.mark.parametrize("kw", [{}, {"highway": "1"}, {"name": "關西", "km": "33"},
+                                {"name": "關西", "km": "33", "highway": "3"}])
+def test_us5_5_name_and_km_exactly_one(kw: dict[str, str]) -> None:
+    """US5-5（2a）：name 與 km 都給或都沒給 → INVALID_ARGUMENT，fields 為 ["name","km"]。"""
+    places_error(kw, "INVALID_ARGUMENT", {"fields": ["name", "km"]}, "name", "km")
+
+
+@pytest.mark.parametrize("value", ["-5", "+5", "33-35", "33K+1500", "33 K+500", "33K 500", "汐止", "K33", "１０",
+                                   "33 公里"])
+def test_us5_km_notation_error(value: str) -> None:
+    """2b：km 不合里程格式（含以文字開頭者）→ fields 為 ["km"]，message 附正確寫法與 + 的編碼提示。"""
+    places_error({"highway": "3", "km": value}, "INVALID_ARGUMENT", {"fields": ["km"]}, "km", "33.5K", "%2B")
+
+
+@pytest.mark.parametrize("kw", [{"highway": "4", "name": "關西"}, {"highway": "N1", "km": "33"}])
+def test_us5_invalid_highway(kw: dict[str, str]) -> None:
+    """3a：highway 不是 1、2、3、5 → allowed。"""
+    places_error(kw, "INVALID_ARGUMENT", {"fields": ["highway"], "allowed": ["1", "2", "3", "5"]}, "1、2、3、5")
+
+
+@pytest.mark.parametrize("value", ["33", "33K+500"])
+def test_us5_5_km_requires_highway(value: str) -> None:
+    """US5-5（3b）：給 km 沒給 highway → HIGHWAY_REQUIRED，candidates 為空物件。"""
+    places_error({"km": value}, "HIGHWAY_REQUIRED", {"candidates": {}}, "國道", "highway")
+
+
+@pytest.mark.parametrize(("kw", "km", "span"), [
+    ({"highway": "5", "km": "60"}, 60.0, [0.0, 54.3]),  # US5-7
+    ({"highway": "5", "km": "54.301"}, 54.301, [0.0, 54.3]),
+    ({"highway": "2", "km": "20.5"}, 20.5, [0.0, 20.4]),
+])
+def test_us5_7_km_out_of_range(kw: dict[str, str], km: float, span: list[float]) -> None:
+    """US5-7（4a）：km 在國道範圍外 → KM_OUT_OF_RANGE，km 為查詢里程、range 為國道端點。"""
+    places_error(kw, "KM_OUT_OF_RANGE", {"km": km, "range": span}, f"國道 {kw['highway']} 號")
+
+
+@pytest.mark.parametrize(("kw", "code", "first"), [
+    # 組合先於寫法、國道
+    ({"highway": "4", "name": "關西", "km": "-5"}, "INVALID_ARGUMENT", ["name", "km"]),
+    # 寫法先於國道
+    ({"highway": "4", "km": "-5"}, "INVALID_ARGUMENT", ["km"]),
+    ({"km": "abc"}, "INVALID_ARGUMENT", ["km"]),
+    # 國道值先於「km 需要國道」與里程範圍
+    ({"highway": "4", "km": "999"}, "INVALID_ARGUMENT", ["highway"]),
+    ({"km": "999"}, "HIGHWAY_REQUIRED", None),
+])
+def test_us5_check_order(kw: dict[str, str], code: str, first: list[str] | None) -> None:
+    """data-model §3.2：組合 → 寫法 → 國道 → 里程範圍，一次只回一種錯誤。"""
+    with pytest.raises(QueryError) as exc:
+        places_query(**kw)
+    assert exc.value.code == code
+    if first is not None:
+        assert exc.value.details["fields"] == first

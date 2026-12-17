@@ -1,5 +1,5 @@
 {
- "_comment": "008 research R-12：以 prototype-v7 跑 tw-freeway-cms skill（chengfulin/skills 6ad45f6）的 resolve_query＋select 產生；重產見 gen_skill_expected.py。",
+ "_comment": "008 research R-12：以 prototype-v7 跑 tw-freeway-cms skill（chengfulin/skills 6ad45f6）的 resolve_query＋select 與 cmd_places 產生；重產見 gen_skill_expected.py。",
  "conditions": [
   {
    "args": {
@@ -5231,6 +5231,2723 @@
     }
    ],
    "messages": []
+  }
+ ],
+ "places": [
+  {
+   "args": {
+    "name": "基隆端"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "基隆端",
+     "km": 0.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "汐止"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "汐止",
+     "km": 10.5
+    },
+    {
+     "highway": "1",
+     "name": "汐止系統",
+     "km": 11.7
+    },
+    {
+     "highway": "3",
+     "name": "汐止系統",
+     "km": 10.9
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "汐止系統"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "汐止系統",
+     "km": 11.7
+    },
+    {
+     "highway": "3",
+     "name": "汐止系統",
+     "km": 10.9
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "東湖"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "東湖",
+     "km": 15.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "內湖"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "內湖",
+     "km": 17.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "圓山"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "圓山",
+     "km": 23.4
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "台北"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台北",
+     "km": 25.4
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "三重"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "三重",
+     "km": 27.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "五股"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "五股",
+     "km": 33.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "林口"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "林口",
+     "km": 41.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "桃園"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "桃園",
+     "km": 49.3
+    },
+    {
+     "highway": "2",
+     "name": "南桃園",
+     "km": 11.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "機場系統"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "機場系統",
+     "km": 52.7
+    },
+    {
+     "highway": "2",
+     "name": "機場系統",
+     "km": 8.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "中壢"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "中壢",
+     "km": 62.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "楊梅"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "楊梅",
+     "km": 69.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "湖口"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "湖口",
+     "km": 83.7
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "竹北"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "竹北",
+     "km": 91.2
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "新竹"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "新竹",
+     "km": 95.6
+    },
+    {
+     "highway": "1",
+     "name": "新竹系統",
+     "km": 99.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "新竹系統"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "新竹系統",
+     "km": 99.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "頭份"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "頭份",
+     "km": 110.4
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "苗栗"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "苗栗",
+     "km": 132.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "台中"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "高雄端"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "機場端"
+   },
+   "places": [
+    {
+     "highway": "2",
+     "name": "機場端",
+     "km": 0.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "大園"
+   },
+   "places": [
+    {
+     "highway": "2",
+     "name": "大園",
+     "km": 1.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "大竹"
+   },
+   "places": [
+    {
+     "highway": "2",
+     "name": "大竹",
+     "km": 4.9
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "南桃園"
+   },
+   "places": [
+    {
+     "highway": "2",
+     "name": "南桃園",
+     "km": 11.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "大湳"
+   },
+   "places": [
+    {
+     "highway": "2",
+     "name": "大湳",
+     "km": 18.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "鶯歌系統"
+   },
+   "places": [
+    {
+     "highway": "2",
+     "name": "鶯歌系統",
+     "km": 20.4
+    },
+    {
+     "highway": "3",
+     "name": "鶯歌系統",
+     "km": 54.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "基金"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "基金",
+     "km": 0.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "瑪東系統"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "瑪東系統",
+     "km": 2.4
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "南港"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "南港",
+     "km": 14.9
+    },
+    {
+     "highway": "3",
+     "name": "南港系統",
+     "km": 16.4
+    },
+    {
+     "highway": "5",
+     "name": "南港系統",
+     "km": 0.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "南港系統"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "南港系統",
+     "km": 16.4
+    },
+    {
+     "highway": "5",
+     "name": "南港系統",
+     "km": 0.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "木柵"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "木柵",
+     "km": 20.7
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "新店"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "新店",
+     "km": 26.8
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "安坑"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "安坑",
+     "km": 31.1
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "中和"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "中和",
+     "km": 35.8
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "土城"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "土城",
+     "km": 42.8
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "樹林"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "樹林",
+     "km": 46.9
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "三鶯"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "三鶯",
+     "km": 50.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "大溪"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "大鵬灣端"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "石碇"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "石碇",
+     "km": 4.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "坪林"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "坪林",
+     "km": 14.9
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "頭城"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "頭城",
+     "km": 30.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "宜蘭"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "宜蘭",
+     "km": 38.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "羅東"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "羅東",
+     "km": 47.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "蘇澳"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "蘇澳",
+     "km": 54.2
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "關西"
+   },
+   "places": []
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "33"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "安坑",
+     "km": 31.1
+    },
+    {
+     "highway": "3",
+     "name": "中和",
+     "km": 35.8
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "不存在"
+   },
+   "places": []
+  },
+  {
+   "args": {
+    "name": "新竹系統",
+    "highway": "3"
+   },
+   "places": []
+  },
+  {
+   "args": {
+    "name": "臺中交流道"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "系統"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "汐止系統",
+     "km": 11.7
+    },
+    {
+     "highway": "1",
+     "name": "機場系統",
+     "km": 52.7
+    },
+    {
+     "highway": "1",
+     "name": "新竹系統",
+     "km": 99.6
+    },
+    {
+     "highway": "2",
+     "name": "機場系統",
+     "km": 8.6
+    },
+    {
+     "highway": "2",
+     "name": "鶯歌系統",
+     "km": 20.4
+    },
+    {
+     "highway": "3",
+     "name": "瑪東系統",
+     "km": 2.4
+    },
+    {
+     "highway": "3",
+     "name": "汐止系統",
+     "km": 10.9
+    },
+    {
+     "highway": "3",
+     "name": "南港系統",
+     "km": 16.4
+    },
+    {
+     "highway": "3",
+     "name": "鶯歌系統",
+     "km": 54.6
+    },
+    {
+     "highway": "5",
+     "name": "南港系統",
+     "km": 0.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "交流道"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "基隆端",
+     "km": 0.0
+    },
+    {
+     "highway": "1",
+     "name": "汐止",
+     "km": 10.5
+    },
+    {
+     "highway": "1",
+     "name": "汐止系統",
+     "km": 11.7
+    },
+    {
+     "highway": "1",
+     "name": "東湖",
+     "km": 15.3
+    },
+    {
+     "highway": "1",
+     "name": "內湖",
+     "km": 17.0
+    },
+    {
+     "highway": "1",
+     "name": "圓山",
+     "km": 23.4
+    },
+    {
+     "highway": "1",
+     "name": "台北",
+     "km": 25.4
+    },
+    {
+     "highway": "1",
+     "name": "三重",
+     "km": 27.5
+    },
+    {
+     "highway": "1",
+     "name": "五股",
+     "km": 33.3
+    },
+    {
+     "highway": "1",
+     "name": "林口",
+     "km": 41.6
+    },
+    {
+     "highway": "1",
+     "name": "桃園",
+     "km": 49.3
+    },
+    {
+     "highway": "1",
+     "name": "機場系統",
+     "km": 52.7
+    },
+    {
+     "highway": "1",
+     "name": "中壢",
+     "km": 62.6
+    },
+    {
+     "highway": "1",
+     "name": "楊梅",
+     "km": 69.3
+    },
+    {
+     "highway": "1",
+     "name": "湖口",
+     "km": 83.7
+    },
+    {
+     "highway": "1",
+     "name": "竹北",
+     "km": 91.2
+    },
+    {
+     "highway": "1",
+     "name": "新竹",
+     "km": 95.6
+    },
+    {
+     "highway": "1",
+     "name": "新竹系統",
+     "km": 99.6
+    },
+    {
+     "highway": "1",
+     "name": "頭份",
+     "km": 110.4
+    },
+    {
+     "highway": "1",
+     "name": "苗栗",
+     "km": 132.6
+    },
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    },
+    {
+     "highway": "2",
+     "name": "機場端",
+     "km": 0.0
+    },
+    {
+     "highway": "2",
+     "name": "大園",
+     "km": 1.0
+    },
+    {
+     "highway": "2",
+     "name": "大竹",
+     "km": 4.9
+    },
+    {
+     "highway": "2",
+     "name": "機場系統",
+     "km": 8.6
+    },
+    {
+     "highway": "2",
+     "name": "南桃園",
+     "km": 11.6
+    },
+    {
+     "highway": "2",
+     "name": "大湳",
+     "km": 18.5
+    },
+    {
+     "highway": "2",
+     "name": "鶯歌系統",
+     "km": 20.4
+    },
+    {
+     "highway": "3",
+     "name": "基金",
+     "km": 0.0
+    },
+    {
+     "highway": "3",
+     "name": "瑪東系統",
+     "km": 2.4
+    },
+    {
+     "highway": "3",
+     "name": "汐止系統",
+     "km": 10.9
+    },
+    {
+     "highway": "3",
+     "name": "南港",
+     "km": 14.9
+    },
+    {
+     "highway": "3",
+     "name": "南港系統",
+     "km": 16.4
+    },
+    {
+     "highway": "3",
+     "name": "木柵",
+     "km": 20.7
+    },
+    {
+     "highway": "3",
+     "name": "新店",
+     "km": 26.8
+    },
+    {
+     "highway": "3",
+     "name": "安坑",
+     "km": 31.1
+    },
+    {
+     "highway": "3",
+     "name": "中和",
+     "km": 35.8
+    },
+    {
+     "highway": "3",
+     "name": "土城",
+     "km": 42.8
+    },
+    {
+     "highway": "3",
+     "name": "樹林",
+     "km": 46.9
+    },
+    {
+     "highway": "3",
+     "name": "三鶯",
+     "km": 50.0
+    },
+    {
+     "highway": "3",
+     "name": "鶯歌系統",
+     "km": 54.6
+    },
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    },
+    {
+     "highway": "5",
+     "name": "南港系統",
+     "km": 0.0
+    },
+    {
+     "highway": "5",
+     "name": "石碇",
+     "km": 4.0
+    },
+    {
+     "highway": "5",
+     "name": "坪林",
+     "km": 14.9
+    },
+    {
+     "highway": "5",
+     "name": "頭城",
+     "km": 30.3
+    },
+    {
+     "highway": "5",
+     "name": "宜蘭",
+     "km": 38.0
+    },
+    {
+     "highway": "5",
+     "name": "羅東",
+     "km": 47.0
+    },
+    {
+     "highway": "5",
+     "name": "蘇澳",
+     "km": 54.2
+    }
+   ]
+  },
+  {
+   "args": {
+    "name": "交流道",
+    "highway": "5"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "南港系統",
+     "km": 0.0
+    },
+    {
+     "highway": "5",
+     "name": "石碇",
+     "km": 4.0
+    },
+    {
+     "highway": "5",
+     "name": "坪林",
+     "km": 14.9
+    },
+    {
+     "highway": "5",
+     "name": "頭城",
+     "km": 30.3
+    },
+    {
+     "highway": "5",
+     "name": "宜蘭",
+     "km": 38.0
+    },
+    {
+     "highway": "5",
+     "name": "羅東",
+     "km": 47.0
+    },
+    {
+     "highway": "5",
+     "name": "蘇澳",
+     "km": 54.2
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "0"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "基隆端",
+     "km": 0.0
+    },
+    {
+     "highway": "1",
+     "name": "汐止",
+     "km": 10.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "10"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "基隆端",
+     "km": 0.0
+    },
+    {
+     "highway": "1",
+     "name": "汐止",
+     "km": 10.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "20"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "內湖",
+     "km": 17.0
+    },
+    {
+     "highway": "1",
+     "name": "圓山",
+     "km": 23.4
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "30"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "三重",
+     "km": 27.5
+    },
+    {
+     "highway": "1",
+     "name": "五股",
+     "km": 33.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "40"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "五股",
+     "km": 33.3
+    },
+    {
+     "highway": "1",
+     "name": "林口",
+     "km": 41.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "50"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "桃園",
+     "km": 49.3
+    },
+    {
+     "highway": "1",
+     "name": "機場系統",
+     "km": 52.7
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "60"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "機場系統",
+     "km": 52.7
+    },
+    {
+     "highway": "1",
+     "name": "中壢",
+     "km": 62.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "70"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "楊梅",
+     "km": 69.3
+    },
+    {
+     "highway": "1",
+     "name": "湖口",
+     "km": 83.7
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "80"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "楊梅",
+     "km": 69.3
+    },
+    {
+     "highway": "1",
+     "name": "湖口",
+     "km": 83.7
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "90"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "湖口",
+     "km": 83.7
+    },
+    {
+     "highway": "1",
+     "name": "竹北",
+     "km": 91.2
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "100"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "新竹系統",
+     "km": 99.6
+    },
+    {
+     "highway": "1",
+     "name": "頭份",
+     "km": 110.4
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "110"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "新竹系統",
+     "km": 99.6
+    },
+    {
+     "highway": "1",
+     "name": "頭份",
+     "km": 110.4
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "120"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "頭份",
+     "km": 110.4
+    },
+    {
+     "highway": "1",
+     "name": "苗栗",
+     "km": 132.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "130"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "頭份",
+     "km": 110.4
+    },
+    {
+     "highway": "1",
+     "name": "苗栗",
+     "km": 132.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "140"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "苗栗",
+     "km": 132.6
+    },
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "150"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "苗栗",
+     "km": 132.6
+    },
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "160"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "苗栗",
+     "km": 132.6
+    },
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "170"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "苗栗",
+     "km": 132.6
+    },
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "180"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "190"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "200"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "210"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "220"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "230"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "240"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "250"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "260"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "270"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "280"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "290"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "300"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "310"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "320"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "330"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "340"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "350"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "360"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "370"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "台中",
+     "km": 178.0
+    },
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "1",
+    "km": "374.3"
+   },
+   "places": [
+    {
+     "highway": "1",
+     "name": "高雄端",
+     "km": 374.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "2",
+    "km": "0"
+   },
+   "places": [
+    {
+     "highway": "2",
+     "name": "機場端",
+     "km": 0.0
+    },
+    {
+     "highway": "2",
+     "name": "大園",
+     "km": 1.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "2",
+    "km": "10"
+   },
+   "places": [
+    {
+     "highway": "2",
+     "name": "機場系統",
+     "km": 8.6
+    },
+    {
+     "highway": "2",
+     "name": "南桃園",
+     "km": 11.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "2",
+    "km": "20"
+   },
+   "places": [
+    {
+     "highway": "2",
+     "name": "大湳",
+     "km": 18.5
+    },
+    {
+     "highway": "2",
+     "name": "鶯歌系統",
+     "km": 20.4
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "2",
+    "km": "20.4"
+   },
+   "places": [
+    {
+     "highway": "2",
+     "name": "鶯歌系統",
+     "km": 20.4
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "0"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "基金",
+     "km": 0.0
+    },
+    {
+     "highway": "3",
+     "name": "瑪東系統",
+     "km": 2.4
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "10"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "瑪東系統",
+     "km": 2.4
+    },
+    {
+     "highway": "3",
+     "name": "汐止系統",
+     "km": 10.9
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "20"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "南港系統",
+     "km": 16.4
+    },
+    {
+     "highway": "3",
+     "name": "木柵",
+     "km": 20.7
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "30"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "新店",
+     "km": 26.8
+    },
+    {
+     "highway": "3",
+     "name": "安坑",
+     "km": 31.1
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "40"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "中和",
+     "km": 35.8
+    },
+    {
+     "highway": "3",
+     "name": "土城",
+     "km": 42.8
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "50"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "三鶯",
+     "km": 50.0
+    },
+    {
+     "highway": "3",
+     "name": "鶯歌系統",
+     "km": 54.6
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "60"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "鶯歌系統",
+     "km": 54.6
+    },
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "70"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "80"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "90"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "100"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "110"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "120"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "130"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "140"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "150"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "160"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "170"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "180"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "190"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "200"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "210"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "220"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "230"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "240"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "250"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "260"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "270"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "280"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "290"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "300"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "310"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "320"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "330"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "340"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "350"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "360"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "370"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "380"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "390"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "400"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "410"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "420"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "430"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大溪",
+     "km": 62.7
+    },
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "3",
+    "km": "431.5"
+   },
+   "places": [
+    {
+     "highway": "3",
+     "name": "大鵬灣端",
+     "km": 431.5
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "5",
+    "km": "0"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "南港系統",
+     "km": 0.0
+    },
+    {
+     "highway": "5",
+     "name": "石碇",
+     "km": 4.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "5",
+    "km": "10"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "石碇",
+     "km": 4.0
+    },
+    {
+     "highway": "5",
+     "name": "坪林",
+     "km": 14.9
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "5",
+    "km": "20"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "坪林",
+     "km": 14.9
+    },
+    {
+     "highway": "5",
+     "name": "頭城",
+     "km": 30.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "5",
+    "km": "30"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "坪林",
+     "km": 14.9
+    },
+    {
+     "highway": "5",
+     "name": "頭城",
+     "km": 30.3
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "5",
+    "km": "40"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "宜蘭",
+     "km": 38.0
+    },
+    {
+     "highway": "5",
+     "name": "羅東",
+     "km": 47.0
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "5",
+    "km": "50"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "羅東",
+     "km": 47.0
+    },
+    {
+     "highway": "5",
+     "name": "蘇澳",
+     "km": 54.2
+    }
+   ]
+  },
+  {
+   "args": {
+    "highway": "5",
+    "km": "54.2"
+   },
+   "places": [
+    {
+     "highway": "5",
+     "name": "蘇澳",
+     "km": 54.2
+    }
+   ]
   }
  ]
 }

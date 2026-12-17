@@ -5,8 +5,6 @@
 - 200 以 JSONResponse 輸出並帶 Cache-Control: no-store（FR-016）。
 - 不讀 X-Fixture-Scenario（research R-19）：agent 群組一律用未帶情境的即時資料。
 - 不 import web 群組的 transport/schemas.py（research R-1）；404、405 等由共用錯誤 handler 處理（外框相同）。
-
-/places 目前只做通用檢查，通過後回 501（尚未實作）。
 """
 
 from __future__ import annotations
@@ -16,12 +14,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException
 
 from app.application.conditions_service import ConditionsService
 from app.application.places_service import PlacesService
 from app.transport.agent.params import conditions_args, places_args
-from app.transport.agent.schemas import ConditionsResponse, PlacesResponse, conditions_body
+from app.transport.agent.schemas import ConditionsResponse, PlacesResponse, conditions_body, places_body
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,5 +61,5 @@ async def find_places(
     name: Annotated[OptStr, Query()] = None,
     km: Annotated[OptStr, Query()] = None,
 ) -> JSONResponse:
-    places_args(request)
-    raise HTTPException(501, "尚未實作")  # US5：services.places → body
+    result = await services.places.places(places_args(request))
+    return JSONResponse(places_body(result), headers={"Cache-Control": "no-store"})
