@@ -1,0 +1,14 @@
+{
+  "feature": "009-requirement-refinement",
+  "flow": "lite",
+  "baseline": {
+    "feature": "001-freeway-road-status＋002、004～007 requirement-refinement＋003-vertical-mileage-v7＋008-conditions-api",
+    "ref": "0.5.0",
+    "note": "0.5.0 之後的需求釐清與修正；007 因 tag 0.4.1 封口"
+  },
+  "changes": {
+    "CR-01": {"approved": true, "validated": false, "reviewed": false, "committed": false},
+    "CR-02": {"approved": true, "validated": false, "reviewed": false, "committed": false},
+    "CR-03": {"approved": true, "validated": false, "reviewed": false, "committed": false}
+  }
+}
