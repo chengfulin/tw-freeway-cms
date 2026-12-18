@@ -2,15 +2,16 @@
  * 播報摘要組句 composeSummary（FR-045～FR-047；摘要文字＝播報文字）。逐字依 Prototype v3 `summary3`／`summary4`／`sentences`。
  * - 第一句為結論（依播報順序 PRI 列舉篩選中類別）；之後最多三件事件，同類併一句。
  * - 施工封閉管制類別依看板原文說封閉、管制或施工，並依用詞分句，順序封閉、管制、施工（009 CR-01，R-01～R-03）。
+ * - 施工封閉管制、事故、障礙類別在交流道名稱之後說出看板原文的車道位置（009 CR-02，R-05、R-06）；壅塞、天候不加。
  * - 前方模式「位於此段內」（distance ≤ 0）唸「你正位於…」、排最前並計入三件（FR-047）。
  * - 「更前方」不佔名額，另以一句「更前方，…」唸出。
  * - 國 1 平面／高架事件把層別置於里程前；天候以看板內容（summary）稱呼。
  * - 資料過舊時加「這是 n 分鐘前的資料。」。
  */
-import { CATEGORY_META, PRI } from './categoryMeta'
+import { CATEGORY_META, FIXED_SPEECH, PRI } from './categoryMeta'
 import { directionLabel, levelLabel, nearNames, num1, segmentsOf } from './format'
 import type { Category, Direction, Level, Source } from './types'
-import { WORK_WORDINGS, workWording } from './workWording'
+import { WORK_WORDINGS, laneWords, workWording, type WorkWording } from './workWording'
 
 /** 摘要用事件（routeView／aheadView 事件的子集）。 */
 export interface SummaryEvent {
@@ -28,7 +29,7 @@ export interface SummaryEvent {
   segments?: readonly { kmFrom: number; kmTo: number }[]
   /** 判讀摘要（天候以此稱呼，如「濃霧」） */
   summary: string
-  /** 看板原文（API `sources[].text`，依看板順序）；施工封閉管制類別的用詞由此判斷（009 CR-01） */
+  /** 看板原文（API `sources[].text`，依看板順序）；施工封閉管制類別的用詞（009 CR-01）與車道詞（009 CR-02）由此判斷 */
   sources: readonly Pick<Source, 'text'>[]
   /** 前方模式：距離（km，已四捨五入到 0.1）；≤ 0 為位於此段內 */
   distance?: number
@@ -85,6 +86,15 @@ function spokenPart(e: SummaryEvent): string {
   return `${layer ? `${layer} ` : ''}${spokenRanges(e)} ${nearNames(e).join('到')}`
 }
 
+/** 說車道詞的類別（009 R-05）。 */
+const LANE_CATS: ReadonlySet<Category> = new Set<Category>(['work', 'accident', 'obstacle'])
+
+/** spokenPart 再接車道詞（009 R-05）：「平面 31 到 32K 五股外線」；以數字開頭的車道詞前留一個空白。 */
+function spokenPartWithLane(e: SummaryEvent): string {
+  const lane = LANE_CATS.has(e.category) ? laneWords(e.sources.map((s) => s.text)) : ''
+  return `${spokenPart(e)}${/^\d/.test(lane) ? ' ' : ''}${lane}`
+}
+
 function distPhrase(e: SummaryEvent): string {
   const d = e.distance ?? 0
   return d < 1 ? '前方不到 1 公里，' : `再 ${Math.round(d)} 公里，`
@@ -109,19 +119,19 @@ function pickEvents(list: SummaryEvent[]): SummaryEvent[] {
 }
 
 /** 施工封閉管制類別的用詞（009 R-01）。 */
-function wordingOf(e: SummaryEvent): string {
+function wordingOf(e: SummaryEvent): WorkWording {
   return workWording(e.sources.map((s) => s.text))
 }
 
 function segSentence(e: SummaryEvent): string {
-  const call = e.category === 'weather' ? e.summary : e.category === 'work' ? wordingOf(e) : CATEGORY_META[e.category].call
-  return `你正位於 ${spokenPart(e)}的${call}路段。`
+  const call = e.category === 'weather' ? e.summary : e.category === 'work' ? wordingOf(e) : FIXED_SPEECH[e.category].call
+  return `你正位於 ${spokenPartWithLane(e)}的${call}路段。`
 }
 
 /** 同類事件分組成句：施工封閉管制依用詞分句（009 R-02，順序封閉、管制、施工），其他類別一句。 */
-function verbGroups(c: Category, g: SummaryEvent[]): { verb: string; events: SummaryEvent[] }[] {
-  if (c !== 'work') return [{ verb: CATEGORY_META[c].verb, events: g }]
-  return WORK_WORDINGS.map((w) => ({ verb: w as string, events: g.filter((e) => wordingOf(e) === w) })).filter((x) => x.events.length)
+function verbGroups(c: Exclude<Category, 'weather'>, g: SummaryEvent[]): { verb: string; events: SummaryEvent[] }[] {
+  if (c !== 'work') return [{ verb: FIXED_SPEECH[c].verb, events: g }]
+  return WORK_WORDINGS.map((w) => ({ verb: w, events: g.filter((e) => wordingOf(e) === w) })).filter((x) => x.events.length)
 }
 
 function sentences(input: SummaryEvent[], opt: { dist: boolean; multiDir: boolean }): string {
@@ -142,7 +152,7 @@ function sentences(input: SummaryEvent[], opt: { dist: boolean; multiDir: boolea
     // 是否加方向詞依整個類別判斷（同基準）；施工封閉管制分句後各句仍沿用
     const multi = opt.multiDir && new Set(g.map((e) => e.direction)).size > 1
     for (const { verb, events } of verbGroups(c, g)) {
-      out += events.map((e) => `${multi ? `${directionLabel(e.direction)} ` : ''}${dp(e)}${spokenPart(e)}`).join('、') + `${verb}。`
+      out += events.map((e) => `${multi ? `${directionLabel(e.direction)} ` : ''}${dp(e)}${spokenPartWithLane(e)}`).join('、') + `${verb}。`
     }
   }
   return out

@@ -108,7 +108,7 @@ describe('routeView 國 1 頭份→新竹 (S3-02)', () => {
   it('counts and summary input match ui-contracts S3-02', () => {
     expect(v.counts).toEqual({ accident: 1, obstacle: 0, congestion: 1, work: 1, weather: 0 })
     expect(composeSummary(routeSummaryInput(v), { selectedCats: new Set(ALL), ageMin: 2, stale: false })).toBe(
-      '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。96K 新竹有事故。106 到 100K 頭份到新竹系統塞車。108 到 107K 頭份封閉。',
+      '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。96K 新竹內線有事故。106 到 100K 頭份到新竹系統塞車。108 到 107K 頭份外線封閉。',
     )
   })
 })
@@ -168,7 +168,7 @@ describe('routeView both directions (FR-021, S3-07)', () => {
   })
   it('summary matches S3-07', () => {
     expect(composeSummary(routeSummaryInput(v), { selectedCats: new Set(ALL), ageMin: 2, stale: false })).toBe(
-      '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。國 1 南向新竹到頭份有壅塞。96K 新竹有事故。北向 106 到 100K 頭份到新竹系統、南向 99 到 102K 新竹系統塞車。',
+      '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。國 1 南向新竹到頭份有壅塞。96K 新竹內線有事故。北向 106 到 100K 頭份到新竹系統、南向 99 到 102K 新竹系統塞車。',
     )
   })
 })

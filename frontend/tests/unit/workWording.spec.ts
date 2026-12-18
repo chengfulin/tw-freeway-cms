@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { WORK_WORDINGS, workWording } from '@/domain/workWording'
+import { WORK_WORDINGS, laneWords, workWording } from '@/domain/workWording'
 
 // 009 CR-01（R-01、DEC-1）：施工封閉管制類別的用詞依該事件全部看板原文決定。
 describe('workWording (009 CR-01, R-01)', () => {
@@ -30,5 +30,72 @@ describe('workWording (009 CR-01, R-01)', () => {
   })
   it('sentence order is 封閉, 管制, 施工 (R-02)', () => {
     expect(WORK_WORDINGS).toEqual(['封閉', '管制', '施工'])
+  })
+})
+
+// 009 CR-02（R-06、DEC-2）：車道詞取自該事件全部看板原文，正規化後去重，以「及」相連。
+describe('laneWords (009 CR-02, R-06)', () => {
+  it('CR-02-1 RPT-1 boards', () => {
+    expect(laneWords(['6 -12K內線移動施工請小心駕駛', '施工維護 6 -12K內線移動施工'])).toBe('內線')
+    expect(laneWords(['平面31-32K外側施工'])).toBe('外線')
+  })
+  it('CR-02-2 spacing variants of 中2線 collapse to one', () => {
+    expect(laneWords(['平面 36.8K 中2線 事故', '國1 平面南36.8K 中2 線事故', '交通事故 平面36.8K中2 線事故'])).toBe('中 2 線')
+  })
+  it('CR-02-3 prototype E2, E12, E3', () => {
+    expect(laneWords(['國1北向96K事故 佔用內側車道'])).toBe('內線')
+    expect(laneWords(['國3南向25.4K 故障車 佔用路肩'])).toBe('路肩')
+    expect(laneWords(['國1北向108-107K 外側車道施工封閉'])).toBe('外線')
+  })
+  it('CR-02-4 no lane words -> empty string', () => {
+    expect(laneWords(['國1南向35.2K 散落物 注意'])).toBe('')
+    expect(laneWords([])).toBe('')
+  })
+  it('CR-02-6 different lane words across boards joined with 及 in board order', () => {
+    expect(laneWords(['內線施工', '外路肩施工'])).toBe('內線及外路肩')
+    expect(laneWords(['外路肩施工 內2線施工'])).toBe('外路肩及內 2 線')
+  })
+  it('CR-02-8 內側／外側 unify to 內線／外線, others as written', () => {
+    expect(laneWords(['內側事故'])).toBe('內線')
+    expect(laneWords(['內側車道施工'])).toBe('內線')
+    expect(laneWords(['外側', '外側車道', '外線'])).toBe('外線')
+    expect(laneWords(['中線散落物'])).toBe('中線')
+    expect(laneWords(['中間車道事故'])).toBe('中間車道')
+    expect(laneWords(['中外線事故'])).toBe('中外線')
+    expect(laneWords(['內路肩散落物'])).toBe('內路肩')
+  })
+  it('CR-02-9 外側2車道 and 中外 線', () => {
+    expect(laneWords(['外側2車道封閉'])).toBe('外側 2 車道')
+    expect(laneWords(['中外 線故障車'])).toBe('中外線')
+  })
+  it('number + 車道 and 中內線／內外線 combinations', () => {
+    expect(laneWords(['2車道封閉'])).toBe('2 車道')
+    expect(laneWords(['中內線散落物'])).toBe('中內線')
+    expect(laneWords(['內外線移動施工'])).toBe('內外線')
+  })
+  it('non-lane words are not lane positions', () => {
+    expect(laneWords(['匝道施工'])).toBe('')
+    expect(laneWords(['前方29.5Ｋ主線 儀控號誌管制中'])).toBe('')
+    expect(laneWords(['出口封閉'])).toBe('')
+    expect(laneWords(['變換車道請打方向燈'])).toBe('')
+  })
+
+  it('開放通行的路肩不是受影響的車道（DEC-6）', () => {
+    expect(laneWords(['施工維護(圖)363.2-365.8K 07-11時開放路肩'])).toBe('')
+    expect(laneWords(['233-234.4K 內2線施工 路肩開放'])).toBe('內 2 線')
+    expect(laneWords(['外側路肩開放小車行駛'])).toBe('')
+    expect(laneWords(['外側路肩故障車'])).toBe('外側路肩')
+    expect(laneWords(['封閉外側 路肩開放'])).toBe('外線')
+  })
+
+  it('「內側」「外側」後的數字要接「車道」才算車道詞的一部分', () => {
+    expect(laneWords(['外側25.3K 事故'])).toBe('外線')
+    expect(laneWords(['外側2車道封閉'])).toBe('外側 2 車道')
+  })
+
+  it('匝道上的車道不是主線的車道位置（DEC-7）', () => {
+    expect(laneWords(['石碇南入匝道施工占用外側'])).toBe('')
+    expect(laneWords(['施工維護 頭城出口匝道內側移動清掃'])).toBe('')
+    expect(laneWords(['石碇南入匝道施工占用外側', '26K 內線施工'])).toBe('內線')
   })
 })
