@@ -164,7 +164,7 @@ cd frontend && npm ci && npm run dev                    # Vite 開發伺服器�
 | `006-requirement-refinement` | 0.3.1 之後的修正：摘要標籤、無 K 區間、層別、出口事故 | 0.4.0 |
 | `007-requirement-refinement` | 0.4.0 之後的修正：依 TDX 資料授權條款標示資料來源 | 0.4.1 |
 | `008-conditions-api` | agent 群組 API：路段路況查詢與交流道里程互查 | 0.5.0 |
-| `009-requirement-refinement` | 0.5.0 之後的修正：播報句依看板原文說封閉、管制或施工，並說出車道位置 | 尚未發布 |
+| `009-requirement-refinement` | 0.5.0 之後的修正：播報句依看板原文說封閉、管制或施工，並說出車道位置 | 0.5.1 |
 
 ## 部署（Cloud Run）
 
@@ -233,7 +233,7 @@ gcloud run deploy tw-freeway-cms --source . --region asia-east1 \
 
 ### 3a. 版本發布：預覽 revision → 切換正式流量
 
-正式流量以版本 tag 固定在特定 revision（如 `v041`、`v050`），`gcloud run deploy` 建立的新 revision **不會自動接流量**。發布新版時先部署成不接流量的預覽 revision，驗證後再切換：
+正式流量以版本 tag 固定在特定 revision（如 `v050`、`v051`），`gcloud run deploy` 建立的新 revision **不會自動接流量**。發布新版時先部署成不接流量的預覽 revision，驗證後再切換：
 
 ```bash
 # 1. 部署預覽：沿用上方參數，另加 --no-traffic 與預覽 tag（如 PR 編號）
