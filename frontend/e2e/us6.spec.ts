@@ -21,7 +21,7 @@ const ROUTE_1B = `${ROUTE_1N}&both=1`
 const ROUTE_XL = `/route?hw=1&from=${enc('汐止')}&to=${enc('林口')}`
 /** v7 US6 情境 5 雙向汐止↔林口摘要（逐字＝Prototype S3-16 截圖；北向無事件句在前，南向依播報順序 事故→塞車→障礙） */
 const XL_BOTH_SUMMARY =
-  '國 1 北向林口到汐止目前沒有狀況。國 1 南向汐止到林口有事故、壅塞、障礙、施工封閉管制、天候。高架 30.5K 五股外線有事故。平面 23 到 27K 圓山到三重塞車。平面 35.2K 五股有障礙。'
+  '國 1 北向林口到汐止目前沒有狀況。國 1 南向汐止到林口有事故、壅塞、障礙、施工封閉管制、天候。高架 30.5K 五股外側車道有事故。平面 23 到 27K 圓山到三重塞車。平面 35.2K 五股有障礙。'
 const COMMUTE = `/route?hw=3&from=${enc('木柵')}&to=${enc('安坑')}`
 
 /** AC-P24 新增的主範圍壅塞（N1，同 tests/fixtures/api-snapshots/status-3-late.json）。 */
@@ -91,7 +91,7 @@ test.describe('route result broadcast (S3)', () => {
 
   test('AC-P3 play speaks exactly the displayed summary and turns into stop (S3-18)', async ({ page }) => {
     await openRoute(page, ROUTE_1N)
-    const text = '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。96K 新竹內線有事故。106 到 100K 頭份到新竹系統塞車。108 到 107K 頭份外線封閉。'
+    const text = '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。96K 新竹內側車道有事故。106 到 100K 頭份到新竹系統塞車。108 到 107K 頭份外側車道封閉。'
     await expect(summary(page)).toHaveText(text)
     await playBtn(page).click()
     await expect(stopBtn(page)).toBeVisible()
@@ -128,7 +128,7 @@ test.describe('route result broadcast (S3)', () => {
   test('AC-P5 both directions summary matches the brief example (S3-07)', async ({ page }) => {
     await openRoute(page, ROUTE_1B)
     await expect(summary(page)).toHaveText(
-      '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。國 1 南向新竹到頭份有壅塞。96K 新竹內線有事故。北向 106 到 100K 頭份到新竹系統、南向 99 到 102K 新竹系統塞車。',
+      '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。國 1 南向新竹到頭份有壅塞。96K 新竹內側車道有事故。北向 106 到 100K 頭份到新竹系統、南向 99 到 102K 新竹系統塞車。',
     )
   })
 
@@ -169,7 +169,7 @@ test.describe('route result broadcast (S3)', () => {
     // 0.2.0 us6.spec.ts:134 → v7 單一 none-selected 內的「全選」（FR-031；比照 us5.spec.ts:160）
     await page.locator('[data-region="none-selected"]').getByRole('button', { name: '全選' }).click()
     await expect(playBtn(page)).toBeEnabled()
-    await expect(summary(page)).toHaveText('國 3 南向木柵到安坑有障礙、施工封閉管制。25.4K 新店路肩有障礙。20 到 22K 木柵內線施工。')
+    await expect(summary(page)).toHaveText('國 3 南向木柵到安坑有障礙、施工封閉管制。25.4K 新店路肩有障礙。20 到 22K 木柵內側車道施工。')
   })
 
   test('FR-049 filter change while speaking cancels immediately', async ({ page }) => {
@@ -246,11 +246,11 @@ test.describe('ahead result broadcast (S4)', () => {
 
   test('AC-P6 full summary for 1 / 10 / 3 km (S4-01, S4-03; E10 39 到 41K per D-8)', async ({ page }) => {
     await locateAhead(page)
-    await expect(summary(page)).toHaveText('前方 1 公里有事故。前方不到 1 公里，32K 安坑外線有事故。更前方，再 8 公里，39 到 41K 中和到土城塞車。')
+    await expect(summary(page)).toHaveText('前方 1 公里有事故。前方不到 1 公里，32K 安坑外側車道有事故。更前方，再 8 公里，39 到 41K 中和到土城塞車。')
     await distBtn(page, 10).click()
-    await expect(summary(page)).toHaveText('前方 10 公里有事故、壅塞。前方不到 1 公里，32K 安坑外線有事故。再 8 公里，39 到 41K 中和到土城塞車。')
+    await expect(summary(page)).toHaveText('前方 10 公里有事故、壅塞。前方不到 1 公里，32K 安坑外側車道有事故。再 8 公里，39 到 41K 中和到土城塞車。')
     await distBtn(page, 3).click()
-    await expect(summary(page)).toHaveText('前方 3 公里有事故。前方不到 1 公里，32K 安坑外線有事故。更前方，再 8 公里，39 到 41K 中和到土城塞車。')
+    await expect(summary(page)).toHaveText('前方 3 公里有事故。前方不到 1 公里，32K 安坑外側車道有事故。更前方，再 8 公里，39 到 41K 中和到土城塞車。')
   })
 
   test('AC-P26 switching distance while speaking stops immediately (S4-03)', async ({ page }) => {

@@ -94,14 +94,14 @@ describe('scenario A (國 3 南向 31.2K)', () => {
     expect(summary(v1).startsWith('前方 1 公里有事故。')).toBe(true)
     expect(summary(v10).startsWith('前方 10 公里有事故、壅塞。')).toBe(true)
     expect(summary(v3).startsWith('前方 3 公里有事故。')).toBe(true)
-    expect(summary(v1)).toBe('前方 1 公里有事故。前方不到 1 公里，32K 安坑外線有事故。更前方，再 8 公里，39 到 41K 中和到土城塞車。')
+    expect(summary(v1)).toBe('前方 1 公里有事故。前方不到 1 公里，32K 安坑外側車道有事故。更前方，再 8 公里，39 到 41K 中和到土城塞車。')
   })
   it('AC-P18: 32.0K → E9 位於此段內; 32.2K → E9 out, sources listed as passed', () => {
     const at32 = view(snap, 32.0, 1)
     expect(at32.events.map((e) => e.id)).toEqual([E9])
     expect(at32.events[0]?.inside).toBe(true)
     expect(aheadDistanceText(at32.events[0]?.distance ?? NaN)).toBe('位於此段內')
-    expect(summary(at32)).toContain('你正位於 32K 安坑外線的事故路段。')
+    expect(summary(at32)).toContain('你正位於 32K 安坑外側車道的事故路段。')
     // fakeGeolocation 外插實算（32.000K、32.199K）
     expect(view(snap, 32.0004, 1).events[0]?.inside).toBe(true)
     const at322 = view(snap, 32.199, 1)

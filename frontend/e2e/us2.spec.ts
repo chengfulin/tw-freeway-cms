@@ -407,7 +407,7 @@ test('AC-P18 auto update moves position to 32.0K then 32.2K (S4-06)', async ({ p
   await expect(title(page)).toHaveText('國 3 南向 約 32.0K（安坑附近）')
   // 0.2.0 us2.spec.ts:338 → v7 示意旁事件卡
   await expect(vcards(page).locator('.dist')).toHaveText(['位於此段內'])
-  await expect.poll(async () => (await summary(page).textContent()) ?? '').toContain('你正位於 32K 安坑外線的事故路段。')
+  await expect.poll(async () => (await summary(page).textContent()) ?? '').toContain('你正位於 32K 安坑外側車道的事故路段。')
   await setGeoSteps(page, [{ kind: 'along', dkm: 1.0 }])
   await updateSettled(page)
   await advanceClock(page, AUTO_MS)
@@ -607,7 +607,7 @@ test('AC-P11 情境 A 3 km: 播報 summary starts with 前方 3 公里有事故�
   const said = (await speechLog(page)).filter((e) => e.type === 'speak').map((e) => (e.type === 'speak' ? e.text : ''))
   expect(said).toHaveLength(1)
   // 更前方另一句（E10 里程依 D-3 判讀為 39–41K）
-  expect(said[0]).toBe('前方 3 公里有事故。前方不到 1 公里，32K 安坑外線有事故。更前方，再 8 公里，39 到 41K 中和到土城塞車。')
+  expect(said[0]).toBe('前方 3 公里有事故。前方不到 1 公里，32K 安坑外側車道有事故。更前方，再 8 公里，39 到 41K 中和到土城塞車。')
   expect(said[0]).toBe(await summary(page).textContent())
 })
 
@@ -648,7 +648,7 @@ test('AC-09 情境 J 國 1 北向: car marker in right lane, ahead extends upwar
   await expect(beyond(page).locator('article .dist')).toHaveText('前方 10.4 公里')
   await expect(beyond(page).locator('article .ev-pos')).toHaveText('96K（新竹）')
   await expect(passed(page).locator('li')).toHaveCount(2)
-  await expect(summary(page)).toHaveText('前方 1 公里有壅塞。前方不到 1 公里，106 到 100K 頭份到新竹系統塞車。更前方，再 10 公里，96K 新竹內線有事故。')
+  await expect(summary(page)).toHaveText('前方 1 公里有壅塞。前方不到 1 公里，106 到 100K 頭份到新竹系統塞車。更前方，再 10 公里，96K 新竹內側車道有事故。')
 })
 
 test('US2-8 情境 K 國 2 東向: car in right lane at the bottom, ahead upward; 3 km obstacle dot (S4-21, S4-22)', async ({ page }) => {

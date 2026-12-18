@@ -3,6 +3,7 @@
  * - 第一句為結論（依播報順序 PRI 列舉篩選中類別）；之後最多三件事件，同類併一句。
  * - 施工封閉管制類別依看板原文說封閉、管制或施工，並依用詞分句，順序封閉、管制、施工（009 CR-01，R-01～R-03）。
  * - 施工封閉管制、事故、障礙類別在交流道名稱之後說出看板原文的車道位置（009 CR-02，R-05、R-06）；壅塞、天候不加。
+ * - 同三個類別的剩餘車道說明（「僅剩 1 車道」）接在動詞之後，以「，」相連，該事件自成一句（009 CR-02，R-09）。
  * - 前方模式「位於此段內」（distance ≤ 0）唸「你正位於…」、排最前並計入三件（FR-047）。
  * - 「更前方」不佔名額，另以一句「更前方，…」唸出。
  * - 國 1 平面／高架事件把層別置於里程前；天候以看板內容（summary）稱呼。
@@ -11,7 +12,7 @@
 import { CATEGORY_META, FIXED_SPEECH, PRI } from './categoryMeta'
 import { directionLabel, levelLabel, nearNames, num1, segmentsOf } from './format'
 import type { Category, Direction, Level, Source } from './types'
-import { WORK_WORDINGS, laneWords, workWording, type WorkWording } from './workWording'
+import { WORK_WORDINGS, laneWords, remainingLanes, workWording, type WorkWording } from './workWording'
 
 /** 摘要用事件（routeView／aheadView 事件的子集）。 */
 export interface SummaryEvent {
@@ -89,10 +90,20 @@ function spokenPart(e: SummaryEvent): string {
 /** 說車道詞的類別（009 R-05）。 */
 const LANE_CATS: ReadonlySet<Category> = new Set<Category>(['work', 'accident', 'obstacle'])
 
-/** spokenPart 再接車道詞（009 R-05）：「平面 31 到 32K 五股外線」；以數字開頭的車道詞前留一個空白。 */
+/**
+ * spokenPart 再接車道詞（009 R-05）：「平面 31 到 32K 五股外側」；以數字（含全形）開頭的車道詞前留一個空白，
+ * 沒有交流道名稱時 spokenPart 已以空白結尾，不再多加（CR-02-15）。
+ */
 function spokenPartWithLane(e: SummaryEvent): string {
   const lane = LANE_CATS.has(e.category) ? laneWords(e.sources.map((s) => s.text)) : ''
-  return `${spokenPart(e)}${/^\d/.test(lane) ? ' ' : ''}${lane}`
+  const part = spokenPart(e)
+  return `${part}${/^[0-9０-９]/.test(lane) && !part.endsWith(' ') ? ' ' : ''}${lane}`
+}
+
+/** 剩餘車道的說明（009 R-09）：「，僅剩 1 車道」；沒有說明或非三個類別時為空字串。 */
+function remainingNote(e: SummaryEvent): string {
+  const rem = LANE_CATS.has(e.category) ? remainingLanes(e.sources.map((s) => s.text)) : ''
+  return rem ? `，${rem}` : ''
 }
 
 function distPhrase(e: SummaryEvent): string {
@@ -125,7 +136,7 @@ function wordingOf(e: SummaryEvent): WorkWording {
 
 function segSentence(e: SummaryEvent): string {
   const call = e.category === 'weather' ? e.summary : e.category === 'work' ? wordingOf(e) : FIXED_SPEECH[e.category].call
-  return `你正位於 ${spokenPartWithLane(e)}的${call}路段。`
+  return `你正位於 ${spokenPartWithLane(e)}的${call}路段${remainingNote(e)}。`
 }
 
 /** 同類事件分組成句：施工封閉管制依用詞分句（009 R-02，順序封閉、管制、施工），其他類別一句。 */
@@ -151,8 +162,12 @@ function sentences(input: SummaryEvent[], opt: { dist: boolean; multiDir: boolea
     }
     // 是否加方向詞依整個類別判斷（同基準）；施工封閉管制分句後各句仍沿用
     const multi = opt.multiDir && new Set(g.map((e) => e.direction)).size > 1
+    const head = (e: SummaryEvent) => `${multi ? `${directionLabel(e.direction)} ` : ''}${dp(e)}${spokenPartWithLane(e)}`
     for (const { verb, events } of verbGroups(c, g)) {
-      out += events.map((e) => `${multi ? `${directionLabel(e.direction)} ` : ''}${dp(e)}${spokenPartWithLane(e)}`).join('、') + `${verb}。`
+      // 沒有剩餘車道說明的事件先併成一句；有說明的事件依原順序各成一句（009 R-09）
+      const plain = events.filter((e) => !remainingNote(e))
+      if (plain.length) out += plain.map(head).join('、') + `${verb}。`
+      for (const e of events) if (remainingNote(e)) out += `${head(e)}${verb}${remainingNote(e)}。`
     }
   }
   return out
