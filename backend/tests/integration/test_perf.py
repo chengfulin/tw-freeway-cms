@@ -3,6 +3,8 @@
 - fixture 模式、共用快取命中時 `/api/v1/highways/{1,2,3,5}/status` 連續 200 次，p95 < 150 ms。
 - 回應 gzip 後 < 50 KB（research R-1 契約：每條國道回傳全部事件與看板訊息）。
 - `request_log` 每筆請求 log 含 `data_age_sec`（SC-001 以 log 抽查資料延遲）。
+- 008 SC-004（research R-18）：同一條件下 agent 群組 `conditions`（20 公里雙向、整條國道）與 `places`（名稱、
+  國道＋里程）各連續 200 次，p95 < 1,000 ms。
 """
 
 from __future__ import annotations
@@ -109,3 +111,54 @@ def test_status_gzip_applied_for_largest_highway(client: TestClient) -> None:
     assert r.status_code == 200
     assert len(r.content) >= 1000
     assert r.headers.get("content-encoding") == "gzip"
+
+
+# ---------- 008 SC-004：agent 群組 conditions、places ----------
+
+AGENT_P95_LIMIT_MS = 1000.0
+# 20 公里雙向；整條國道（截到國道端點）
+AGENT_QUERIES = {
+    "20km": {"highway": "1", "from": "10", "to": "30"},
+    "whole-1": {"highway": "1", "from": "0", "to": "400"},
+    "whole-3": {"highway": "3", "from": "0", "to": "450"},
+}
+
+
+@pytest.mark.parametrize("name", sorted(AGENT_QUERIES), ids=[f"SC-004-{n}" for n in sorted(AGENT_QUERIES)])
+def test_008_sc_004_agent_conditions_p95_under_1s_on_cache_hit(client: TestClient, name: str) -> None:
+    params = AGENT_QUERIES[name]
+    assert client.get("/api/agent/v1/conditions", params=params).status_code == 200  # 預熱分段事件記憶
+    samples: list[float] = []
+    for _ in range(ROUNDS):
+        t0 = time.perf_counter()
+        r = client.get("/api/agent/v1/conditions", params=params)
+        samples.append((time.perf_counter() - t0) * 1000)
+        assert r.status_code == 200
+    p95 = _p95(samples)
+    print(f"SC-004 conditions {name}: p95 {p95:.1f} ms（{ROUNDS} 次）")
+    assert p95 < AGENT_P95_LIMIT_MS, f"conditions {name} p95 {p95:.1f} ms ≥ {AGENT_P95_LIMIT_MS} ms"
+
+
+# 名稱（含多條國道）與國道＋里程
+AGENT_PLACES_QUERIES = {
+    "name": {"name": "系統"},
+    "km": {"highway": "1", "km": "50"},
+}
+
+
+@pytest.mark.parametrize("name", sorted(AGENT_PLACES_QUERIES),
+                         ids=[f"SC-004-places-{n}" for n in sorted(AGENT_PLACES_QUERIES)])
+def test_008_sc_004_agent_places_p95_under_1s_on_cache_hit(client: TestClient, name: str) -> None:
+    params = AGENT_PLACES_QUERIES[name]
+    first = client.get("/api/agent/v1/places", params=params)
+    assert first.status_code == 200, first.text
+    assert first.json()["places"], "查詢應有結果，量到的才是實際比對的成本"
+    samples: list[float] = []
+    for _ in range(ROUNDS):
+        t0 = time.perf_counter()
+        r = client.get("/api/agent/v1/places", params=params)
+        samples.append((time.perf_counter() - t0) * 1000)
+        assert r.status_code == 200
+    p95 = _p95(samples)
+    print(f"SC-004 places {name}: p95 {p95:.1f} ms（{ROUNDS} 次）")
+    assert p95 < AGENT_P95_LIMIT_MS, f"places {name} p95 {p95:.1f} ms ≥ {AGENT_P95_LIMIT_MS} ms"

@@ -1,0 +1,395 @@
+<title>路段路況查詢</title>
+<style>
+:root{
+  --bg:#FFFBF2; --card:#FFFFFF; --ink:#1F2937; --sub:#5B6470; --line:#E6E0D2; --th:#F4EFE3;
+  --blue:#2B59C3; --blue-soft:#DCE6FA;
+  --yellow:#F5C242; --yellow-soft:#FDF1CF; --yellow-ink:#8A5A12;
+  --coral:#E4573D; --coral-soft:#FBDDD6;
+  --green:#3A9D6B; --green-soft:#D8F0E3;
+  --grey:#AEB6C0;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#171A20; --card:#21252E; --ink:#F1F3F6; --sub:#AEB6C2; --line:#343A45; --th:#2A303B;
+    --blue:#7FA3F0; --blue-soft:#243452; --yellow:#F7CF6B; --yellow-soft:#4A3C16; --yellow-ink:#F7CF6B;
+    --coral:#F08A74; --coral-soft:#4A2620; --green:#6FCB98; --green-soft:#1F3D2D; --grey:#6C7683; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#171A20; --card:#21252E; --ink:#F1F3F6; --sub:#AEB6C2; --line:#343A45; --th:#2A303B;
+  --blue:#7FA3F0; --blue-soft:#243452; --yellow:#F7CF6B; --yellow-soft:#4A3C16; --yellow-ink:#F7CF6B;
+  --coral:#F08A74; --coral-soft:#4A2620; --green:#6FCB98; --green-soft:#1F3D2D; --grey:#6C7683; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6}
+main{max-width:900px;margin:0 auto;padding-block:32px 72px;padding-inline:20px}
+h1{font-size:clamp(1.6rem,5vw,2.4rem);font-weight:900;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h2{font-size:1.35rem;font-weight:900;margin:40px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--blue)}
+h3{font-size:1.05rem;font-weight:700;margin:22px 0 6px}
+.meta{color:var(--sub);font-size:.9rem}
+.note{background:var(--yellow-soft);border-left:4px solid var(--yellow);padding:8px 12px;margin:10px 0;font-size:.9rem}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;margin:16px 0;display:grid;gap:12px}
+.panel h3{font-size:clamp(1.3rem,4vw,1.8rem);font-weight:900;line-height:1.2;margin:0;text-wrap:balance}
+.num{display:inline-block;font-weight:900;font-size:.75rem;letter-spacing:.15em;color:var(--blue);background:var(--blue-soft);padding:2px 10px;border-radius:999px;width:max-content}
+.pic{overflow-x:auto}
+.pic svg{display:block;width:100%;min-width:640px;height:auto}
+.cap{font-size:1.05rem;font-weight:500;max-width:52ch;margin:0}
+.cap b{font-weight:900}
+.cap small{display:block;color:var(--sub);font-size:.82rem;font-weight:400;margin-top:2px}
+text{font-family:var(--sans)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;overflow-x:auto}
+ul{margin:6px 0;padding-left:20px}
+li small{color:var(--sub)}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:.88rem}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--th)}
+.ok{color:var(--green);font-weight:700}.no{color:var(--coral);font-weight:700}
+code{font-size:.9em;background:var(--th);padding:1px 4px;border-radius:3px}
+pre{margin:0;font-size:.82rem;line-height:1.5;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="person" viewBox="0 0 100 110"><circle cx="50" cy="28" r="20" fill="currentColor"/><path d="M12 108 a38 38 0 0 1 76 0 z" fill="currentColor"/></symbol>
+    <symbol id="doc" viewBox="0 0 100 120"><path d="M14 6 h50 l22 22 v86 h-72 z" fill="currentColor"/><path d="M64 6 v22 h22" fill="none" stroke="#FFFFFF" stroke-width="4"/><g stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"><path d="M28 50 h44 M28 68 h44 M28 86 h30"/></g></symbol>
+    <symbol id="sheet" viewBox="0 0 120 100"><rect x="4" y="4" width="112" height="92" rx="6" fill="currentColor"/><g stroke="#FFFFFF" stroke-width="3"><path d="M4 28 h112 M4 50 h112 M4 72 h112 M40 4 v92 M78 4 v92"/></g></symbol>
+    <symbol id="term" viewBox="0 0 120 100"><rect x="4" y="4" width="112" height="92" rx="8" fill="currentColor"/><rect x="4" y="4" width="112" height="18" rx="8" fill="#FFFFFF" opacity=".35"/><path d="M22 44 l16 12 l-16 12" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 68 h30" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/></symbol>
+    <symbol id="bot" viewBox="0 0 100 110"><rect x="44" y="4" width="12" height="14" rx="3" fill="currentColor"/><circle cx="50" cy="4" r="5" fill="currentColor"/><rect x="10" y="18" width="80" height="62" rx="16" fill="currentColor"/><rect x="22" y="32" width="56" height="30" rx="10" fill="#FFFFFF"/><circle cx="38" cy="47" r="6" fill="#1F2937"/><circle cx="62" cy="47" r="6" fill="#1F2937"/><rect x="26" y="84" width="48" height="22" rx="8" fill="currentColor"/></symbol>
+    <symbol id="server" viewBox="0 0 100 110"><rect x="10" y="6" width="80" height="28" rx="6" fill="currentColor"/><rect x="10" y="41" width="80" height="28" rx="6" fill="currentColor"/><rect x="10" y="76" width="80" height="28" rx="6" fill="currentColor"/><g fill="#FFFFFF"><circle cx="24" cy="20" r="4"/><circle cx="24" cy="55" r="4"/><circle cx="24" cy="90" r="4"/></g></symbol>
+    <symbol id="warn" viewBox="0 0 100 100"><path d="M50 8 L96 90 H4 Z" fill="currentColor"/><path d="M50 36 v26" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="76" r="5" fill="#FFFFFF"/></symbol>
+    <symbol id="check" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="currentColor"/><path d="M28 52 l15 15 l30 -34" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--grey)"/></marker>
+  </defs>
+</svg>
+
+<main>
+<h1>路段路況查詢（008-conditions-api）</h1>
+<p class="meta">analyze · 第 1 輪 ｜ 2026-12-18 ｜ 以 plan 第 1 輪簡報為底；spec、plan、<code>contracts/openapi.yaml</code> 皆已通過 review，本輪為 <code>tasks.md</code> 與 spec／plan 交叉分析的發現（使用者已於 2026-12-18 同意，修正皆已套用）</p>
+<div class="note">本頁為理解參照；spec.md 為唯一權威，兩者不一致時以 spec 為準。</div>
+
+<h2>看懂它</h2>
+
+<section class="panel">
+  <span class="num">01 · 背景</span>
+  <h3>使用者問 AI 助理：這段路有沒有塞車</h3>
+  <div class="pic"><svg viewBox="0 0 860 260" role="img" aria-label="使用者向 AI 助理問國道某一段路的路況">
+    <use href="#person" x="50" y="50" width="110" height="121" color="var(--blue)"/>
+    <text x="105" y="210" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">使用者</text>
+    <path d="M180 110 h60" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <text x="210" y="95" text-anchor="middle" font-size="15" fill="var(--sub)">提問</text>
+    <rect x="260" y="30" width="320" height="170" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="280" y="70" font-size="18" font-weight="900" fill="var(--coral)">國 3，33K 到 35K</text>
+    <g font-size="17" fill="var(--ink)"><text x="280" y="110">有沒有塞車？</text><text x="280" y="146" fill="var(--sub)">汐止到林口、台中附近</text><text x="280" y="176" fill="var(--sub)">也是常見的問法</text></g>
+    <text x="420" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">問句：一次問一段路</text>
+    <path d="M590 110 h50" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <use href="#bot" x="660" y="55" width="110" height="121" color="var(--blue)"/>
+    <text x="715" y="215" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">AI 助理</text>
+  </svg></div>
+  <p class="cap">本功能的使用者是 <b>AI 助理</b>：把人的問句轉成一次查詢，再口語回答。<small>來源：User Scenarios &amp; Testing 前言、US1、US2</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">02 · 要解決的問題</span>
+  <h3>現有資料整包丟來，兩段路被混成一句</h3>
+  <div class="pic"><svg viewBox="0 0 860 270" role="img" aria-label="國 5 兩段施工被併成一件，摘要只剩外線請小心駕駛">
+    <use href="#bot" x="50" y="50" width="110" height="121" color="var(--blue)"/>
+    <text x="105" y="210" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">AI 助理</text>
+    <path d="M180 110 h60" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <text x="210" y="95" text-anchor="middle" font-size="15" fill="var(--sub)">整條拿來</text>
+    <rect x="260" y="30" width="320" height="170" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="280" y="62" font-size="18" font-weight="900" fill="var(--coral)">國 5 南向兩段施工</text>
+    <g font-size="17" fill="var(--ink)"><text x="280" y="94">45–50K 外線施工</text><text x="280" y="124">51–53K 內側封閉</text><text x="280" y="160" fill="var(--coral)">併成一件，摘要只剩</text><text x="280" y="186" fill="var(--coral)">「外線請小心駕駛」</text></g>
+    <text x="420" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">不相連的路段被混在一起</text>
+    <use href="#warn" x="650" y="45" width="110" height="100" color="var(--coral)"/>
+    <text x="705" y="178" text-anchor="middle" font-size="20" font-weight="900" fill="var(--coral)">答錯或漏講</text>
+    <text x="705" y="204" text-anchor="middle" font-size="15" fill="var(--ink)">國 3 整條最多 3.8 萬字</text>
+    <text x="705" y="228" text-anchor="middle" font-size="15" fill="var(--ink)">助理還得自備資料帳號</text>
+  </svg></div>
+  <p class="cap">整條國道太占篇幅，<b>約 8% 的事件</b>含多段路被併成一件。<small>來源：背景（HIST 實測表）</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">03 · 目的</span>
+  <h3>新增「查一段路」：說名稱或里程就好</h3>
+  <div class="pic"><svg viewBox="0 0 860 260" role="img" aria-label="助理說汐止到林口，查詢服務換算成國 1 南向與里程範圍">
+    <use href="#bot" x="50" y="50" width="110" height="121" color="var(--blue)"/>
+    <text x="105" y="210" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">AI 助理</text>
+    <path d="M180 110 h60" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <text x="210" y="95" text-anchor="middle" font-size="15" fill="var(--sub)">只問這段</text>
+    <rect x="260" y="30" width="320" height="170" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="280" y="62" font-size="18" font-weight="900" fill="var(--coral)">汐止 到 林口</text>
+    <g font-size="17" fill="var(--ink)"><text x="280" y="102">→ 國道 1 號（自動判斷）</text><text x="280" y="134">→ 南向（依先後順序）</text><text x="280" y="166">→ 10.5K 到 41.5K</text></g>
+    <text x="420" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">名稱由服務換算成里程</text>
+    <path d="M590 110 h50" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <use href="#server" x="660" y="55" width="100" height="110" color="var(--ink)"/>
+    <text x="710" y="195" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">路況查詢服務</text>
+    <text x="710" y="220" text-anchor="middle" font-size="15" fill="var(--sub)">只回這一段的路況</text>
+  </svg></div>
+  <p class="cap">範圍可用<b>起迄或中心點加半徑</b>指定，超出國道端點就截到端點；錯了會回可直接修正的線索；另有 <code>places</code> 可單獨互查交流道與里程。<small>來源：FR-001～FR-006、FR-009、FR-015、FR-019、DEC-5、DEC-6</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">04 · 預期結果</span>
+  <h3>回答短、對得上原文、資料過舊會講</h3>
+  <div class="pic"><svg viewBox="0 0 860 260" role="img" aria-label="助理拿到國 5 兩段施工各自的原文，並能判斷資料是否可信">
+    <use href="#bot" x="50" y="50" width="110" height="121" color="var(--blue)"/>
+    <text x="105" y="210" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">AI 助理</text>
+    <path d="M180 110 h60" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <text x="210" y="95" text-anchor="middle" font-size="15" fill="var(--sub)">收到</text>
+    <rect x="260" y="30" width="320" height="170" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="280" y="62" font-size="18" font-weight="900" fill="var(--coral)">國 5 南向 40–53K</text>
+    <g font-size="17" fill="var(--ink)"><text x="280" y="98">45→50K 外線施工</text><text x="280" y="130">51→53K 內側封閉</text><text x="280" y="166" fill="var(--sub)">資料 09:20，未過舊</text></g>
+    <text x="420" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">兩段分開，各有原文</text>
+    <use href="#check" x="600" y="48" width="34" height="34" color="var(--green)"/><text x="646" y="72" font-size="17" font-weight="700" fill="var(--ink)">回應多在 1,500 字內</text>
+    <use href="#check" x="600" y="108" width="34" height="34" color="var(--green)"/><text x="646" y="132" font-size="17" font-weight="700" fill="var(--ink)">出錯知道怎麼改</text>
+    <use href="#check" x="600" y="168" width="34" height="34" color="var(--green)"/><text x="646" y="192" font-size="17" font-weight="700" fill="var(--ink)">過舊與查不到分得開</text>
+  </svg></div>
+  <p class="cap">成功＝<b>差異為 0、95% 回應不超過 1,500 字</b>、錯誤能自行修正。<small>來源：SC-001～SC-003、US4</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">分群</span>
+  <h3>網頁與 skill 走各自的路徑，共用同一組服務</h3>
+  <div class="pic"><svg viewBox="0 0 860 310" role="img" aria-label="網頁走 web 群組，skill 或 curl 走 agent 群組，兩群共用快取、看板判讀與交流道資料">
+    <use href="#person" x="40" y="36" width="70" height="77" color="var(--blue)"/>
+    <text x="75" y="140" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">網頁</text>
+    <use href="#bot" x="40" y="186" width="70" height="77" color="var(--blue)"/>
+    <text x="75" y="290" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">skill／curl</text>
+    <path d="M122 75 h70" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <path d="M122 225 h70" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <rect x="200" y="20" width="320" height="110" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <text x="220" y="54" font-size="18" font-weight="900" fill="var(--blue)">web 群組　/api/v1</text>
+    <g font-size="16" fill="var(--ink)"><text x="220" y="84">既有四個端點，維持原樣</text><text x="220" y="110" fill="var(--sub)">契約：002（不變）</text></g>
+    <rect x="200" y="170" width="320" height="110" rx="12" fill="var(--card)" stroke="var(--coral)" stroke-width="3"/>
+    <text x="220" y="204" font-size="18" font-weight="900" fill="var(--coral)">agent 群組　/api/agent/v1</text>
+    <g font-size="16" fill="var(--ink)"><text x="220" y="234">conditions、places（新）</text><text x="220" y="260" fill="var(--sub)">契約：008，版本獨立</text></g>
+    <path d="M522 75 L586 120" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <path d="M522 225 L586 180" stroke="var(--grey)" stroke-width="6" marker-end="url(#arr)"/>
+    <rect x="590" y="40" width="250" height="240" rx="14" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+    <use href="#server" x="688" y="54" width="54" height="60" color="var(--ink)"/>
+    <text x="715" y="146" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">共用服務</text>
+    <g font-size="16" fill="var(--ink)" text-anchor="middle"><text x="715" y="178">取數與快取</text><text x="715" y="204">看板判讀</text><text x="715" y="230">交流道資料</text><text x="715" y="256" fill="var(--sub)">速率限制合計</text></g>
+  </svg></div>
+  <p class="cap">兩群各自定義請求與回應、各自版本；<b>底層取數、快取與判讀只有一份</b>。<small>日後可依群組分別設定存取控制與限速，本 feature 不啟用差異。來源：FR-016、FR-018、FR-020、FR-021、DEC-8</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">流程</span>
+  <h3>一個 conditions 請求走五步，出錯往下走</h3>
+  <div class="pic"><svg viewBox="0 0 860 350" role="img" aria-label="帶參數、檢查、換算範圍、取範圍內事件、回應；參數有誤回 400，無資料回 503">
+    <g font-size="16" font-weight="700" fill="var(--ink)" text-anchor="middle">
+      <rect x="20" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="94" y="84">帶參數</text><text x="94" y="110" font-size="14" font-weight="400" fill="var(--sub)">起迄或</text><text x="94" y="132" font-size="14" font-weight="400" fill="var(--sub)">中心點</text>
+      <rect x="190" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="264" y="84">檢查參數</text><text x="264" y="110" font-size="14" font-weight="400" fill="var(--sub)">組合→國道→方向</text><text x="264" y="132" font-size="14" font-weight="400" fill="var(--sub)">→名稱→里程</text>
+      <rect x="360" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="434" y="84">換算範圍</text><text x="434" y="110" font-size="14" font-weight="400" fill="var(--sub)">名稱換里程</text><text x="434" y="132" font-size="14" font-weight="400" fill="var(--sub)">推定方向、截端點</text>
+      <rect x="530" y="50" width="148" height="100" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="604" y="84">篩出該段</text><text x="604" y="110" font-size="14" font-weight="400" fill="var(--sub)">範圍內事件</text><text x="604" y="132" font-size="14" font-weight="400" fill="var(--sub)">不相連分開列</text>
+      <rect x="700" y="50" width="148" height="100" rx="10" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2.5"/><text x="774" y="84" fill="var(--green)">回 200</text><text x="774" y="110" font-size="14" font-weight="400" fill="var(--sub)">條件、時間</text><text x="774" y="132" font-size="14" font-weight="400" fill="var(--sub)">事件、訊息</text>
+    </g>
+    <g stroke="var(--grey)" stroke-width="5" marker-end="url(#arr)"><path d="M168 100 h14"/><path d="M338 100 h14"/><path d="M508 100 h14"/><path d="M678 100 h14"/></g>
+    <g stroke="var(--coral)" stroke-width="4" stroke-dasharray="7 5" marker-end="url(#arr)"><path d="M264 150 v50"/><path d="M604 150 v50"/></g>
+    <rect x="154" y="210" width="220" height="90" rx="10" fill="var(--coral-soft)"/>
+    <text x="264" y="240" text-anchor="middle" font-size="16" font-weight="900" fill="var(--coral)">400 參數有誤</text>
+    <text x="264" y="264" text-anchor="middle" font-size="14" fill="var(--ink)">details 指出怎麼改</text>
+    <text x="264" y="286" text-anchor="middle" font-size="13" fill="var(--sub)">含範圍全在國道外</text>
+    <rect x="474" y="210" width="260" height="90" rx="10" fill="var(--coral-soft)"/>
+    <text x="604" y="240" text-anchor="middle" font-size="16" font-weight="900" fill="var(--coral)">503 上游不可用</text>
+    <text x="604" y="264" text-anchor="middle" font-size="14" fill="var(--ink)">不回空的 events</text>
+    <text x="604" y="286" text-anchor="middle" font-size="13" fill="var(--sub)">取數失敗且從未有資料</text>
+    <text x="430" y="336" text-anchor="middle" font-size="14" fill="var(--sub)">取數失敗但有舊資料：仍回 200，stale＝true</text>
+  </svg></div>
+  <p class="cap">參數<b>一次只回一種錯誤</b>，順序固定；範圍只有一部分超出國道端點時截掉、不報錯。<small>來源：Edge Cases（檢查順序、超出端點）、FR-009、FR-014、FR-015、US4-2、US4-3</small></p>
+</section>
+
+<section class="panel">
+  <span class="num">架構 · plan 新增</span>
+  <h3>分群只發生在 transport 層，其餘沿用既有分層</h3>
+  <div class="pic"><svg viewBox="0 0 860 575" role="img" aria-label="後端分層圖：速率限制、transport 兩群、application、domain、基礎設施，標示新增、修改、不動">
+    <g stroke-width="2.5" font-size="14" fill="var(--ink)">
+      <rect x="20" y="20" width="820" height="56" rx="10" fill="var(--yellow-soft)" stroke="var(--yellow)"/>
+      <text x="36" y="44" font-size="15" font-weight="900">速率限制中介層（改）</text>
+      <text x="36" y="65">規則表：/api/agent/ → shared、/api/ → shared　同一個 limiter，兩群合計計數；日後分開只改 main.py 一處</text>
+      <text x="20" y="100" font-size="13" fill="var(--sub)">transport 層（HTTP 參數、序列化）</text>
+      <rect x="20" y="108" width="250" height="90" rx="10" fill="var(--card)" stroke="var(--grey)"/>
+      <text x="36" y="134" font-size="15" font-weight="900">web 群組　/api/v1</text><text x="36" y="160">routers.py、schemas.py</text><text x="36" y="182" fill="var(--sub)">errors.py（全部不動）</text>
+      <rect x="290" y="108" width="550" height="90" rx="10" fill="var(--coral-soft)" stroke="var(--coral)"/>
+      <text x="306" y="134" font-size="15" font-weight="900">agent 群組　/api/agent/v1　transport/agent/（新）</text><text x="306" y="160">routers.py　params.py　schemas.py　errors.py</text><text x="306" y="182" fill="var(--sub)">params：FR-007 檢查　errors：QueryError → 400　兩群 schema 互不 import</text>
+      <text x="20" y="222" font-size="13" fill="var(--sub)">application 層（取資料、組裝）</text>
+      <rect x="20" y="230" width="250" height="84" rx="10" fill="var(--yellow-soft)" stroke="var(--yellow)"/>
+      <text x="36" y="258" font-size="15" font-weight="900">status_service（改）</text><text x="36" y="284">改用 LiveMessages，輸出不變</text>
+      <rect x="290" y="230" width="270" height="84" rx="10" fill="var(--coral-soft)" stroke="var(--coral)"/>
+      <text x="306" y="258" font-size="15" font-weight="900">conditions／places service（新）</text><text x="306" y="284">資料時間、stale、呼叫 domain</text>
+      <rect x="580" y="230" width="260" height="84" rx="10" fill="var(--coral-soft)" stroke="var(--coral)"/>
+      <text x="596" y="258" font-size="15" font-weight="900">live_messages（新）</text><text x="596" y="284">看板判讀結果的記憶，兩群共用</text>
+      <text x="20" y="338" font-size="13" fill="var(--sub)">domain 層（純函式，只 import domain）</text>
+      <rect x="20" y="346" width="190" height="80" rx="10" fill="var(--coral-soft)" stroke="var(--coral)"/>
+      <text x="36" y="374" font-size="15" font-weight="900">query.py（新）</text><text x="36" y="400">參數規則、檢查順序</text>
+      <rect x="230" y="346" width="190" height="80" rx="10" fill="var(--coral-soft)" stroke="var(--coral)"/>
+      <text x="246" y="374" font-size="15" font-weight="900">conditions.py（新）</text><text x="246" y="400">選取、排序、原文取 5 則</text>
+      <rect x="440" y="346" width="190" height="80" rx="10" fill="var(--yellow-soft)" stroke="var(--yellow)"/>
+      <text x="456" y="374" font-size="15" font-weight="900">events.py（改）</text><text x="456" y="400" font-size="13">event_candidates、merge_contiguous</text>
+      <rect x="650" y="346" width="190" height="80" rx="10" fill="var(--yellow-soft)" stroke="var(--yellow)"/>
+      <text x="666" y="374" font-size="15" font-weight="900">places.py（改）</text><text x="666" y="400" font-size="13">find_places、highway_range</text>
+      <text x="20" y="450" font-size="13" fill="var(--sub)">infrastructure 與外部</text>
+      <rect x="20" y="458" width="330" height="64" rx="10" fill="var(--card)" stroke="var(--grey)"/>
+      <text x="36" y="484" font-size="15" font-weight="900">Datasets（不動）</text><text x="36" y="508">取數與快取：即時 60 秒、靜態 24 小時</text>
+      <rect x="370" y="458" width="250" height="64" rx="10" fill="var(--yellow-soft)" stroke="var(--yellow)"/>
+      <text x="386" y="484" font-size="15" font-weight="900">logging.py（改）</text><text x="386" y="508">停用 uvicorn.access</text>
+      <rect x="640" y="458" width="200" height="64" rx="10" fill="var(--card)" stroke="var(--grey)" stroke-dasharray="6 4"/>
+      <text x="656" y="484" font-size="15" font-weight="900">TDX 資料平臺</text><text x="656" y="508" fill="var(--sub)">外部依賴</text>
+    </g>
+    <g stroke="var(--grey)" stroke-width="5" marker-end="url(#arr)"><path d="M145 76 v26"/><path d="M425 76 v26"/><path d="M145 198 v26"/><path d="M425 198 v26"/><path d="M145 314 v26"/><path d="M425 314 v26"/></g>
+    <g font-size="13" fill="var(--ink)">
+      <rect x="20" y="545" width="16" height="16" rx="3" fill="var(--coral-soft)" stroke="var(--coral)" stroke-width="2"/><text x="42" y="558">新增</text>
+      <rect x="100" y="545" width="16" height="16" rx="3" fill="var(--yellow-soft)" stroke="var(--yellow)" stroke-width="2"/><text x="122" y="558">修改（web 輸出不變）</text>
+      <rect x="290" y="545" width="16" height="16" rx="3" fill="var(--card)" stroke="var(--grey)" stroke-width="2"/><text x="312" y="558">不動　箭頭只畫請求主流向</text>
+    </g>
+  </svg></div>
+  <ul class="cap">
+    <li><b>兩群只在 transport 分開</b>：各自的路由、schema、錯誤碼型別；取數、判讀、合併共用。<small>來源：plan「分層與程式邊界」、R-2、FR-018、FR-020</small></li>
+    <li><b>不另寫判讀</b>：agent 以同一個合併程式處理，只是不依交流道區間合併；web 輸出由既有快照測試把關。<small>來源：R-5、FR-010、SC-005</small></li>
+    <li><b>範圍之外</b>：前端、Dockerfile、compose、設定檔、web 4 個端點與 002 契約都不動。<small>來源：plan「變更影響範圍」</small></li>
+  </ul>
+  <div class="note">架構圖維持現行 plan。<b>判斷點 P2 若採 A</b>：圖中 <code>live_messages</code>（新）移除，<code>status_service</code> 不動（維持「不動」色），agent 的 service 自行記憶判讀結果。</div>
+</section>
+
+<h3>請求與回應對照（取自 contracts/openapi.yaml；路徑已改為 agent 群組）</h3>
+<div class="box"><pre>請求（US1-1：由範例的 query 還原；openapi 範例未附請求）
+GET /api/agent/v1/conditions?highway=5&amp;from=40&amp;to=53&amp;direction=S
+
+回應 200（/conditions 的 200 example 原文）
+{ "query": { "highway": "5", "directions": ["S"], "km": [40, 53], "near": ["宜蘭", "蘇澳"] },
+  "data":  { "time": "2026-12-14T09:20:00+08:00", "stale": false,
+             "source": "交通部運輸資料流通服務平臺（TDX）" },
+  "events": [
+    { "category": "work", "direction": "S", "level": null, "kmFrom": 45, "kmTo": 50,
+      "near": ["羅東"], "boards": 4,
+      "texts": ["國5 南向45- 50K外線施工 請小心駕駛",
+                "施工維護 45-50K外線施工請小心駕駛",
+                "國5 南向46- 50K外線施工 請小心駕駛"] },
+    { "category": "work", "direction": "S", "level": null, "kmFrom": 51, "kmTo": 53,
+      "near": ["蘇澳"], "boards": 3, "texts": ["51-53K內側封閉"] } ],
+  "messages": [
+    { "category": "work", "direction": null, "text": "注意施工車輛 勿過度信賴 駕駛輔助系統",
+      "boardKm": [46.7], "placeKm": null, "aboutRoad": null } ] }
+
+請求（US5-1：以名稱查，不指定國道；openapi 範例未附請求，由 US5-1 還原）
+GET /api/agent/v1/places?name=新竹系統
+
+回應 200（/places 的 byName 範例原文）
+{ "places": [ { "highway": "1", "name": "新竹系統", "km": 99.4 },
+              { "highway": "3", "name": "新竹系統", "km": 100.8 } ],
+  "source": "交通部運輸資料流通服務平臺（TDX）" }
+
+請求（US5-3：以國道加里程查）　回應 200（byKm 範例）：前一個與後一個交流道
+GET /api/agent/v1/places?highway=3&amp;km=33
+{ "places": [ { "highway": "3", "name": "安坑", "km": 31.1 },
+              { "highway": "3", "name": "中和", "km": 35.9 } ], "source": "交通部運輸資料流通服務平臺（TDX）" }
+
+錯誤 400（/places 的 highwayRequired 範例；請求依 US5-5：只給里程）
+GET /api/agent/v1/places?km=33
+{ "code": "HIGHWAY_REQUIRED", "message": "以里程查詢時必須指定國道。", "details": { "candidates": {} } }
+
+錯誤 400（unknownParameter 範例；請求為示意：把 radiusKm 拼成 radius）
+GET /api/agent/v1/conditions?highway=5&amp;at=宜蘭&amp;radius=3
+{ "code": "INVALID_ARGUMENT", "message": "不認得的參數：radius。", "details": { "fields": ["radius"] } }
+
+錯誤 400（missingEnd 範例；請求為示意，依 US3-10「只有 from」）
+GET /api/agent/v1/conditions?highway=5&amp;from=33
+{ "code": "INVALID_ARGUMENT", "message": "只給了起點，請加上迄點 to；查單點請改用 at。", "details": { "fields": ["to"] } }
+
+錯誤 400（kmOutOfRange 範例；請求取自 US3-5：起迄皆超出國 5 的 0–54.3K）
+GET /api/agent/v1/conditions?highway=5&amp;from=60&amp;to=70
+{ "code": "KM_OUT_OF_RANGE", "message": "國道 5 號的里程範圍是 0–54.3K。", "details": { "km": 60, "range": [0, 54.3] } }
+
+截到端點（US2-7；openapi 無此範例，只有文字說明）
+GET /api/agent/v1/conditions?highway=5&amp;from=50&amp;to=60&amp;direction=S   → 200，query.km 為 [50, 54.3]</pre></div>
+<div class="box">
+<table>
+<tr><th>回應欄位</th><th>Agent 怎麼用</th><th>出處</th></tr>
+<tr><td><code>query</code></td><td>實際查了哪個國道、方向、里程（<code>km</code> 由小到大、已截到國道端點）；向使用者確認是哪一段</td><td>FR-008、FR-009</td></tr>
+<tr><td>錯誤 <code>details</code></td><td>照 <code>fields</code>／<code>candidates</code>／<code>allowed</code>／<code>range</code> 修正後重查；無法自行決定的，把 <code>message</code> 轉述給使用者</td><td>FR-015、SC-003</td></tr>
+<tr><td><code>data.stale</code>／<code>source</code></td><td>過舊要註明；來源必須標示</td><td>FR-014、US4-4</td></tr>
+<tr><td><code>events[].texts</code></td><td>車速、封閉車道等細節從原文讀；沒有摘要欄位</td><td>FR-011</td></tr>
+<tr><td><code>messages[]</code></td><td>未成事件的訊息；<code>boardKm</code> 是看板位置，不是事發地點</td><td>FR-013</td></tr>
+<tr><td><code>places[]</code>（<code>/places</code>）</td><td>以名稱查得各國道的里程（含服務區）；以國道加里程查得前後交流道；空陣列＝沒有符合的名稱；<code>source</code> 同樣要標示</td><td>FR-019、US5</td></tr>
+<tr><td><code>events</code> 為空</td><td>只代表看板沒顯示狀況，不代表順暢</td><td>openapi description</td></tr>
+</table></div>
+
+<h2>本輪變更（analyze 發現表）</h2>
+<p class="meta">兩份分析合計：CRITICAL 0、HIGH 2、MEDIUM 14（重複合併後 12）、LOW／INFO 7；憲章 MUST 無衝突；FR 21/21、SC 6/6、驗收情境皆有任務。以下全列 HIGH，其餘以 F 編號彙整。I3（兩項低成本的重複驗證）保留不處理。</p>
+<div class="box"><table>
+<tr><th>編號（來源）</th><th>嚴重度</th><th>問題</th><th>處置</th></tr>
+<tr><td>P1（clarifier H1）</td><td class="no">HIGH</td><td>FR-020 要求兩群格式各自定義，但 plan 讓 404／405／429／503／500 走共用 handler，外框 <code>{code, message, details}</code> 實為共用</td><td>判斷點 P1</td></tr>
+<tr><td>F1（analyze A1）</td><td class="no">HIGH</td><td>任務要求以測試 fixture 驗證 spec 數字，但 fixture 無服務區、轉接道，數值也不同（台中 178 vs spec 178.6）</td><td>測試輔助內建一小份靜態資料（含驗收情境的地點與里程）；不改 <code>fixtures/</code></td></tr>
+<tr><td>P2（M4）、P3（I1）</td><td>MEDIUM、INFO</td><td>LiveMessages 是否必要；與現行 skill 的兩個行為差異</td><td>判斷點 P2、P3</td></tr>
+<tr><td>F2（A4）</td><td>MEDIUM 以下</td><td>測試輔助缺 TDX 呼叫計數、指定失敗、覆寫資料</td><td>補上這三項</td></tr>
+<tr><td>F3（A3）</td><td>MEDIUM 以下</td><td>T056、T063 寫 <code>data.source</code>，契約是頂層 <code>source</code></td><td>改為頂層 <code>source</code></td></tr>
+<tr><td>F4（A2）</td><td>MEDIUM 以下</td><td>日誌測試用「汐止」，國 1 與國 3 都有候選，會回 400</td><td>請求補 <code>highway</code>（與 skill 相同，規則不改）</td></tr>
+<tr><td>F5（A5）</td><td>MEDIUM 以下</td><td>FR-013 未寫 <code>boardKm</code> 的列法</td><td>明寫：只列查詢範圍內的看板；訊息文字能定位時，列顯示該文字的全部看板（同 skill）</td></tr>
+<tr><td>F6（M1）</td><td>MEDIUM</td><td>SC-001 比對基準不明；名稱解析無比對</td><td>SC-001 明寫「同一份看板資料下的判讀、選取、合併」；加名稱解析比對（每條國道每個地點，skill 與新端點的國道與里程）</td></tr>
+<tr><td>F7（M3）</td><td>MEDIUM</td><td>US3-10 缺優先順序；US3-11 未註明其餘參數合法；SC-003 缺 fields 類錯誤判準</td><td><code>radiusKm</code> 與 <code>from</code>／<code>to</code> 併用先報 <code>radiusKm</code>；US3-11 註明；SC-003：照 message 補上或移除 fields 所列參數後回 200</td></tr>
+<tr><td>F8（M2）</td><td>MEDIUM</td><td>FR-021 的驗證方式不明</td><td>限流由規則表測試驗證；存取控制註明為結構要求、由審查確認，不另寫測試用權限</td></tr>
+<tr><td>F9</td><td>—</td><td>FR-019、US5-3 排除項目不全</td><td>寫全：服務區、休息站、轉接道等非交流道地點（同網頁交流道選單規則）</td></tr>
+<tr><td>F10</td><td>—</td><td>US5 缺情境；openapi <code>/places</code> 缺錯誤範例</td><td>加 US5 情境（name＋highway 只列該國道；km 超出回 <code>KM_OUT_OF_RANGE</code>）；openapi 補 <code>INVALID_ARGUMENT</code>、<code>KM_OUT_OF_RANGE</code> 範例</td></tr>
+<tr><td>F11</td><td>—</td><td>agent 的 400 是否帶 <code>no-store</code> 未定</td><td>agent 群組 200 與 400 都帶 <code>no-store</code>；其餘錯誤沿用共用 handler</td></tr>
+<tr><td>F12（A6～A9、M5、I2）</td><td>MEDIUM 以下</td><td>任務文字不夠精確</td><td>補函式簽章、測試名含情境編號、網址檢查只看新增行、期望檔加入名稱查詢、plan 補 §API-8 一列</td></tr>
+</table></div>
+<p class="meta">F9～F11 在附件未標 ID 與嚴重度。plan 階段（技術選型沿用既有套件、不新增依賴、無偏離 tech-standards；分群只在 transport 層）已結案，此處不再展開。</p>
+
+<h2>工程師要決定的事</h2>
+
+<h3>已決事項（不再討論）</h3>
+<div class="box"><table>
+<tr><th>DEC</th><th>決定</th></tr>
+<tr><td>1</td><td>維持單一部署，不拆前後端</td></tr>
+<tr><td>2</td><td>skill 不寫死 API 伺服器位置、也無預設值，由使用者指定（對話或專案指示優先，其次 <code>TW_FREEWAY_CMS_API_URL</code>，都沒有就請使用者提供）；取代原決定「寫進 <code>SKILL.md</code>」，因 skill 與 web app 都開源</td></tr>
+<tr><td>3</td><td>接受目前里程出現在網址參數，採 GET</td></tr>
+<tr><td>4</td><td>新增 <code>conditions</code> 端點，不擴充既有 <code>/status</code>（路徑見 DEC-8）</td></tr>
+<tr><td>5</td><td>查詢範圍超出國道端點：截到端點；起迄皆超出或中心點超出才報錯</td></tr>
+<tr><td>6</td><td>agent 群組新增 <code>places</code> 端點（<b>第 2 輪取代</b>原決定「改查既有 <code>/highways</code>」，因 <code>/highways</code> 屬 web 群組）</td></tr>
+<tr><td>7</td><td>例外修改凍結的 006 驗證報告：正式站網址換成佔位文字並註記；git 歷史仍查得到舊網址，已知並接受（<b>第 2 輪新增</b>）</td></tr>
+<tr><td>8</td><td>API 分兩群：web <code>/api/v1</code>（不變）、agent <code>/api/agent/v1</code>（獨立契約與版本），服務層共用；否決 <code>/api/v1/agent/*</code> 與兩群都改名（<b>第 2 輪新增</b>）</td></tr>
+<tr><td>9</td><td>（plan 階段）里程 <code>33K+500</code> 的 <code>+</code> 在網址中會被解成空白：spec 不改，只提醒呼叫端編碼（<code>%2B</code>），契約補提示、skill 一律 <code>--data-urlencode</code></td></tr>
+</table></div>
+
+<h3>驗收條件盤點</h3>
+<div class="box"><table>
+<tr><th>Story／來源</th><th>驗收條件</th><th>標記</th><th>plan 的驗證方式</th></tr>
+<tr><td>US1</td><td>US1-1～US1-10（範圍、對調、方向、看板訊息、空結果、排序、原文上限、相接才併）</td><td class="ok">可驗證</td><td><code>test_conditions</code>、整合測試</td></tr>
+<tr><td>US2</td><td>US2-1～US2-8（名稱、方向推定、半徑、「臺」同「台」、截到端點、里程寫法）</td><td class="ok">可驗證</td><td><code>test_query</code>、整合測試</td></tr>
+<tr><td>US3</td><td>US3-1～US3-9、US3-11（各錯誤碼、details 欄位、檢查順序、不合法值）</td><td class="ok">可驗證（US3-11 待 F7 註明其餘參數合法）</td><td>整合測試、契約的 400 範例</td></tr>
+<tr><td>US3-10</td><td><code>radiusKm</code> 與 <code>from</code>／<code>to</code> 併用時先報哪個錯</td><td class="no">缺（F7 補優先順序）</td><td>補後以整合測試驗證</td></tr>
+<tr><td>US4</td><td>US4-1～US4-6（過舊、沿用舊資料、503、來源標示、兩群合計限流、日誌不見參數）</td><td class="ok">可驗證（存取控制為結構要求，F8 註明由審查確認）</td><td>整合測試；US4-6 以真實行程</td></tr>
+<tr><td>US5</td><td>US5-1～US5-5（名稱查詢、含服務區、里程前後交流道、無符合為空、參數缺漏）</td><td class="no">部分缺：name＋highway、km 超出（F10）；排除項目未寫全（F9）</td><td>整合測試、places 差分</td></tr>
+<tr><td>SC-003～SC-005</td><td>錯誤 details 代回後 200（兩項例外檢查 message）；查詢 p95 &lt; 1 秒；web 契約與快照不變</td><td class="ok">可驗證（SC-003 的 fields 類判準由 F7 補）</td><td>整合、<code>test_perf</code>、快照與前端測試</td></tr>
+<tr><td>SC-001、SC-002、SC-006</td><td>與現行 skill 差異為 0、回應字數、places 差異為 0（對 HIST 全部快照）</td><td class="ok">可驗證，需本機資料（SC-001 比對基準由 F6 寫明）</td><td>完整版需 repo 外的 skill 與歷史資料，缺則 skip；平時只跑提交的期望檔</td></tr>
+</table></div>
+
+<h3>tech-standards 缺漏或變更</h3>
+<p>無缺漏，plan 無偏離。§API-5（認證）兩群皆免登入，接縫留在各群組的 <code>APIRouter</code>；§API-6 沿用 <code>{code, message, details}</code>；§API-9 CORS 不開放（呼叫端非瀏覽器）。</p>
+
+<h3>CRITICAL／HIGH 衝突與影響</h3>
+<div class="box"><table>
+<tr><th>編號</th><th>憲章條款</th><th>衝突內容</th><th>受影響 story</th></tr>
+<tr><td>P1（HIGH）</td><td>無憲章 MUST 衝突；為 spec 內部（FR-020）與 plan 不一致</td><td>FR-020「任一群不得以另一群的格式為基礎」vs plan 的共用錯誤外框</td><td>US3、US4（404／405／429／503／500 的回應）</td></tr>
+<tr><td>F1（HIGH）</td><td>無；為 tasks 與測試資料不符</td><td>fixture 缺服務區、轉接道，數值與 spec 不同，任務的驗證無法通過</td><td>US1、US2、US5（凡引用 spec 數字的情境）</td></tr>
+</table></div>
+<p class="meta">憲章 §CP-1～§CP-6、§GV 的 MUST 無衝突。規模假設：各使用者自行部署（SA-2）。</p>
+
+<h3>本輪判斷點（P1～P3；F1～F12 為一併同意的修正）</h3>
+<p><b>使用者決定（2026-12-18）：P1、P2、P3 皆選 A，並同意 F1～F12。</b>決策記於 spec DEC-9～DEC-11。</p>
+<p>DEC-1～DEC-9 已決，不再列。以下三題答案會改變交付物；與 spec、plan、openapi 的衝突已寫在影響欄。</p>
+<div class="box"><table>
+<tr><th>問題</th><th>方案</th><th>影響與衝突</th><th>對應小節</th></tr>
+<tr><td><b>P1（HIGH）兩群的錯誤外框 <code>{code, message, details}</code> 是否共用？</b>現況 plan 已讓 404／405／429／503／500 走共用 handler，輸出目前完全相同。</td><td><b>A（建議）</b>：外框共用，spec FR-020 明寫為例外；各群的錯誤碼與 details 仍各自定義，改外框時兩群須分開或同步升版。<br>B：agent 另寫一套錯誤處理，程式依路徑分流。</td><td>A：須改 spec FR-020（現文字與 plan 衝突）；plan R-2、R-20 不變；openapi 不變。B：spec 不改，但與 plan R-2、R-20 衝突（R-2 已否決「全域 handler 依路徑分流」，SC-005 風險增加），要改 <code>main.py</code> 與共用 handler。</td><td>spec FR-020、plan 分層與程式邊界、R-2、R-20</td></tr>
+<tr><td><b>P2（MEDIUM）是否保留 plan 新增的 <code>LiveMessages</code>？</b>它把看板判讀結果的記憶抽成共用層，需改 Web 的 <code>StatusService</code>。實測每則約 11 微秒、一份快照約 1,005 則，合計約 11 毫秒，每 60 秒最多多算一次。</td><td><b>A（建議）</b>：移除；agent 的 service 自行記憶結果，判讀仍用同一個 <code>make_message</code>；Web 的 application 層零改動。<br>B：保留。</td><td>A：改 plan 4（判讀結果共用）、R-7，少 1 個檔案，SC-005 風險降低；與 FR-020「看板判讀…共用同一份」字面有出入（判讀程式共用、記憶各一份），建議 FR-020 補「判讀程式共用」。openapi 不變。B：維持現行 plan。</td><td>plan 4、R-7、spec FR-016、FR-020、SC-004、SC-005</td></tr>
+<tr><td><b>P3（INFO）與現行 skill 的兩個行為差異如何處置？</b>(a) 舊資料年限：skill 超過 30 分鐘不沿用並回錯誤，既有後端無年限，回舊資料並標示。(b) TDX 沒給資料時間：skill 判為過舊，plan 用取數時間，可能顯示未過舊。</td><td><b>A（建議）</b>：(a) 沿用後端行為，記為刻意差異（<code>stale</code> 為 true，<code>data.time</code> 說明多舊）；(b) 對齊 skill，<code>time</code> 用取數時間、<code>stale</code> 為 true。<br>B：兩項皆維持 plan 現況（不記差異、(b) 用取數時間判斷）。</td><td>A(a)：與 FR-014 一致，只需在 spec 記為與 skill 的刻意差異；SC-001 僅比對同資料，不受影響。A(b)：與 FR-014 字面、openapi <code>stale</code> 說明、plan R-14 衝突（目前只有「超過 10 分鐘或沿用舊資料」），須補 FR-014 一句並改 openapi description；且 <code>time</code> 為取數時間卻 <code>stale</code> 為 true，語意要寫清楚。</td><td>spec FR-014、US4、plan R-14、openapi <code>data.stale</code></td></tr>
+</table></div>
+<h3>次要疑點（不附方案）</h3>
+<div class="box"><table>
+<tr><th>疑點</th><th>出處</th></tr>
+<tr><td>spec 寫「起迄皆超出」才報錯；plan 實作為「與國道範圍沒有交集」。現況（四條國道起點皆 0K、不收負數）兩者等價，字面不同。</td><td>spec Edge Cases、US3-5；R-15</td></tr>
+<tr><td>plan 的契約測試要以 008 契約驗證 404，但 openapi 未為 agent 路徑宣告 404／405／500 回應，只能對 <code>Error</code> schema 驗證。</td><td>contracts/openapi.yaml；R-13、R-20</td></tr>
+</table></div>
+
+</main>

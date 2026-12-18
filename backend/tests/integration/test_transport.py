@@ -132,6 +132,72 @@ def test_limiter_keys_lru_capped_at_10000() -> None:
     assert len(lim) == MAX_KEYS
 
 
+# ---------- 008 限流規則表（FR-016、FR-021；research R-8）----------
+# RateLimitMiddleware 接收 rules＝((路徑前綴, limiter), ...)：第一個符合的前綴生效，皆不符則不限制。
+# main.py 以 (("/api/agent/", shared), ("/api/", shared)) 讓兩群共用同一個 limiter（合計計數）。
+
+def _rules_client(rules) -> TestClient:
+    from starlette.applications import Starlette
+    from starlette.middleware import Middleware
+    from starlette.responses import PlainTextResponse
+    from starlette.routing import Route
+
+    from app.transport.rate_limit import RateLimitMiddleware
+
+    async def ok(_):
+        return PlainTextResponse("ok")
+
+    app = Starlette(routes=[Route("/{path:path}", ok)], middleware=[Middleware(RateLimitMiddleware, rules=rules)])
+    return TestClient(app)
+
+
+def test_008_fr021_first_matching_rule_wins() -> None:
+    agent, web = SlidingWindowLimiter(1), SlidingWindowLimiter(2)
+    with _rules_client((("/api/agent/", agent), ("/api/", web))) as c:
+        assert c.get("/api/agent/v1/conditions").status_code == 200
+        assert c.get("/api/agent/v1/places").status_code == 429  # agent 規則先符合，不再落到 /api/
+        assert c.get("/api/v1/health").status_code == 200
+        assert c.get("/api/v1/health").status_code == 200
+        r = c.get("/api/v1/health")
+        assert r.status_code == 429 and r.json()["code"] == "RATE_LIMITED"
+    assert len(agent) == len(web) == 1  # 各 limiter 只有 1 個 IP key
+
+
+def test_008_fr021_no_matching_rule_not_limited() -> None:
+    lim = SlidingWindowLimiter(1)
+    with _rules_client((("/api/", lim),)) as c:
+        for path in ("/", "/route/result", "/apix", "/api"):
+            for _ in range(3):
+                assert c.get(path).status_code == 200, path
+    assert len(lim) == 0
+
+
+def test_008_fr021_empty_rules_never_limit() -> None:
+    with _rules_client(()) as c:
+        for _ in range(3):
+            assert c.get("/api/v1/health").status_code == 200
+
+
+def test_008_us4_5_shared_limiter_counts_both_groups() -> None:
+    """兩群指向同一個 limiter 時合計計數（US4-5）。"""
+    shared = SlidingWindowLimiter(3)
+    with _rules_client((("/api/agent/", shared), ("/api/", shared))) as c:
+        assert c.get("/api/agent/v1/conditions").status_code == 200
+        assert c.get("/api/v1/health").status_code == 200
+        assert c.get("/api/agent/v1/places").status_code == 200
+        assert c.get("/api/v1/health").status_code == 429
+        assert c.get("/api/agent/v1/conditions").status_code == 429
+
+
+def test_008_us4_5_app_counts_agent_and_web_together() -> None:
+    """create_app 的設定：agent 群組與 web 群組合計同一個每 IP 限額。"""
+    with make_client(rate_limit_per_minute=2) as c:
+        assert c.get("/api/agent/v1/places?name=x").status_code != 429
+        assert c.get("/api/v1/health").status_code == 200
+        r = c.get("/api/agent/v1/conditions?highway=1&from=1&to=2")
+        assert r.status_code == 429 and r.json()["code"] == "RATE_LIMITED"
+        assert c.get("/api/v1/health").status_code == 429
+
 # ---------- 安全標頭、CORS、docs ----------
 
 @pytest.mark.parametrize("path", ["/api/v1/health", "/api/v1/highways/1/status", "/api/v1/nope", "/"])
@@ -265,6 +331,27 @@ def test_scenario_header_ignored_elsewhere(overrides: dict) -> None:
         r1 = c.get("/api/v1/highways/3/status", headers={"X-Fixture-Scenario": "A"})
     assert r0.status_code == r1.status_code == 200
     assert r0.json() == r1.json()
+
+
+def test_008_us4_5_mixed_conditions_and_status_share_limit_with_retry_after() -> None:
+    """US4-5（FR-016、FR-021）：混合呼叫 conditions 與 web /status，合計超過每分鐘上限即 429；兩群的 429 都帶
+    Retry-After，agent 群組的 429 符合 008 契約的 RateLimited（Error）。"""
+    from tests.contract.agent_contract import assert_agent_conforms
+
+    conditions = "/api/agent/v1/conditions?highway=1&from=10&to=20"
+    with make_client(rate_limit_per_minute=4) as c:
+        assert c.get(conditions).status_code == 200
+        assert c.get("/api/v1/highways/1/status").status_code == 200
+        assert c.get(conditions).status_code == 200
+        assert c.get("/api/v1/highways/1/status").status_code == 200
+        agent = c.get(conditions)
+        web = c.get("/api/v1/highways/1/status")
+    for r in (agent, web):
+        assert r.status_code == 429
+        assert r.json()["code"] == "RATE_LIMITED"
+        assert set(r.json()) == {"code", "message", "details"}
+        assert int(r.headers["retry-after"]) >= 1
+    assert_agent_conforms(agent.json(), "/conditions", 429)
 
 
 # ---------- 未預期例外（審查 R1／R2）----------

@@ -3,6 +3,8 @@
 - 依 TDX_MODE 注入 TdxClient（live）或 FakeTdxTransport（fixture；production 由設定驗證拒絕）。
 - lifespan：背景預熱快取（不阻塞就緒），關閉時釋放 HTTP 連線。
 - 中介層由外而內：安全標頭 → request log → 速率限制（只計 /api/）。
+- 008 agent 群組（/api/agent/v1）：ConditionsService、PlacesService 放 app.state.agent_services，與 web 共用 Datasets；
+  路由掛在 SPA router 之前；限流規則表 /api/agent/ 與 /api/ 指向同一個 limiter（兩群合計，FR-021）。
 - /docs、/redoc、/openapi.json 只在 APP_ENV=development 開啟。
 - 非 /api 路徑回 STATIC_DIR 的檔案或 index.html（SPA fallback）。
 
@@ -19,15 +21,19 @@ from typing import Any
 from fastapi import FastAPI
 from starlette.middleware.gzip import GZipMiddleware
 
+from app.application.conditions_service import ConditionsService
 from app.application.datasets import Datasets
 from app.application.geometry_service import GeometryService
 from app.application.master_data_service import MasterDataService
+from app.application.places_service import PlacesService
 from app.application.status_service import StatusService
 from app.config import Settings, load_settings
 from app.infrastructure.clock import Clock, SystemClock
 from app.infrastructure.fake_tdx import FakeTdxTransport
 from app.infrastructure.logging import configure_logging
 from app.infrastructure.tdx_client import TdxClient, TdxTransport
+from app.transport.agent.errors import install_agent_error_handlers
+from app.transport.agent.routers import AgentServices, agent_api
 from app.transport.errors import install_error_handlers
 from app.transport.rate_limit import RateLimitMiddleware, SlidingWindowLimiter
 from app.transport.request_log import RequestLogMiddleware
@@ -59,6 +65,7 @@ def create_app(settings: Settings | None = None, *, clock: Clock | None = None,
     )
     services = Services(datasets=datasets, status=StatusService(datasets), master=MasterDataService(datasets),
                         geometry=GeometryService(datasets), scenarios_enabled=settings.fixture_scenarios_enabled)
+    agent_services = AgentServices(conditions=ConditionsService(datasets), places=PlacesService(datasets))
 
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -80,12 +87,16 @@ def create_app(settings: Settings | None = None, *, clock: Clock | None = None,
     )
     app.state.settings = settings
     app.state.services = services
+    app.state.agent_services = agent_services
     install_error_handlers(app)
+    install_agent_error_handlers(app)
     app.include_router(api)
+    app.include_router(agent_api)
     app.include_router(spa_router(settings.static_path))
     # add_middleware 後加者在外層：最外層為安全標頭
     app.add_middleware(GZipMiddleware, minimum_size=1000)  # research R-9：序列化＋gzip
-    app.add_middleware(RateLimitMiddleware, limiter=SlidingWindowLimiter(settings.rate_limit_per_minute),
+    shared = SlidingWindowLimiter(settings.rate_limit_per_minute)  # 008 FR-021：兩群合計同一個每 IP 限額
+    app.add_middleware(RateLimitMiddleware, rules=(("/api/agent/", shared), ("/api/", shared)),
                        trusted_proxy_hops=settings.trusted_proxy_hops)
     app.add_middleware(RequestLogMiddleware)
     app.add_middleware(SecurityHeadersMiddleware, csp_extra_sources=settings.csp_extra_sources)

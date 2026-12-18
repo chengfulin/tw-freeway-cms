@@ -215,6 +215,15 @@ def merge_candidates(cands: Iterable[Candidate],
     return _merge_by_section(list(by_key.values()), stops)
 
 
+def merge_contiguous(cands: Iterable[Candidate]) -> list[MergedGroup]:
+    """008 FR-010（research R-5）：只依範圍重疊或端點相接合併（union-find 遞移），不依交流道區間。
+
+    同 (category, highway, level, direction) 者里程區間有交集（端點含入，單點落在範圍內亦算）即併；有任何間隔
+    就分開。等同 merge_candidates(cands, stops={})——國道沒有交流道表時 _merge_by_section 只用範圍重疊——
+    此函式明示意圖，呼叫端不必依賴「傳空 dict」的細節。web 的 build_status 仍以交流道表合併（002 CR-03）。"""
+    return merge_candidates(cands, stops={})
+
+
 def _merge_legacy(groups_in: list[MergedGroup]) -> list[MergedGroup]:
     merged: list[MergedGroup] = []
     ranges: dict[tuple, list[MergedGroup]] = {}
@@ -290,15 +299,22 @@ def _merge_by_section(groups_in: list[MergedGroup], stops: dict[str, list[tuple[
 
 # ---------- 對外 ----------
 
-def build_status(msgs: Sequence[BoardMessage],
-                 places: dict[str, dict[str, float]]) -> tuple[list[Event], list[OtherMessage]]:
-    """回傳 (事件, 其他看板訊息)。其他看板訊息含事件來源（eventId 非 None），供前端「已通過」使用。"""
-    cands = [
+def event_candidates(msgs: Sequence[BoardMessage]) -> list[Candidate]:
+    """成為事件的訊息（is_event_candidate）→ 合併用的 Candidate；member 為訊息在 msgs 中的索引。
+
+    web（build_status）與 agent 群組（008 domain/conditions）共用，判讀與候選條件只此一份（008 FR-010）。"""
+    return [
         Candidate(m.category, m.where.highway, m.where.level, m.where.direction, m.where.km_from, m.where.km_to,
                   m.where.place, m.text, i)
         for i, m in enumerate(msgs)
         if is_event_candidate(m) and m.where is not None  # where 檢查只為型別收斂
     ]
+
+
+def build_status(msgs: Sequence[BoardMessage],
+                 places: dict[str, dict[str, float]]) -> tuple[list[Event], list[OtherMessage]]:
+    """回傳 (事件, 其他看板訊息)。其他看板訊息含事件來源（eventId 非 None），供前端「已通過」使用。"""
+    cands = event_candidates(msgs)
     cands_by_member = {c.member: c for c in cands}
     events: list[Event] = []
     event_of: dict[int, str] = {}
