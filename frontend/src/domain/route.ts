@@ -278,6 +278,7 @@ function toSummaryEvent(e: ZoneEvent): SummaryEvent {
     nearTo: e.nearTo,
     segments: e.segments,
     summary: e.summary,
+    sources: e.sources,
   }
 }
 

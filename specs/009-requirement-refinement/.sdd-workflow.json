@@ -7,8 +7,23 @@
     "note": "0.5.0 之後的需求釐清與修正；007 因 tag 0.4.1 封口"
   },
   "changes": {
-    "CR-01": {"approved": true, "validated": false, "reviewed": false, "committed": false},
-    "CR-02": {"approved": true, "validated": false, "reviewed": false, "committed": false},
-    "CR-03": {"approved": true, "validated": false, "reviewed": false, "committed": false}
+    "CR-01": {
+      "approved": true,
+      "validated": true,
+      "reviewed": true,
+      "committed": true
+    },
+    "CR-02": {
+      "approved": true,
+      "validated": false,
+      "reviewed": false,
+      "committed": false
+    },
+    "CR-03": {
+      "approved": true,
+      "validated": false,
+      "reviewed": false,
+      "committed": false
+    }
   }
 }

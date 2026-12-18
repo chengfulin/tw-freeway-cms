@@ -90,7 +90,7 @@ const ROUTE_2_EMPTY: RouteSummaryInput = {
 describe('S3 route summaries (ui-contracts §S3)', () => {
   it('S3-02', () => {
     expect(composeSummary(ROUTE_1_N, ctx())).toBe(
-      '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。96K 新竹有事故。106 到 100K 頭份到新竹系統塞車。108 到 107K 頭份施工封閉。',
+      '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。96K 新竹有事故。106 到 100K 頭份到新竹系統塞車。108 到 107K 頭份封閉。',
     )
   })
   it('S3-07 both directions / AC-P5', () => {
@@ -108,7 +108,7 @@ describe('S3 route summaries (ui-contracts §S3)', () => {
     expect(composeSummary(ROUTE_2_EMPTY, ctx({ ageMin: 12, stale: true }))).toBe('國 2 東向機場端到大竹目前沒有狀況。這是 12 分鐘前的資料。')
   })
   it('S3-10 commute', () => {
-    expect(composeSummary(ROUTE_COMMUTE, ctx())).toBe('國 3 南向木柵到安坑有障礙、施工封閉管制。25.4K 新店有障礙。20 到 22K 木柵施工封閉。')
+    expect(composeSummary(ROUTE_COMMUTE, ctx())).toBe('國 3 南向木柵到安坑有障礙、施工封閉管制。25.4K 新店有障礙。20 到 22K 木柵施工。')
   })
   it('S3-11 / AC-P23 filtered to nothing', () => {
     expect(composeSummary(ROUTE_COMMUTE, ctx({ selectedCats: without('obstacle', 'work') }))).toBe(
@@ -163,7 +163,7 @@ describe('S4 ahead summaries (ui-contracts §S4)', () => {
   })
   it('S4-09 scenario D (levels)', () => {
     expect(composeSummary(aheadInput('1', 34.5, 1), ctx())).toBe(
-      '前方 1 公里有障礙。前方不到 1 公里，平面 35.2K 五股有障礙。更前方，再 4 公里，高架 38 到 40K 林口施工封閉。',
+      '前方 1 公里有障礙。前方不到 1 公里，平面 35.2K 五股有障礙。更前方，再 4 公里，高架 38 到 40K 林口封閉。',
     )
   })
   it('S4-12 scenario I (inside segment)', () => {
@@ -188,6 +188,7 @@ describe('S4 ahead summaries (ui-contracts §S4)', () => {
       nearFrom: '甲',
       nearTo: '乙',
       summary: '濃霧',
+      sources: [],
       distance: -0.5,
     }
     const v: AheadSummaryInput = { mode: 'ahead', aheadKm: 1, main: [fog], beyond: null }
@@ -206,6 +207,7 @@ describe('S4 ahead summaries (ui-contracts §S4)', () => {
       nearFrom: id,
       nearTo: null,
       summary: '',
+      sources: [],
       distance,
     })
     const v: AheadSummaryInput = {
@@ -217,6 +219,77 @@ describe('S4 ahead summaries (ui-contracts §S4)', () => {
     expect(composeSummary(v, ctx())).toBe(
       '前方 10 公里有事故、壅塞、障礙。你正位於 10K O1的障礙路段。再 2 公里，12K A1、再 3 公里，13K A2有事故。',
     )
+  })
+})
+
+// 009 CR-01：施工封閉管制類別依看板原文說封閉、管制或施工（R-01～R-04）。
+describe('009 CR-01 work wording from board texts', () => {
+  const work = (id: string, km: number, texts: string[], over: Partial<SummaryEvent> = {}): SummaryEvent => ({
+    id,
+    category: 'work',
+    direction: 'S',
+    level: null,
+    kmFrom: km,
+    kmTo: km + 2,
+    nearFrom: id,
+    nearTo: null,
+    summary: '',
+    sources: texts.map((text) => ({ text })),
+    ...over,
+  })
+  const route = (events: SummaryEvent[]): RouteSummaryInput => ({
+    mode: 'route',
+    shortLabel: '國 1',
+    zones: [{ direction: 'S', span: { kind: 'ic', from: '汐止', to: '林口' }, events }],
+  })
+
+  it('CR-01-1 construction-only boards -> 施工, no 封閉', () => {
+    const s = composeSummary(route([work('汐止', 6, ['6 -12K內線移動施工請小心駕駛', '施工維護 6 -12K內線移動施工'])]), ctx())
+    expect(s).toBe('國 1 南向汐止到林口有施工封閉管制。6 到 8K 汐止施工。')
+  })
+  it('CR-01-2 / CR-01-3 closure and control', () => {
+    expect(composeSummary(route([work('頭份', 107, ['國1北向108-107K 外側車道施工封閉'])]), ctx())).toMatch(/107 到 109K 頭份封閉。$/)
+    expect(composeSummary(route([work('五股', 29, ['前方29.5Ｋ主線 儀控號誌管制中'])]), ctx())).toMatch(/29 到 31K 五股管制。$/)
+  })
+  it('CR-01-4 split by wording: 封閉 sentence first, same wording joined with 、', () => {
+    const s = composeSummary(route([work('甲', 6, ['施工']), work('乙', 10, ['車道封閉']), work('丙', 20, ['施工'])]), ctx())
+    expect(s).toBe('國 1 南向汐止到林口有施工封閉管制。10 到 12K 乙封閉。6 到 8K 甲、20 到 22K 丙施工。')
+  })
+  it('R-02 order 封閉, 管制, 施工', () => {
+    const s = composeSummary(route([work('甲', 6, ['施工']), work('乙', 10, ['管制']), work('丙', 20, ['封'])]), ctx())
+    expect(s).toBe('國 1 南向汐止到林口有施工封閉管制。20 到 22K 丙封閉。10 到 12K 乙管制。6 到 8K 甲施工。')
+  })
+  it('CR-01-5 most severe wording across boards of one event', () => {
+    expect(composeSummary(route([work('五股', 31, ['外側施工', '外側車道封閉'])]), ctx())).toMatch(/31 到 33K 五股封閉。$/)
+  })
+  it('CR-01-6 inside segment call follows wording', () => {
+    const inside = (texts: string[]): AheadSummaryInput => ({ mode: 'ahead', aheadKm: 1, main: [work('五股', 31, texts, { distance: -0.5 })], beyond: null })
+    expect(composeSummary(inside(['內線施工']), ctx())).toBe('前方 1 公里有施工封閉管制。你正位於 31 到 33K 五股的施工路段。')
+    expect(composeSummary(inside(['外側車道封閉']), ctx())).toBe('前方 1 公里有施工封閉管制。你正位於 31 到 33K 五股的封閉路段。')
+    expect(composeSummary(inside(['高乘載管制']), ctx())).toBe('前方 1 公里有施工封閉管制。你正位於 31 到 33K 五股的管制路段。')
+  })
+  it('CR-01-7 conclusion name, speak order and three-event limit unchanged', () => {
+    const acc: SummaryEvent = { ...work('事', 1, []), category: 'accident' }
+    const s = composeSummary(route([acc, work('甲', 6, ['施工']), work('乙', 10, ['封閉']), work('丙', 20, ['管制'])]), ctx())
+    expect(s).toBe('國 1 南向汐止到林口有事故、施工封閉管制。1 到 3K 事有事故。10 到 12K 乙封閉。6 到 8K 甲施工。')
+  })
+  // 方向詞依基準以「類別」判斷是否雙向；分句後每句的事件仍各自帶方向詞
+  it('both directions: direction words stay at sentence head', () => {
+    const v: RouteSummaryInput = {
+      mode: 'route',
+      shortLabel: '國 1',
+      zones: [
+        { direction: 'N', span: { kind: 'ic', from: '林口', to: '汐止' }, events: [work('甲', 6, ['封閉'], { direction: 'N' }), work('乙', 8, ['施工'], { direction: 'N' })] },
+        { direction: 'S', span: { kind: 'ic', from: '汐止', to: '林口' }, events: [work('丙', 20, ['封閉'])] },
+      ],
+    }
+    expect(composeSummary(v, ctx())).toBe(
+      '國 1 北向林口到汐止有施工封閉管制。國 1 南向汐止到林口有施工封閉管制。北向 6 到 8K 甲、南向 20 到 22K 丙封閉。北向 8 到 10K 乙施工。',
+    )
+  })
+  it('CR-01-8 auto-speak new events use the same wording', () => {
+    expect(composeNewEventsSummary([work('五股', 31, ['內線施工'], { distance: 0.5 })], 'ahead')).toBe('新狀況，前方不到 1 公里，31 到 33K 五股施工。')
+    expect(composeNewEventsSummary([work('五股', 31, ['封'])], 'route')).toBe('新狀況，31 到 33K 五股封閉。')
   })
 })
 
@@ -246,6 +319,7 @@ describe('properties', () => {
             nearFrom: `地${i}點`,
             nearTo: null,
             summary: '天候',
+            sources: [],
             distance: r.distance,
           }))
           const selected = new Set(sel)

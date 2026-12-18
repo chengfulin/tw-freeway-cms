@@ -108,7 +108,7 @@ describe('routeView 國 1 頭份→新竹 (S3-02)', () => {
   it('counts and summary input match ui-contracts S3-02', () => {
     expect(v.counts).toEqual({ accident: 1, obstacle: 0, congestion: 1, work: 1, weather: 0 })
     expect(composeSummary(routeSummaryInput(v), { selectedCats: new Set(ALL), ageMin: 2, stale: false })).toBe(
-      '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。96K 新竹有事故。106 到 100K 頭份到新竹系統塞車。108 到 107K 頭份施工封閉。',
+      '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。96K 新竹有事故。106 到 100K 頭份到新竹系統塞車。108 到 107K 頭份封閉。',
     )
   })
 })

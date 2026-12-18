@@ -91,7 +91,7 @@ test.describe('route result broadcast (S3)', () => {
 
   test('AC-P3 play speaks exactly the displayed summary and turns into stop (S3-18)', async ({ page }) => {
     await openRoute(page, ROUTE_1N)
-    const text = '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。96K 新竹有事故。106 到 100K 頭份到新竹系統塞車。108 到 107K 頭份施工封閉。'
+    const text = '國 1 北向頭份到新竹有事故、壅塞、施工封閉管制。96K 新竹有事故。106 到 100K 頭份到新竹系統塞車。108 到 107K 頭份封閉。'
     await expect(summary(page)).toHaveText(text)
     await playBtn(page).click()
     await expect(stopBtn(page)).toBeVisible()
@@ -115,7 +115,7 @@ test.describe('route result broadcast (S3)', () => {
     expect(body.indexOf('有事故。')).toBeGreaterThan(-1)
     expect(body.indexOf('有事故。')).toBeLessThan(body.indexOf('塞車。'))
     expect(body.indexOf('塞車。')).toBeLessThan(body.indexOf('有障礙。'))
-    expect(body).not.toContain('施工封閉。')
+    expect(body).not.toMatch(/(封閉|管制|施工)。/)
     await tag(page, 'accident').click()
     await expect(summary(page)).toHaveText(new RegExp(`^${head}壅塞、障礙、施工封閉管制、天候。`))
     await tag(page, 'accident').click()
@@ -169,7 +169,7 @@ test.describe('route result broadcast (S3)', () => {
     // 0.2.0 us6.spec.ts:134 → v7 單一 none-selected 內的「全選」（FR-031；比照 us5.spec.ts:160）
     await page.locator('[data-region="none-selected"]').getByRole('button', { name: '全選' }).click()
     await expect(playBtn(page)).toBeEnabled()
-    await expect(summary(page)).toHaveText('國 3 南向木柵到安坑有障礙、施工封閉管制。25.4K 新店有障礙。20 到 22K 木柵施工封閉。')
+    await expect(summary(page)).toHaveText('國 3 南向木柵到安坑有障礙、施工封閉管制。25.4K 新店有障礙。20 到 22K 木柵施工。')
   })
 
   test('FR-049 filter change while speaking cancels immediately', async ({ page }) => {

@@ -18,9 +18,9 @@ export interface CategoryMeta {
   inkVar: string
   /** 圖示 id（AppIcon） */
   icon: CategoryKey
-  /** 摘要動詞（「塞車」「施工封閉」…；天候以看板內容稱呼，不用此欄） */
+  /** 摘要動詞（「有事故」「塞車」…）；天候以看板內容稱呼、施工封閉管制依看板原文說封閉／管制／施工（009 CR-01，domain/workWording.ts），兩者不用此欄 */
   verb: string
-  /** 「你正位於…的 X 路段」的 X（天候以看板內容稱呼） */
+  /** 「你正位於…的 X 路段」的 X；天候與施工封閉管制同上，不用此欄 */
   call: string
 }
 
@@ -28,7 +28,7 @@ export const CATEGORY_META: Readonly<Record<Category, CategoryMeta>> = {
   accident: { category: 'accident', key: 'acc', name: '事故', bgVar: 'var(--c-acc)', inkVar: 'var(--ds-c-on-cat)', icon: 'acc', verb: '有事故', call: '事故' },
   obstacle: { category: 'obstacle', key: 'obs', name: '障礙', bgVar: 'var(--c-obs)', inkVar: 'var(--ds-c-obs-ink)', icon: 'obs', verb: '有障礙', call: '障礙' },
   congestion: { category: 'congestion', key: 'jam', name: '壅塞', bgVar: 'var(--c-jam)', inkVar: 'var(--ds-c-jam-ink)', icon: 'jam', verb: '塞車', call: '壅塞' },
-  work: { category: 'work', key: 'con', name: '施工封閉管制', bgVar: 'var(--c-con)', inkVar: 'var(--ds-c-on-cat)', icon: 'con', verb: '施工封閉', call: '施工' },
+  work: { category: 'work', key: 'con', name: '施工封閉管制', bgVar: 'var(--c-con)', inkVar: 'var(--ds-c-on-cat)', icon: 'con', verb: '', call: '' },
   weather: { category: 'weather', key: 'wx', name: '天候', bgVar: 'var(--c-wx)', inkVar: 'var(--ds-c-on-cat)', icon: 'wx', verb: '', call: '' },
 }
 
