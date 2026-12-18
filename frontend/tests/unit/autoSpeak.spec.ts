@@ -20,6 +20,7 @@ function ev(id: string, category: Category, over: Partial<SummaryEvent> = {}): S
     nearFrom: '安坑',
     nearTo: null,
     summary: '外側車道封閉',
+    sources: [],
     ...over,
   }
 }

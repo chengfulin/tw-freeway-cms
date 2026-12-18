@@ -1,6 +1,7 @@
 """T013：summarize 判讀摘要（spec 偏離 D-5 i；research R-3）。
 
 Prototype 的 EV[].sum 為人工撰寫；只保證 fixture 逐字相符，真實訊息只要求不含國道、方向、里程、類別詞。
+已登記的例外見 SUM_OVERRIDE（fixture 由 tools/extract_prototype_fixtures.mjs 自 Prototype 產生，不手改）。
 """
 
 from __future__ import annotations
@@ -21,6 +22,11 @@ EVENTS = json.loads(
 )["data"]
 
 
+# 已登記的例外：判讀摘要與 Prototype EV[].sum 不逐字相符者
+# - 009 CR-03（R-08）：E11「國3南向20-22K 內側車道施工」不再把「車道施工」改寫成「車道封閉」
+SUM_OVERRIDE = {"E11": "內側車道"}
+
+
 def _lead_text(ev: dict) -> str:
     """事件摘要取範圍最長的那則（同 build_events）；fixture 中每筆的第一則即為範圍最長者。"""
     return norm_text(ev["src"][0][1])
@@ -28,7 +34,7 @@ def _lead_text(ev: dict) -> str:
 
 @pytest.mark.parametrize("ev", EVENTS, ids=[e["id"] for e in EVENTS])
 def test_fixture_summary_matches_prototype(ev):
-    assert summarize(_lead_text(ev)) == ev["sum"]
+    assert summarize(_lead_text(ev)) == SUM_OVERRIDE.get(ev["id"], ev["sum"])
 
 
 def test_fixture_has_all_prototype_events():
@@ -158,5 +164,21 @@ def test_006_cr02_5_range_before_lane_word_removed(text, expected):
     ],
 )
 def test_006_cr03_detour_level_kept_in_summary(text, expected):
+    assert summarize(text) == expected
+    assert summarize(norm_text(text)) == expected
+
+
+# ---------- 009 CR-03：「車道施工」不改寫成「車道封閉」（R-08）----------
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("國3南向20-22K 內側車道施工", "內側車道"),  # CR-03-1
+        ("國1北向108-107K 外側車道施工封閉", "外側車道封閉"),  # CR-03-2 原文有「封閉」者不變
+        ("外側車道施工", "外側車道"),
+        ("國1南向10K 施工", ""),  # 只寫「施工」者摘要為空字串（同基準）
+    ],
+)
+def test_009_cr03_lane_work_not_rewritten_to_closure(text, expected):
     assert summarize(text) == expected
     assert summarize(norm_text(text)) == expected

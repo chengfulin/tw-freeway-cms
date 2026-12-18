@@ -207,7 +207,7 @@ test.describe('favorites on home', () => {
     await expect(favBtn(page)).toHaveAttribute('aria-disabled', 'true')
     await expect(favBtn(page)).not.toHaveAttribute('disabled')
     await expect(page.locator('[data-region="broadcast"] p.bc-sum')).toContainText(
-      '國 3 南向木柵到安坑有障礙、施工封閉管制。25.4K 新店有障礙。20 到 22K 木柵施工封閉。',
+      '國 3 南向木柵到安坑有障礙、施工封閉管制。25.4K 新店路肩有障礙。20 到 22K 木柵內側車道施工。',
     )
 
     await page.getByRole('button', { name: '← 修改查詢' }).click()

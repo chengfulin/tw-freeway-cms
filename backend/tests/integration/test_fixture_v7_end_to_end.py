@@ -6,6 +6,8 @@ FIX／EV／SCN 常數與 client，不動 test_fixture_end_to_end.py（模組層�
 - D-8：E10 依原文判為 39.0–41.0。
 - D-1（002 R-03、R-07）：E14＋E15 合併為一張兩段壅塞卡（15–17.5K、26–29.5K，坪林–頭城），件數壅塞 1。
 - D-2（001 D-6）：已通過只列五類訊息（不列宣導與旅行時間），情境 J、K 已通過則數依此計算。
+- 009 CR-03：E11 原文「內側車道施工」的 summary 為「內側車道」
+  （不再改寫成 Prototype 的「內側車道封閉」），見 SUM_OVERRIDE。
 """
 
 from __future__ import annotations
@@ -29,6 +31,8 @@ SCN7 = json.loads((FIX7 / "scenarios.json").read_text(encoding="utf-8"))["data"]
 CAT = {"事故": "accident", "障礙": "obstacle", "壅塞": "congestion", "施工封閉管制": "work", "天候": "weather"}
 DIR = {"北向": "N", "南向": "S", "東向": "E", "西向": "W"}
 LAYER = {"平面": "surface", "高架": "elevated", None: None}
+# 009 CR-03（R-08）：E11 原文「內側車道施工」不再改寫為「車道封閉」（fixture 由 Prototype 產生，不手改）
+SUM_OVERRIDE = {"E11": "內側車道"}
 KM_OVERRIDE = {"E10": (39.0, 41.0)}  # 001 D-8
 
 
@@ -87,7 +91,7 @@ def test_event_matches_prototype_v7(statuses, ev: dict[str, Any]) -> None:
     assert (e["nearFrom"], e["nearTo"]) == (loc[0], loc[1] if len(loc) > 1 else None)
     assert len(e["sources"]) == len(ev["src"])  # 面數
     assert sorted(s["text"] for s in e["sources"]) == sorted(t for _, t in ev["src"])
-    assert e["summary"] == ev["sum"]
+    assert e["summary"] == SUM_OVERRIDE.get(ev["id"], ev["sum"])
 
 
 def test_e18_obstacle_judged_and_not_merged(statuses) -> None:

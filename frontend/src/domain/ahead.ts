@@ -185,6 +185,7 @@ function toSummaryEvent(e: AheadEvent): SummaryEvent {
     nearTo: e.nearTo,
     segments: e.segments,
     summary: e.summary,
+    sources: e.sources,
     distance: e.distance,
   }
   // 002 R-07：位於某段內時，「你正位於…」只念該段與該段的最近交流道
