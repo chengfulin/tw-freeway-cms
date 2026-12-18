@@ -7,6 +7,8 @@ summary 須與 fixtures/prototype-v3/events.json 相同。已裁決的差異：
 - D-5 k：kmFrom／kmTo 依行進方向排序（北／西向遞減）。
 - 002 CR-03：E14（國5南向15-17.5K）與 E15（26-29.5K）同屬坪林~頭城交流道區間，合併為一筆 15–29.5K（坪林–頭城），
   2 面看板，摘要取範圍較長的 E15。
+- 009 CR-03：E11 原文「內側車道施工」的 summary 為「內側車道」
+  （不再改寫成 Prototype 的「內側車道封閉」），見 SUM_OVERRIDE。
 N1（late，新出現事件）預設不出 fixture；本檔以 include_late=True 的 transport 驗證其判讀。
 """
 
@@ -45,6 +47,8 @@ HW = json.loads((FIX / "hw.json").read_text(encoding="utf-8"))["data"]
 CAT = {"事故": "accident", "障礙": "obstacle", "壅塞": "congestion", "施工封閉管制": "work", "天候": "weather"}
 DIR = {"北向": "N", "南向": "S", "東向": "E", "西向": "W"}
 LAYER = {"平面": "surface", "高架": "elevated", None: None}
+# 009 CR-03（R-08）：E11 原文「內側車道施工」不再改寫為「車道封閉」（fixture 由 Prototype 產生，不手改）
+SUM_OVERRIDE = {"E11": "內側車道"}
 KM_OVERRIDE = {"E10": (39.0, 41.0)}  # D-8
 
 
@@ -85,7 +89,7 @@ def test_event_matches_prototype(statuses, ev: dict[str, Any]) -> None:
     assert (e["nearFrom"], e["nearTo"]) == (loc[0], loc[1] if len(loc) > 1 else None)
     assert len(e["sources"]) == len(ev["src"])  # 面數（FR-005）
     assert sorted(s["text"] for s in e["sources"]) == sorted(t for _, t in ev["src"])
-    assert e["summary"] == ev["sum"]
+    assert e["summary"] == SUM_OVERRIDE.get(ev["id"], ev["sum"])
 
 
 def test_e14_e15_segments(statuses) -> None:

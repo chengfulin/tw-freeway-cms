@@ -136,7 +136,7 @@
 | 唯讀上游 StoryBoard US-06（`.specify/context/freeway-cms-web/v7/storyboard.md`）規則 2「同類併成一句」、規則 9「句型為事故／障礙／壅塞／施工路段」；`v7/reference/v7-design-brief.md` 的 S3-02 逐字句；`v7/handoff-notes.md` AC-P14「同類併成一句」；`v7-consistency.md` 的對應列 | 偏離：施工封閉管制類別依用詞分句（R-02），位於此段內的稱呼多出「封閉路段」「管制路段」（R-03）；上游檔唯讀不改，以本 feature 為準 | CR-01 |
 | Prototype v3／v7 `VERB`（施工封閉管制→「施工封閉」）、`CALL`（→「施工」）與摘要逐字句 | 偏離：上游檔唯讀不改，以本 feature 為準 | CR-01、CR-02 |
 | Prototype v3／v7 事件 E11 的 `sum`「內側車道封閉」、`.specify/context/freeway-cms-web/v7/reference/v7-design-brief.md` 的 E11 | 偏離：判讀摘要為「內側車道」 | CR-03 |
-| `fixtures/prototype-v3/events.json`、`fixtures/prototype-v7/events.json` 的 E11 `sum` | 修改為「內側車道」（fixture 為後端對照用的衍生檔，不是唯讀上游） | CR-03 |
+| `fixtures/prototype-v3/events.json`、`fixtures/prototype-v7/events.json` 的 E11 `sum` | 不修改：兩檔由 `tools/extract_prototype_fixtures.mjs` 從唯讀上游 Prototype 抽出（`_source` 記有 sha256），手改會在重新抽取時被覆蓋。改在比對 `sum` 的三個測試登記例外 E11＝「內側車道」 | CR-03、DEC-8 |
 | 001 spec 偏離 D-5 i、research R-3（判讀摘要「只保證 Prototype fixture 與 EV[].sum 逐字相符」） | 擴充例外：E11 不逐字相符 | CR-03 |
 | 006 CR-01、CR-02（判讀摘要移除規則、車道詞） | 不變；播報摘要的車道詞是另一份前端規則，涵蓋「內側／外側」，後端 `LANE_WORD` 不動 | CR-02、CR-03 |
 | 002 `contracts/openapi.yaml`（`/api/v1`）、008 `contracts/openapi.yaml`（`/api/agent/v1`） | 不變 | R-07 |
@@ -147,7 +147,7 @@
 |---|---|---|---|---|
 | CR-01 | 前端新增判讀模組，從看板原文取用詞；摘要用的事件多帶看板原文；`sentences` 對 work 類別依用詞分句，`segSentence` 用同一用詞 | 新增 `frontend/src/domain/workWording.ts`（名稱可調）；修改 `frontend/src/domain/{summary,route,ahead,categoryMeta}.ts` | 新增判讀模組單元測試；修改 `frontend/tests/unit/{summary,route,ahead,segments,autoSpeak}.spec.ts`、`frontend/e2e/{us2,us6,us7}.spec.ts`、`frontend/e2e/helpers/screens.ts` 中含「施工封閉。」的逐字句（實際命中的檔案以測試結果為準） | 001 US6（播報摘要 FR-045～FR-047）、FR-048 自動播報、US5（類別篩選後的結論句）、FR-010（類別順序、名稱與配色，因改到 `categoryMeta.ts`）、002 R-07 多段里程；001／003 ui-contracts 例句 S3-02、S3-09、S3-10、S3-13、S4-01、S4-09、S4-18；前端全部單元與端對端測試 |
 | CR-02 | 同一模組加車道詞判讀；`spokenPart` 對三個類別接上車道詞 | 修改 `frontend/src/domain/{workWording,summary}.ts` | 同 CR-01 的檔案中含車道詞事件的逐字句（事故、障礙句）；模組單元測試加車道詞案例 | 同 CR-01；另確認壅塞、天候句不變 |
-| CR-03 | 移除 `_LANE_WORK` 與其套用，更新 docstring；fixture E11 的 `sum` 改為「內側車道」；重產前端 API 快照 | 修改 `backend/app/domain/summarize.py`、`fixtures/prototype-v{3,7}/events.json` | `backend/tests/unit/test_summarize.py` 加「車道施工不改寫」；`backend/tests/integration/test_fixture{,_v7}_end_to_end.py` 的差異說明；以 `backend/tools/snapshot_api_fixtures.py` 重產 `frontend/tests/fixtures/api-snapshots/`（含 E11 的約 10 檔；另有含「內側車道封閉」的快照來自 E7，內容不變）；前端引用「內側車道封閉」的斷言 | 006 CR-01、CR-02 的判讀摘要規則（`test_summarize`）；`test_api_snapshots`、`test_legacy_diff`；008 agent 群組全部測試（回應不變）；事件卡顯示（前端單元與端對端） |
+| CR-03 | 移除 `_LANE_WORK` 與其套用，更新 docstring；fixture 不改，比對 `sum` 的測試登記 E11 例外（DEC-8）；重產前端 API 快照 | 修改 `backend/app/domain/summarize.py` | `backend/tests/unit/test_summarize.py` 加「車道施工不改寫」；`backend/tests/unit/test_summarize.py`、`backend/tests/integration/test_fixture{,_v7}_end_to_end.py` 的 E11 例外與差異說明；以 `backend/tools/snapshot_api_fixtures.py` 重產 `frontend/tests/fixtures/api-snapshots/`（含 E11 的約 10 檔；另有含「內側車道封閉」的快照來自 E7，內容不變）；前端引用「內側車道封閉」的斷言 | 006 CR-01、CR-02 的判讀摘要規則（`test_summarize`）；`test_api_snapshots`、`test_legacy_diff`；008 agent 群組全部測試（回應不變）；事件卡顯示（前端單元與端對端） |
 
 ## Success Criteria *(mandatory)*
 
@@ -172,3 +172,4 @@
 | 5 | 2026-12-18 | 雙向查詢時分句後的方向詞（CR-01） | 沿用基準：以整個類別是否有兩個方向判斷，分句後只有單一方向的那一句也帶方向詞 | 主對話（實作者提出，驗收評估符合 R-02） | 改動最小；每句都帶方向詞較不易聽錯方向。否決逐句判斷：同一類別的兩句一句有方向詞一句沒有，容易誤會 |
 | 6 | 2026-12-18 | 開放通行的路肩（CR-02） | 原文寫「開放路肩」「路肩開放」時，路肩不當作車道詞；另認「內側路肩」「外側路肩」為一個車道詞，照原文 | 主對話（實作時以 2026-12-14 歷史看板核對發現），待使用者確認 | 不排除的話會說成「…路肩施工」，與原文「開放路肩」的意思相反，和本 feature 要修的錯同類。「外側路肩」不併入的話會被拆成「外線及路肩」 |
 | 7 | 2026-12-18 | 匝道上的車道（CR-02） | 看板原文含「匝道」時，該面看板不取車道詞 | 主對話（驗收以 2026-12-14 歷史看板核對發現 2 種原文），待使用者確認 | 「匝道施工占用外側」的外側是匝道的外側，摘要說「外線施工」會被當成主線外線。否決保留：寧可不說，也不說錯位置 |
+| 8 | 2026-12-18 | Prototype fixture 的 E11 `sum`（CR-03） | fixture 不改，在比對 `sum` 的測試登記例外 | 主對話（實作者發現 fixture 由上游抽出） | 登錄時誤以為 fixture 可手改；它帶有上游 sha256，手改會與來源不符且重抽時被覆蓋 |
