@@ -201,3 +201,4 @@ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.serv
 | 建置失敗、原因不明 | — | `gcloud builds list --region asia-east1 --limit 3 --quiet` 取得 build ID，再 `gcloud builds log <ID> --region asia-east1 --quiet` |
 | 401／`Request had invalid authentication credentials` | token 過期（1 小時） | 依 3.2 重新產生 |
 | `Setting IAM policy failed` 警告 | 帶了 `--allow-unauthenticated`，agent-sa 無 `setIamPolicy` | 可忽略（既有綁定保留）；或拿掉該旗標 |
+| `/api/v1/health` 各 upstream 的 `lastError` 為 `TdxError status=400`，`/status` 回 503；沒有新部署，新舊 revision 都一樣 | TDX 帳號當月點數用完（基礎會員每月 3 點，同帳號所有金鑰合併計算）。2026-12-18 曾因 `tdx_history.py fetch` 一次抓 3 天歷史資料（約 3.1 點）而發生。金鑰無效時也是 400，日誌只記狀態碼，兩者從日誌分不出來 | 先到 TDX 會員中心看當月點數用量。確定是額度用完時不需換金鑰、不需重新部署，等次月重置或升級方案；用量正常才檢查 Secret Manager 的金鑰 |

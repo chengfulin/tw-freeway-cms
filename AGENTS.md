@@ -78,5 +78,6 @@ skip 數因此依機器而異：兩個環境變數與歷史資料都沒有時為
 - **資料來源標示**：四個畫面底部的「資料來源：交通部運輸資料流通服務平臺（TDX）」是授權條件，逐字保留（「臺」不寫成「台」）。只放文字：前端產物出現 `tdx.transportdata.tw`、`client_id`、`TDX_` 等字串時 lint 會失敗。
 - **機密**：TDX 金鑰只從環境變數進後端。檢查 `.env` 或 token 檔時只回報有無，不輸出內容。新增環境變數時同步更新 `backend/app/config.py` 與 `.env.example`。
 - **TDX 有限流（429）**：日常開發用 `TDX_MODE=fixture`。需要真實資料時用 `backend/tools/tdx_history.py`（`fetch` 已內建請求間隔與重試）；驗證判讀修正用它的 `check <日期>`，只讀已下載的檔案。
+- **TDX 點數有月額度，`tdx_history.py fetch` 執行前須經使用者同意**：點數依傳輸量計，`fetch` 每抓一天約 1 點（傳輸約 20 MB）；基礎會員（免費）每月只有 3 點（2026-12 的方案）。同一帳號的所有金鑰合併計算，本機工具與正式站用的是同一個額度，用完後正式站到次月重置前都取不到資料（現象見 `docs/deploy-cloud-run.md` §3.6）。優先重複使用 `backend/.tdx-history/` 已有的日期；`check` 不耗點數。
 - **部署、切流量、打 tag、發 Release** 會影響正式站或產生費用，只在使用者明確要求時執行。`gcloud run deploy` 在 repo 根目錄執行；新 revision 不會自動接正式流量。
 - **Cloud Run 維持 `--max-instances 1`**：路況快取在行程記憶體內，多實例會各自取數、資料時間不一致。
